@@ -3380,20 +3380,7 @@ impl Machine {
                         value: self.materialize(slot.value.clone(), into, block, span)?,
                     });
                 }
-                // Keep the List's rounded capacity, but use the same byte
-                // stride as push/reserve. Inspect the homogeneous payload so
-                // inferred byte lists work too; an empty list pays only its
-                // header regardless of element type. This is shadow accounting,
-                // not a change to the Slot-based Rust representation (#391).
-                let capacity = region::ledger::slot_capacity(copied.len() as u64);
-                let bytes = if copied
-                    .first()
-                    .is_some_and(|slot| matches!(slot.value, Value::Byte(_)))
-                {
-                    region::ledger::byte_buffer_bytes(capacity)
-                } else {
-                    region::ledger::alloc_bytes(capacity)
-                };
+                let bytes = region::ledger::container_bytes(copied.len() as u64);
                 let home = self.allocate_into(into, span, "a copied-out List", bytes)?;
                 Ok(Value::list(copied, elem, Some(home)))
             }
