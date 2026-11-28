@@ -136,12 +136,20 @@ $ lupin conformance export --out target/bundle --json
 $ lupin conformance check target/bundle --replay target/bundle/expected/records.jsonl
 differential: 1233 entries compared, 0 member(s) exercised through their entries
 divergences: 0
-conservatism ledger: 192 entries
-  unsupported(counterparty): 96
-  unsupported(interp): 96
+conservatism ledger: 180 entries
+  unsupported(counterparty): 90
+  unsupported(interp): 90
 differential: GREEN — every divergence is filed in docs/divergence-log.md and none is a soundness candidate
 notice: bundle target/bundle at pin 5f1f1c949582f53121e4047bc83c86f23ff72240 verified (bundle_sha256 …)
 ```
+
+Self-replay records an unsupported ledger item for each side, not just one per
+program. Pool place and accessor support makes six previously unsupported
+programs runnable: the five accepted Pool programs and one program that remains
+static conservatism against the compiler. Unsupported observations therefore
+fall from 96 to 90 on each side, removing twelve ledger items (192 to 180).
+The number compared stays 1233 because the bundle's program set did not change.
+This self-replay ledger is distinct from the corpus's static-conservatism count.
 
 The self-replay ledger size differs by host because host-dependent corpus
 operations can yield unsupported observations even with the bundle's fixed
