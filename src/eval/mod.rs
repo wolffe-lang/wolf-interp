@@ -2117,6 +2117,16 @@ impl Machine {
                 _ => {}
             }
             self.race_check_pool(handle.pool, handle.index, writing, span)?;
+            self.fire(
+                Rule::HandleAccess,
+                span,
+                &format!(
+                    "pool#{}[{}] {}",
+                    handle.pool,
+                    handle.index,
+                    if writing { "write" } else { "read" }
+                ),
+            );
         }
         Ok(())
     }
