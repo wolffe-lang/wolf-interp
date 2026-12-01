@@ -1,0 +1,6 @@
+use geometry
+
+fn main() {
+    let m = Map[geometry.Point, int]()
+    print("{m.len}")
+}

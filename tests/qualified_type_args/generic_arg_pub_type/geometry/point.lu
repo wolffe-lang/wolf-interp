@@ -1,0 +1,7 @@
+pub struct Point {
+    pub x: int,
+    pub y: int,
+}
+struct Hidden {
+    v: int,
+}
