@@ -84,7 +84,11 @@ fn refused_as_the_compiler(name: &str, code: &str) {
     );
     let got = observe(name);
     assert_eq!(got["verdict"], want["verdict"], "{name}: {got}");
-    assert_eq!(first_error(&got), first_error(&want), "{name}: the first error ({got})");
+    assert_eq!(
+        first_error(&got),
+        first_error(&want),
+        "{name}: the first error ({got})"
+    );
 }
 
 #[test]
