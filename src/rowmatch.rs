@@ -1559,21 +1559,29 @@ impl Scope<'_> {
         row.tags.iter().any(|tag| self.generic_names.contains(tag))
     }
 
-    /// Whether a row still spells an error-set alias by name. Every row was
-    /// rewritten through its aliases when the program loaded, so this holds
-    /// only where that rewrite did not reach; such a row is not judged.
+    /// Whether a row spells an entry this reader cannot call a tag: an
+    /// error-set alias by name (every row was rewritten through its aliases
+    /// when the program loaded, so this holds only where that rewrite did not
+    /// reach), a name a `use` binds (`use disk.IoErrors`), or a qualified
+    /// entry whose head is no module this program loaded — a file read alone
+    /// (`rows/error_alias_qualified/main.lu`, whose `disk.IoErrors` expands
+    /// only once `disk/` is loaded). A qualified entry is a tag only when its
+    /// head is a loaded module that declares no alias of that name
+    /// (`disk.Nope`). Such a row is not judged.
     fn spells_an_alias(&self, row: &WidthRow) -> bool {
         row.tags.iter().any(|tag| match tag.split_once('.') {
-            None => self
-                .program
-                .modules
-                .values()
-                .any(|module| module.error_aliases.contains_key(tag)),
+            None => {
+                self.program
+                    .modules
+                    .values()
+                    .any(|module| module.error_aliases.contains_key(tag))
+                    || self.module.use_paths.iter().any(|(bound, _)| bound == tag)
+            }
             Some((head, alias)) => self
                 .program
                 .modules
                 .get(head)
-                .is_some_and(|module| module.error_aliases.contains_key(alias)),
+                .is_none_or(|module| module.error_aliases.contains_key(alias)),
         })
     }
 
