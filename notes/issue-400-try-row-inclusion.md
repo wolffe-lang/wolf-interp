@@ -107,7 +107,16 @@ Mac behind its build lock; paths written `$LANE`):
   and the lane rows pass, and the conformance walk names `generics/two_level_raise.lu`.
 - `corpus-diff-4b2348a.txt`: every corpus entry whose verdict that tree's `lupin corpus` moved against
   the published 0.1.63's.
-- `final-*.log`: the take at the final heads.
+- `final-8b87e90.log`: the take after the first fix, at `8b87e90` (branch `is91-take-final`): the
+  conformance walk names `rows/error_alias_qualified/main.lu`, read alone; every other target green.
+- `final-759eebc.log`: the green take at `759eebc`, a local merge of the four branches' final
+  changes (branch `is91-take-final2`), at CI's heavy-entry profile (opt-level 2, debug assertions
+  and overflow checks on): the library 800 passed, `try_row_inclusion` 8 passed,
+  `conformance` 10 passed, `run_corpus` and `doc_truth` (the census) green, and every neighbouring
+  target in it green.
+- `clippy-fde53ad.log`: `cargo clippy --all-targets -- -D warnings`, clean, at `fde53ad` (branch
+  `is91-take-final3`): the same four branches after clippy's one finding at `759eebc`, a hand-written
+  `iter().any` in the qualified-argument check, which `fbecb0b` (#399's branch) writes as `contains`.
 
 The gauntlet record at the final head and the plant record are in the pull request.
 
@@ -117,5 +126,7 @@ The gauntlet record at the final head and the plant record are in the pull reque
 - [x] the rows red at trunk's code (`8ceafa8`)
 - [x] green at the change, each miss held by its own row (`24d57f3`; `cb2bbd5`, `388482f`; `039452c`, `1cc4727`)
 - [x] the two corpus files out of the run ledger by name, the census moved with them
+- [x] the neighbours green, `cargo fmt --check` and clippy clean (`final-759eebc.log`,
+      `clippy-fde53ad.log`)
 - [ ] the gauntlet at the final head, every `END … exit=0`
 - [ ] the plant `is91-plant-400`, red by name at the issue's rows and the two corpus rows
