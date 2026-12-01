@@ -9483,7 +9483,7 @@ impl RowWalk<'_> {
             let [head, member] = path.segments.as_slice() else {
                 continue;
             };
-            if self.shadows(&head.name) || !self.uses.iter().any(|bound| *bound == head.name) {
+            if self.shadows(&head.name) || !self.uses.contains(&head.name) {
                 continue;
             }
             let Some(target) = self.program.modules.get(&head.name) else {
