@@ -210,6 +210,13 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // E0611 at the `?` (`rows/negative/try_in_{defer,errdefer,
         // defer_block}.lu`).
         "E0611" => ["type.row.defer"].as_slice(),
+        // wolf-interp#400 (`[type.err.alias.transparent]`'s width rule, with
+        // `[conc.select]`'s code): `?` into a declared row that lacks a tag
+        // its operand can raise is decided from the two signatures at
+        // resolve, E0602 at the `?` (`rows/negative/missing_tag.lu`, tagged
+        // `err.propagate`; `rows/negative/open_into_closed.lu`, tagged
+        // `err.rows.open`).
+        "E0602" => ["err.propagate", "err.rows.open"].as_slice(),
         // is70 (wolf-interp#179's errdefer half): `errdefer` in a function
         // whose declared result carries no row is decided from the
         // signature at resolve, E0607 at the keyword
