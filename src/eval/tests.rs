@@ -190,6 +190,51 @@ fn a_copy_read_argument_beside_a_mut_one_is_two_phase() {
 }
 
 #[test]
+fn a_copy_read_argument_before_its_own_mut_claim_lends_nothing() {
+    // `[mem.tier0.excl.4]` the other way round (wolf-interp#403): the claim
+    // takes effect at call entry, and only a non-`Copy` place passed `read`
+    // is a lend into the call, so a `Copy` read written BEFORE the claim is a
+    // read that ends before it, too. `a` is 1 from before the call, the
+    // callee stores 5 through `b`: `a + b` is 6 and `p.x` is 5 after.
+    assert_eq!(
+        outcome(
+            "struct P { x: int }\n\
+             fn f(a: int, mut b: int) -> int {\n\
+             \x20   b = 5\n\
+             \x20   a + b\n\
+             }\n\
+             fn main() -> int {\n\
+             \x20   var p = P { x: 1 }\n\
+             \x20   let r = f(p.x, mut p.x)\n\
+             \x20   r * 10 + p.x\n\
+             }\n"
+        ),
+        Outcome::Exit(65)
+    );
+}
+
+#[test]
+fn a_copy_read_of_a_part_before_a_claim_of_the_whole_lends_nothing() {
+    // The same clause over a prefix: `p.x` read (a `Copy` value) before
+    // `mut p` is claimed. `a` is 1 from before the call; `p.x` is 9 after.
+    assert_eq!(
+        outcome(
+            "struct P { x: int }\n\
+             fn g(a: int, mut q: P) -> int {\n\
+             \x20   q.x = 9\n\
+             \x20   a\n\
+             }\n\
+             fn main() -> int {\n\
+             \x20   var p = P { x: 1 }\n\
+             \x20   let r = g(p.x, mut p)\n\
+             \x20   r * 10 + p.x\n\
+             }\n"
+        ),
+        Outcome::Exit(19)
+    );
+}
+
+#[test]
 fn a_non_copy_read_argument_conflicts_with_a_mut_one() {
     // `[mem.tier0.excl.1]` with `[mem.tier0.excl.4]`'s lend: a `mut`-held place
     // has "no other live access path" — a non-`Copy` place passed `read` into
