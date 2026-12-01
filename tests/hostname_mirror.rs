@@ -34,7 +34,9 @@ fn judged(name: &str) -> (Judgement, String) {
     let source = std::fs::read(&file).expect("the fixture is readable");
     let text = std::str::from_utf8(&source).expect("the fixture is UTF-8");
     let directives = parse_header(text).expect("the fixture's header parses");
-    let check = directives.check.expect("the fixture is an entry with a check");
+    let check = directives
+        .check
+        .expect("the fixture is an entry with a check");
     let (record, observed) = wolf_interp::observe_record(&file, &source, None);
     let judgement = ledger::judge(&check, &record, &observed.stdout);
     let shown = serde_json::to_string(&record).expect("the record serializes");
@@ -44,13 +46,19 @@ fn judged(name: &str) -> (Judgement, String) {
 #[test]
 fn hostname_rows() {
     let (judgement, record) = judged("hostname_rows.lu");
-    assert!(matches!(judgement, Judgement::Match(_)), "{judgement:?} {record}");
+    assert!(
+        matches!(judgement, Judgement::Match(_)),
+        "{judgement:?} {record}"
+    );
 }
 
 #[test]
 fn region_os_hostname_charged() {
     let (judgement, record) = judged("region_os_hostname_charged.lu");
-    assert!(matches!(judgement, Judgement::Match(_)), "{judgement:?} {record}");
+    assert!(
+        matches!(judgement, Judgement::Match(_)),
+        "{judgement:?} {record}"
+    );
 }
 
 /// `fail(E1010)` statically; here the name returned out of the region it
