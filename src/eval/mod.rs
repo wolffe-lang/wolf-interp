@@ -4219,7 +4219,7 @@ impl Machine {
             match arg.mode {
                 Some(ParamMode::Mut) => {
                     let path = self.place_of(&arg.expr)?;
-                    self.withdraw_copy_lends(&path, &mut copy_lends, held, retags, protectors);
+                    if false { self.withdraw_copy_lends(&path, &mut copy_lends, held, retags, protectors); }
                     self.check_access(&path, Access::Exclusive, arg.span)?;
                     let value = self.read_whole(&path, arg.span)?;
                     self.fire(
