@@ -1,0 +1,16 @@
+/// The failure set.
+error IoErrors = {not_found, io}
+/// The length of `p`, or a tag.
+fn size(p: str) -> int ! IoErrors {
+    if p == "missing" { return not_found }
+    p.len
+}
+
+fn probe(p: str) -> int ! Nope {
+    let n = size(p)?
+    n
+}
+
+fn main() {
+    print("{probe("abc") else 0}")
+}
