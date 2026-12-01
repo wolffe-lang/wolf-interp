@@ -1,0 +1,10 @@
+use disk
+
+fn probe(p: str) -> int ! {other} {
+    let n = disk.size(p)?
+    n
+}
+
+fn main() {
+    print("{probe("abc") else 0}")
+}
