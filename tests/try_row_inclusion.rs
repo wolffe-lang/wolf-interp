@@ -179,3 +179,25 @@ fn generic_tail_corpus_row_runs() {
         "{judgement:?} {record}"
     );
 }
+
+/// A qualified row entry whose module is not loaded cannot be read as a tag.
+/// `rows/error_alias_qualified/main.lu` read alone, as the conformance walk
+/// reads every file (`frontend::observe` of its bytes, to `resolve`), names
+/// `disk.IoErrors`, an alias of a module that is not there to expand it; the
+/// width check must not call it a tag and refuse the file E0602. The take at
+/// the final heads (`8b87e90`) did, through the conformance walk; this row
+/// holds it.
+#[test]
+fn qualified_alias_read_alone_is_not_judged() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(wolf_interp::upstream_root())
+        .join("corpus/rows/error_alias_qualified/main.lu");
+    let source = std::fs::read(&file).expect("the corpus file is readable");
+    let observation =
+        wolf_interp::frontend::observe(&source, Some(wolf_interp::phase::Phase::Resolve));
+    assert_ne!(
+        observation.verdict,
+        wolf_interp::protocol::Verdict::Fail("E0602".to_owned()),
+        "read alone"
+    );
+}
