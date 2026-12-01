@@ -52,7 +52,15 @@ Apple silicon Mac behind its build lock; paths are written `$LANE` and the node 
 
 - `red-9f9704c.log`: the red take, at a local merge of this branch's rows (`a92c824`) with three
   sibling branches' rows; `hostname_mirror`: 0 passed, 4 failed.
-- `green-*.log`: the green take at a local merge of the four branches' changes.
+- `final-759eebc.log`: the green take at `759eebc`, a local merge of the four branches' final
+  changes (branch `is91-take-final2`), at CI's heavy-entry profile (opt-level 2, debug assertions
+  and overflow checks on): the library 800 passed, `hostname_mirror` 4 passed, and every
+  neighbouring target in it green.
+- `final-8b87e90.log`: the take before it, at `8b87e90` (branch `is91-take-final`), which holds this
+  branch's head unchanged: `os_mirror_is83` and `os_mirror_target_is83` green there.
+- `clippy-fde53ad.log`: `cargo clippy --all-targets -- -D warnings`, clean, at `fde53ad` (branch
+  `is91-take-final3`): the same four branches after clippy's one finding at `759eebc`, a hand-written
+  `iter().any` in the qualified-argument check, which `fbecb0b` (#399's branch) writes as `contains`.
 
 The gauntlet record at the final head and the plant record are in the pull request.
 
@@ -61,5 +69,7 @@ The gauntlet record at the final head and the plant record are in the pull reque
 - [x] the prediction committed first (`0438a4a`)
 - [x] the rows red at trunk's code, by name (`a92c824`)
 - [x] green at the change (`b61026b`)
+- [x] the neighbours green, `cargo fmt --check` and clippy clean (`final-759eebc.log`,
+      `final-8b87e90.log`, `clippy-fde53ad.log`)
 - [ ] the gauntlet at the final head, every `END … exit=0`
 - [ ] the plant `is91-plant-401`, red by name at the four rows
