@@ -33,12 +33,19 @@ Committed first (`15c06c1`, `notes/issue-400-prediction.md`).
 
 - **Red at trunk's code: hit.** At `8ceafa8` the two programs ran to `exit(0)`, and both corpus files
   were judged conservatism, not a match.
-- **Green at the change: hit, after one miss.** The first take of the change (`24d57f3`) refused one
+- **Green at the change: hit, after two misses.** The first take of the change (`24d57f3`) refused one
   file the compiler runs, `generics/two_level_raise.lu`: its rows name a generic parameter as a
   polymorphic tail (`-> int ! {TooBig(int), E}`), and the check read `E` as a tag. The corpus walk at
   that take moved exactly three files: the two predicted, and this one. The row that holds it
   (`generic_tail_corpus_row_runs`, `cb2bbd5`) was red there through the conformance walk, and green at
   `388482f`, which reads such an entry as a tail and never judges a row that spells one.
+- **A second miss, read alone.** The take at the final heads (`8b87e90`) refused
+  `rows/error_alias_qualified/main.lu` read alone, as the conformance walk reads every file: it names
+  `disk.IoErrors`, an alias of a module that is not loaded there to expand it, and the check called it a
+  tag. The row that holds it (`qualified_alias_read_alone_is_not_judged`, `039452c`) and the fix
+  (`1cc4727`: a qualified entry is a tag only when its head is a loaded module that declares no alias of
+  that name, and a name a `use` binds is never one) followed. A scan of every corpus file with a `?`,
+  each read alone by that tree's `lupin check`, found no other.
 - **The run ledger moved exactly as predicted**: the two files left it, by name, in `24d57f3`, and the
   census moved with them (961 entries reach `run`, 896 match, 65 conservatism, on Unix).
 
@@ -46,7 +53,8 @@ Committed first (`15c06c1`, `notes/issue-400-prediction.md`).
 
 - **Where the receiving row comes from.** The enclosing function's declared row, read through every
   layer, an entry that names no alias kept as the tag it is (`disk.Nope`). An inferred `-> !T` row, an
-  open one, and one with a polymorphic tail are never judged.
+  open one, one with a polymorphic tail, and one that spells an entry this reader cannot call a tag
+  (an alias by name, a name a `use` binds, a qualified entry of a module not loaded) are never judged.
 - **Which operands.** A direct call of a module `fn` or a `use`d module's `pub fn` (its spelled row, or
   the row its body infers), or a local whose annotation spells a row. Builtins are left out on purpose:
   their rows here are this machine's transcription of the host table, and a transcription error would
@@ -107,7 +115,7 @@ The gauntlet record at the final head and the plant record are in the pull reque
 
 - [x] the prediction committed first (`15c06c1`)
 - [x] the rows red at trunk's code (`8ceafa8`)
-- [x] green at the change, the miss held by its own row (`24d57f3`, `cb2bbd5`, `388482f`)
+- [x] green at the change, each miss held by its own row (`24d57f3`; `cb2bbd5`, `388482f`; `039452c`, `1cc4727`)
 - [x] the two corpus files out of the run ledger by name, the census moved with them
 - [ ] the gauntlet at the final head, every `END … exit=0`
 - [ ] the plant `is91-plant-400`, red by name at the issue's rows and the two corpus rows
