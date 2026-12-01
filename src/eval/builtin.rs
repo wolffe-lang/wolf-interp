@@ -243,7 +243,6 @@ pub const AMBIENT_NAMES: &[&str] = &[
     "os_arch",
     // `[os.hostname]` (wolf 0.2.42; wolf-interp#401): the kernel's node name,
     // through the same safe `uname`.
-    "os_hostname",
     "os_core_limit",
     "os_set_core_limit",
     "os_core_off",
