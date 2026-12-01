@@ -91,6 +91,18 @@ fn refused_as_the_compiler(name: &str, code: &str) {
     );
 }
 
+/// This machine runs `name` as the compiler's checked machine does.
+fn runs_as_the_compiler(name: &str) {
+    let want = compiler(name);
+    assert_eq!(want["verdict"], "exit(0)", "{name}: the stored record");
+    let got = observe(name);
+    assert_eq!(got["verdict"], want["verdict"], "{name}: {got}");
+    assert_eq!(
+        got["stdout_sha256"], want["stdout_sha256"],
+        "{name}: the stdout digest ({got})"
+    );
+}
+
 #[test]
 fn generic_arg_missing_item() {
     refused_as_the_compiler("generic_arg_missing_item", "E0301");
@@ -99,4 +111,11 @@ fn generic_arg_missing_item() {
 #[test]
 fn map_key_qualified_struct() {
     refused_as_the_compiler("map_key_qualified_struct", "E0418");
+}
+
+/// The control: a public struct of the module, as an element and as a value
+/// type, runs before and after.
+#[test]
+fn generic_arg_pub_type() {
+    runs_as_the_compiler("generic_arg_pub_type");
 }
