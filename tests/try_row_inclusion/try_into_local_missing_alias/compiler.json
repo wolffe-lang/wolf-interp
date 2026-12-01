@@ -1,0 +1,1 @@
+{"commit":"95e4053","diagnostics":[{"code":"W0603","severity":"warning","span":[205,209]},{"code":"E0602","severity":"error","span":[224,232]}],"file":"./main.lu","impl":"wolfgang","impl_version":"0.2.42","phase_reached":"typecheck","protocol":1,"seeded":false,"stdout_inline":null,"stdout_sha256":null,"verdict":"fail(E0602)","warnings":[{"code":"W0603","span":[205,209]}]}

@@ -93,6 +93,18 @@ fn refused_as_the_compiler(name: &str, code: &str) {
     );
 }
 
+/// This machine runs `name` as the compiler's checked machine does.
+fn runs_as_the_compiler(name: &str) {
+    let want = compiler(name);
+    assert_eq!(want["verdict"], "exit(0)", "{name}: the stored record");
+    let got = observe(name);
+    assert_eq!(got["verdict"], want["verdict"], "{name}: {got}");
+    assert_eq!(
+        got["stdout_sha256"], want["stdout_sha256"],
+        "{name}: the stdout digest ({got})"
+    );
+}
+
 /// A vendored corpus file, judged by its own header.
 fn corpus_judgement(path: &str) -> (Judgement, String) {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -119,6 +131,21 @@ fn try_into_missing_alias_row() {
 #[test]
 fn try_into_narrower_braced_row() {
     refused_as_the_compiler("try_into_narrower_braced_row", "E0602");
+}
+
+/// The issue's third program, in one file: `-> int ! Nope` names no alias,
+/// so it is a row of one tag, and `size`'s local alias `IoErrors` expands
+/// to the two it lacks.
+#[test]
+fn try_into_local_missing_alias() {
+    refused_as_the_compiler("try_into_local_missing_alias", "E0602");
+}
+
+/// The control: the same call under `else` handles its own row, and runs on
+/// both machines.
+#[test]
+fn else_under_missing_alias() {
+    runs_as_the_compiler("else_under_missing_alias");
 }
 
 #[test]
