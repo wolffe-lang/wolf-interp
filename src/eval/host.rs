@@ -8,6 +8,40 @@
 //! `prctl(PR_SET_DUMPABLE)`; the workspace's `unsafe_code = "forbid"`
 //! stands. Windows has none of them: `os_name` and `os_arch` answer
 //! `windows` and the build's architecture, the core calls `unsupported`.
+//! `os_hostname` (`[os.hostname]`, wolf 0.2.42; wolf-interp#401) reads the
+//! same `uname`'s `nodename`, on every call, and answers `unsupported` on
+//! windows.
+
+/// What `[os.hostname]`'s read of the kernel answered. Each host builds only
+/// its own variants (a unix host never `Unsupported`, windows only that), so
+/// the others are dead on it by construction.
+#[allow(dead_code)]
+pub(crate) enum Hostname {
+    /// The node name's bytes, every byte before the first NUL.
+    Name(Vec<u8>),
+    /// The kernel refused the read: its number, for `os_error()`.
+    Refused(i128),
+    /// No `uname` on this host (windows, the browser bridge).
+    Unsupported,
+}
+
+/// `[os.hostname]`: the kernel's node name, read now — never kept, so a
+/// host renamed while the program runs answers its new name at the next
+/// call. nix's `uname` copies `nodename` up to its first NUL; nothing is
+/// added, removed or looked up.
+#[cfg(all(unix, not(target_family = "wasm")))]
+pub(crate) fn hostname() -> Hostname {
+    use std::os::unix::ffi::OsStrExt;
+    match nix::sys::utsname::uname() {
+        Ok(uts) => Hostname::Name(uts.nodename().as_bytes().to_vec()),
+        Err(errno) => Hostname::Refused(i128::from(errno as i32)),
+    }
+}
+
+#[cfg(not(all(unix, not(target_family = "wasm"))))]
+pub(crate) fn hostname() -> Hostname {
+    Hostname::Unsupported
+}
 
 /// `[os.uname]`'s two words for this host, read once a process: the
 /// kernel's `sysname` and `machine`, lowercased, Darwin as `macos` and the

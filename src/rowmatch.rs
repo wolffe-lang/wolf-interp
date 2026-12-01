@@ -38,7 +38,9 @@
 //! (`eval::Machine` dispatches a row value to the row arms and a value to the
 //! value arms), the lint (a row arm is not a binder; E0802 says nothing about
 //! a row match) and the resolve-rung checks here ([`row_match_check`] for
-//! E0801 and E0816, [`by_name_refusal`] for the shapes the clause refuses by
+//! E0801 and E0816, and for E0602 at an annotated binding and at a `?` whose
+//! operand raises a tag the enclosing function's declared row lacks
+//! (wolf-interp#400), [`by_name_refusal`] for the shapes the clause refuses by
 //! name, [`defer_try_check`] for E0611).
 
 use std::collections::BTreeMap;
@@ -204,6 +206,98 @@ pub fn callee_row(program: &Program, module: &str, path: &Path) -> Option<RowTy>
                 })?;
             match program.lookup(&target, &name.name, true) {
                 Some(Def::Fn(decl)) => fallible_of_fn(program, &target, decl),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// A row as `?`'s width check reads it (wolf-interp#400): every entry by its
+/// whole spelling, through every layer, and whether a layer is open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WidthRow {
+    /// The tags, each once, in the order written. An entry that names no
+    /// alias is one tag (`[gram.item.error]`'s bare spelling), a qualified
+    /// one (`disk.Nope`) by its whole spelling.
+    tags: Vec<String>,
+    /// A layer spells `..`.
+    open: bool,
+}
+
+/// The row a declared type spells for `?`'s width check, through every
+/// layer (`[gram.type.row.flatten]`: `T ! {a} ! {b}` is `T ! {a ∪ b}`, and
+/// `!T ! {row}` is `T ! {row}`), with a `ret_type`'s own `! row` beside it.
+/// `None` when it spells no row: a plain `T`, or `!T` alone, whose row is
+/// inferred and grows with every `?`.
+fn width_row_of(ty: &Type, own: Option<&crate::ast::ErrorRow>) -> Option<WidthRow> {
+    fn push(row: &crate::ast::ErrorRow, out: &mut WidthRow) {
+        out.open |= row.open;
+        for entry in &row.entries {
+            let tag = entry
+                .path
+                .segments
+                .iter()
+                .map(|segment| segment.name.as_str())
+                .collect::<Vec<_>>()
+                .join(".");
+            if !out.tags.contains(&tag) {
+                out.tags.push(tag);
+            }
+        }
+    }
+    let mut out = WidthRow {
+        tags: Vec::new(),
+        open: false,
+    };
+    let mut spelled = false;
+    if let Some(row) = own {
+        spelled = true;
+        push(row, &mut out);
+    }
+    let mut layer = ty;
+    loop {
+        match &*layer.kind {
+            TypeKind::Fallible { ty: inner, row } => {
+                spelled = true;
+                push(row, &mut out);
+                layer = inner;
+            }
+            TypeKind::ErrorUnion(inner) => layer = inner,
+            _ => break,
+        }
+    }
+    spelled.then_some(out)
+}
+
+/// The module `fn` a call's path names, with the module it lives in: the
+/// module's own `fn`, or a `use`d module's `pub fn` ([`callee_row`]'s
+/// resolution). A builtin, a nested `fn` or anything else is `None`.
+fn callee_decl<'p>(
+    program: &'p Program,
+    module: &str,
+    path: &Path,
+) -> Option<(String, &'p FnDecl)> {
+    match path.segments.as_slice() {
+        [name] => match program.lookup(module, &name.name, false) {
+            Some(Def::Fn(decl)) => Some((module.to_owned(), &**decl)),
+            _ => None,
+        },
+        [head, name] => {
+            let home = program.modules.get(module)?;
+            let target = home
+                .use_paths
+                .iter()
+                .find(|(bound, _)| bound == &head.name)
+                .map(|(_, segments)| segments.join("."))
+                .or_else(|| {
+                    program
+                        .modules
+                        .contains_key(&head.name)
+                        .then(|| head.name.clone())
+                })?;
+            match program.lookup(&target, &name.name, true) {
+                Some(Def::Fn(decl)) => Some((target, &**decl)),
                 _ => None,
             }
         }
@@ -1129,6 +1223,16 @@ struct Scope<'a> {
     /// s288: the module's type declarations, for what a pattern binds
     /// (`crate::patnames`).
     index: &'a crate::patnames::TypeIndex<'a>,
+    /// wolf-interp#400: the row a `?` here propagates into, innermost last —
+    /// the enclosing `fn`'s name and its declared, closed row, or `None`
+    /// where this reader does not judge one (an inferred or open row, a
+    /// closure, an `else`, a `scope`, `when` or `spawn` body).
+    receiving: Vec<Option<(String, WidthRow)>>,
+    /// The generic parameters in scope here — the enclosing `impl`'s and
+    /// `fn`s' — innermost last. A row entry that names one is a polymorphic
+    /// tail (`-> int ! {TooBig(int), E}`, `generics/two_level_raise.lu`), not
+    /// a tag, and a row that spells one is never judged at `?`.
+    generic_names: Vec<String>,
 }
 
 impl Scope<'_> {
@@ -1229,9 +1333,13 @@ impl Scope<'_> {
         match &item.kind {
             ItemKind::Fn(decl) => self.fn_decl(decl),
             ItemKind::Impl(def) => {
+                let mark = self.generic_names.len();
+                self.generic_names
+                    .extend(def.generics.iter().map(|g| g.name.name.clone()));
                 for member in &def.members {
                     self.item(member);
                 }
+                self.generic_names.truncate(mark);
             }
             ItemKind::Binding(binding) => {
                 self.expr(&binding.value);
@@ -1257,7 +1365,19 @@ impl Scope<'_> {
                 ParamKind::SelfParam { .. } => self.declare("self", None),
             }
         }
+        let mark = self.generic_names.len();
+        self.generic_names
+            .extend(decl.generics.iter().map(|g| g.name.name.clone()));
+        let receiving = decl
+            .ret
+            .as_ref()
+            .and_then(|ret| width_row_of(&ret.ty, ret.row.as_ref()))
+            .filter(|row| !row.open && !self.names_a_generic(row))
+            .map(|row| (decl.name.name.clone(), row));
+        self.receiving.push(receiving);
         self.block(body);
+        self.receiving.pop();
+        self.generic_names.truncate(mark);
         self.locals.pop();
     }
 
@@ -1339,6 +1459,130 @@ impl Scope<'_> {
             )
             .in_file(self.file.to_owned()),
         )
+    }
+
+    /// wolf-interp#400, `?`'s width check: `[type.err.alias.transparent]`
+    /// ("`?` propagates by width subtyping") with `[conc.select]`'s code — a
+    /// `?` whose operand can raise a tag the enclosing function's declared
+    /// row does not include is **E0602** at the `?` expression, naming the
+    /// missing tags, as the compiler reports it (measured at wolf 0.2.42:
+    /// "this can also fail with `io`, `not_found`, which `probe`'s row does
+    /// not include", the whole `disk.size(p)?`). A row entry that names no
+    /// alias is one tag (`[gram.item.error]`), so `-> int ! disk.Nope`
+    /// admits only `disk.Nope`; an operand row left open (`..`) cannot flow
+    /// into a closed one either (`rows/negative/open_into_closed.lu`).
+    ///
+    /// The discipline is [`Scope::binding_row_check`]'s: judged only where
+    /// both rows are known here. The receiving row is the function's own,
+    /// spelled and closed ([`Scope::receiving`]); the operand is a call of a
+    /// module `fn` or a `use`d module's `pub fn` (its spelled row, or the row
+    /// its body infers), or a local whose annotation spells a row. A
+    /// builtin's row, a method call, anything else is never judged, and
+    /// neither is a row that still spells an alias by name.
+    fn try_row_check(&self, expr: &Expr, operand: &Expr) -> Option<Diag> {
+        let (function, receiving) = self.receiving.last()?.as_ref()?;
+        let raised = self.operand_width_row(operand)?;
+        if self.spells_an_alias(receiving) || self.spells_an_alias(&raised) {
+            return None;
+        }
+        let message = if raised.open {
+            format!(
+                "this can fail with a tag its operand's open row (`..`) leaves unnamed, and \
+                 `{function}`'s row is closed: only another open row absorbs the rest. Close the \
+                 operand's row, or handle it here (`… else |e| …`)"
+            )
+        } else {
+            let mut missing: Vec<&String> = raised
+                .tags
+                .iter()
+                .filter(|tag| !receiving.tags.contains(tag))
+                .collect();
+            if missing.is_empty() {
+                return None;
+            }
+            missing.sort();
+            let names = missing
+                .iter()
+                .map(|tag| format!("`{tag}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(
+                "this can also fail with {names}, which `{function}`'s row does not include: `?` \
+                 propagates by width, so the receiving row must hold every tag its operand can \
+                 raise. Add {names} to `{function}`'s row, or handle the row here (`… else |e| …`)"
+            )
+        };
+        Some(Diag::new("E0602", expr.span, "err.rows", message).in_file(self.file.to_owned()))
+    }
+
+    /// The row `?`'s operand can raise, when this reader knows it
+    /// ([`Scope::try_row_check`]).
+    fn operand_width_row(&self, operand: &Expr) -> Option<WidthRow> {
+        match &*operand.kind {
+            ExprKind::Group(inner) => self.operand_width_row(inner),
+            ExprKind::Path(path) if path.is_single() => {
+                let ty = self.declared(operand)?;
+                width_row_of(&ty, None).filter(|row| !self.names_a_generic(row))
+            }
+            ExprKind::Call { callee, .. } => {
+                let ExprKind::Path(path) = &*callee.kind else {
+                    return None;
+                };
+                if path.is_single() && self.shadowed(&path.segments[0].name) {
+                    return None;
+                }
+                let (home, decl) = callee_decl(self.program, &self.module.name, path)?;
+                let ret = decl.ret.as_ref()?;
+                if let Some(row) = width_row_of(&ret.ty, ret.row.as_ref()) {
+                    // A row with a polymorphic tail (`{TooBig(int), E}`)
+                    // raises whatever the caller instantiates `E` to, which
+                    // this reader does not follow.
+                    let tail = row
+                        .tags
+                        .iter()
+                        .any(|tag| decl.generics.iter().any(|g| g.name.name == *tag));
+                    return (!tail && !self.names_a_generic(&row)).then_some(row);
+                }
+                // `-> !T`: the row its body infers, closed (is69's
+                // `rowinfer`); a body that reader cannot read is not judged.
+                crate::rowinfer::inferred_ok(ret)?;
+                let tags = crate::rowinfer::row_of(self.program, &home, &decl.name.name)?;
+                Some(WidthRow { tags, open: false })
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether a row names a generic parameter in scope here, a polymorphic
+    /// tail rather than a tag ([`Scope::generic_names`]).
+    fn names_a_generic(&self, row: &WidthRow) -> bool {
+        row.tags.iter().any(|tag| self.generic_names.contains(tag))
+    }
+
+    /// Whether a row spells an entry this reader cannot call a tag: an
+    /// error-set alias by name (every row was rewritten through its aliases
+    /// when the program loaded, so this holds only where that rewrite did not
+    /// reach), a name a `use` binds (`use disk.IoErrors`), or a qualified
+    /// entry whose head is no module this program loaded — a file read alone
+    /// (`rows/error_alias_qualified/main.lu`, whose `disk.IoErrors` expands
+    /// only once `disk/` is loaded). A qualified entry is a tag only when its
+    /// head is a loaded module that declares no alias of that name
+    /// (`disk.Nope`). Such a row is not judged.
+    fn spells_an_alias(&self, row: &WidthRow) -> bool {
+        row.tags.iter().any(|tag| match tag.split_once('.') {
+            None => {
+                self.program
+                    .modules
+                    .values()
+                    .any(|module| module.error_aliases.contains_key(tag))
+                    || self.module.use_paths.iter().any(|(bound, _)| bound == tag)
+            }
+            Some((head, alias)) => self
+                .program
+                .modules
+                .get(head)
+                .is_none_or(|module| module.error_aliases.contains_key(alias)),
+        })
     }
 
     fn stmt(&mut self, stmt: &Stmt) {
@@ -1429,7 +1673,9 @@ impl Scope<'_> {
                     let known = param.ty.as_ref().and_then(known_of_type);
                     self.declare_typed(&param.name.name, known, param.ty.clone());
                 }
+                self.receiving.push(None);
                 self.expr(body);
+                self.receiving.pop();
                 self.locals.pop();
             }
             ExprKind::For {
@@ -1448,6 +1694,7 @@ impl Scope<'_> {
                 expr: inner,
                 handler,
             } => {
+                self.receiving.push(None);
                 self.expr(inner);
                 match &**handler {
                     ElseHandler::Block(block) => self.block(block),
@@ -1462,6 +1709,25 @@ impl Scope<'_> {
                         self.locals.pop();
                     }
                 }
+                self.receiving.pop();
+            }
+            ExprKind::Try(operand) => {
+                self.expr(operand);
+                if let Some(diag) = self.try_row_check(expr, operand).filter(|_| false) {
+                    self.findings.push(Finding::Diag(diag));
+                }
+            }
+            ExprKind::Scope { .. } | ExprKind::When { .. } | ExprKind::SpawnProc { .. } => {
+                self.receiving.push(None);
+                let mut children: Vec<Child<'_>> = Vec::new();
+                each_child_with_blocks(expr, &mut |child| children.push(child));
+                for child in children {
+                    match child {
+                        Child::Expr(child) => self.expr(child),
+                        Child::Block(block) => self.block(block),
+                    }
+                }
+                self.receiving.pop();
             }
             ExprKind::Select { arms } => {
                 for arm in arms {
@@ -1743,6 +2009,8 @@ fn findings(program: &Program) -> Vec<Finding> {
                 locals: Vec::new(),
                 findings: Vec::new(),
                 index: &index,
+                receiving: Vec::new(),
+                generic_names: Vec::new(),
             };
             for item in &unit.unit.items {
                 scope.item(item);

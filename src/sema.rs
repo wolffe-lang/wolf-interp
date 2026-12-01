@@ -9432,8 +9432,89 @@ impl RowWalk<'_> {
     /// application (`[gram.amb.brackets]`), so each argument is a type name
     /// checked against the same scope an annotation is — E0301 at the name,
     /// as `fn f(xs: List[Nonesuch])` already answers. A name a local binding
-    /// shadows is left alone: that bracket may be an index.
+    /// shadows is left alone: that bracket may be an index. The earlier of a
+    /// single-name refusal and a qualified one ([`RowWalk::qualified_args`])
+    /// is the one reported, as the compiler reports the first.
     fn container_args(&self, base: &Expr, args: &[crate::ast::IndexArg]) -> Option<Diag> {
+        match (
+            self.single_args(base, args),
+            self.qualified_args(base, args).filter(|_| false),
+        ) {
+            (Some(single), Some(qualified)) => Some(if qualified.span.start < single.span.start {
+                qualified
+            } else {
+                single
+            }),
+            (single, qualified) => single.or(qualified),
+        }
+    }
+
+    /// wolf-interp#399: a QUALIFIED bracket argument, `m.T`, names `m`'s `T`
+    /// when `m` is a module this one uses and the program loaded — as the
+    /// same spelling in a signature does ([`qualified_head`]). When `m`
+    /// declares no `T` it is E0301 at `T` (`List[geometry.Nope]()`); when it is
+    /// the key of `Map[…]()` and `m` declares `T` as a struct, it is
+    /// `[type.map.key]`'s E0418 at the whole key, the signature position's
+    /// span (`Map[geometry.Point, int]()`). lupin 0.1.63 read only a single
+    /// name as a type here, so both ran. A head a local binding shadows is
+    /// left alone (that bracket may be an index); visibility is not judged.
+    fn qualified_args(&self, base: &Expr, args: &[crate::ast::IndexArg]) -> Option<Diag> {
+        let ExprKind::Path(path) = &*base.kind else {
+            return None;
+        };
+        if !path.is_single() {
+            return None;
+        }
+        let container = path.segments[0].name.as_str();
+        if !PRELUDE_CONTAINERS.contains(&container) || self.shadows(container) {
+            return None;
+        }
+        for (position, arg) in args.iter().enumerate() {
+            let (path, whole) = match arg {
+                crate::ast::IndexArg::Value(arg) => match &*arg.expr.kind {
+                    ExprKind::Path(path) => (path, arg.expr.span),
+                    _ => continue,
+                },
+                crate::ast::IndexArg::Type(ty) => match &*ty.kind {
+                    TypeKind::Path { path, args } if args.is_empty() => (path, ty.span),
+                    _ => continue,
+                },
+            };
+            let [head, member] = path.segments.as_slice() else {
+                continue;
+            };
+            if self.shadows(&head.name) || !self.uses.contains(&head.name) {
+                continue;
+            }
+            let Some(target) = self.program.modules.get(&head.name) else {
+                continue;
+            };
+            if !module_declares(target, &member.name) {
+                return Some(Diag::new(
+                    "E0301",
+                    member.span,
+                    "gram.amb.brackets",
+                    format!(
+                        "nothing named `{}` is in `{}` — `{container}[…]` is generic application \
+                         (`[gram.amb.brackets]`), so its arguments name types; the module is \
+                         loaded and declares no such type, and resolution is the rung that \
+                         answers whether a name exists ([mod])",
+                        member.name, head.name
+                    ),
+                ));
+            }
+            if container == "Map"
+                && position == 0
+                && matches!(target.items.get(&member.name), Some((Def::Struct(_), _)))
+            {
+                return map_key_diag(&member.name, whole, &BTreeSet::new());
+            }
+        }
+        None
+    }
+
+    /// [`RowWalk::container_args`] for the arguments spelled as one name.
+    fn single_args(&self, base: &Expr, args: &[crate::ast::IndexArg]) -> Option<Diag> {
         let ExprKind::Path(path) = &*base.kind else {
             return None;
         };

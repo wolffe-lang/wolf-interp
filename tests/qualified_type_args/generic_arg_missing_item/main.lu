@@ -1,0 +1,6 @@
+use geometry
+
+fn main() {
+    let l = List[geometry.Nope]()
+    print("{l.len}")
+}
