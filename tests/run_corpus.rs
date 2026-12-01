@@ -216,7 +216,11 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // is70 (wolf-interp#179's errdefer half) refuses it E0607 at resolve,
     // as the corpus pins, so it LEFT this ledger: a static refusal, not a
     // lost run.
-    ("rows/negative/missing_tag.lu", "exit(0)"),
+    // `rows/negative/missing_tag.lu` ran `exit(0)` here from 2026-08-09
+    // (the bd41920 pin) through 0.1.63 (conservatism: the corpus pins
+    // E0602). wolf-interp#400 refuses a `?` whose operand can raise a tag
+    // the enclosing function's declared row lacks, E0602 at the `?`, as the
+    // corpus pins, so it LEFT this ledger: a static refusal, not a lost run.
     ("rows/negative/payload_mismatch.lu", "exit(0)"),
     ("rows/negative/pub_inferred.lu", "exit(1)"),
     ("rows/propagate/main.lu", "exit(0)"),
@@ -336,7 +340,11 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // s17's typecheck tier: the Tier-0 bodies run; the static rejections the
     // files pin (E0401/E0801/E0808…) are the compiler's half and ledger as
     // conservatism.
-    ("rows/negative/open_into_closed.lu", "exit(1)"),
+    // `rows/negative/open_into_closed.lu` ran `exit(1)` here from 2026-08-09
+    // (the bd41920 pin's `rows/` tier) through 0.1.63 (conservatism: the
+    // corpus pins E0602). wolf-interp#400 judges `?`'s width at resolve, and
+    // an open row into a closed one is E0602 at the `?`, as the corpus pins,
+    // so it LEFT this ledger: a static refusal, not a lost run.
     ("rows/open_row_growth.lu", "exit(0)"),
     ("typecheck/cast_set.lu", "exit(0)"),
     ("typecheck/coerce_no_widening.lu", "exit(0)"),

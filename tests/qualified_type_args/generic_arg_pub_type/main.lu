@@ -1,0 +1,7 @@
+use geometry
+
+fn main() {
+    let l = List[geometry.Point]()
+    let m = Map[str, geometry.Point]()
+    print("{l.len} {m.len}")
+}
