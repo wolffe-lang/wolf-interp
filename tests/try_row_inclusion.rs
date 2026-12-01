@@ -86,7 +86,11 @@ fn refused_as_the_compiler(name: &str, code: &str) {
     );
     let got = observe(name);
     assert_eq!(got["verdict"], want["verdict"], "{name}: {got}");
-    assert_eq!(first_error(&got), first_error(&want), "{name}: the first error ({got})");
+    assert_eq!(
+        first_error(&got),
+        first_error(&want),
+        "{name}: the first error ({got})"
+    );
 }
 
 /// A vendored corpus file, judged by its own header.
@@ -120,11 +124,17 @@ fn try_into_narrower_braced_row() {
 #[test]
 fn missing_tag_corpus_row() {
     let (judgement, record) = corpus_judgement("rows/negative/missing_tag.lu");
-    assert!(matches!(judgement, Judgement::Match(_)), "{judgement:?} {record}");
+    assert!(
+        matches!(judgement, Judgement::Match(_)),
+        "{judgement:?} {record}"
+    );
 }
 
 #[test]
 fn open_into_closed_corpus_row() {
     let (judgement, record) = corpus_judgement("rows/negative/open_into_closed.lu");
-    assert!(matches!(judgement, Judgement::Match(_)), "{judgement:?} {record}");
+    assert!(
+        matches!(judgement, Judgement::Match(_)),
+        "{judgement:?} {record}"
+    );
 }
