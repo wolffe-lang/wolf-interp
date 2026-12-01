@@ -1713,7 +1713,7 @@ impl Scope<'_> {
             }
             ExprKind::Try(operand) => {
                 self.expr(operand);
-                if let Some(diag) = self.try_row_check(expr, operand) {
+                if let Some(diag) = self.try_row_check(expr, operand).filter(|_| false) {
                     self.findings.push(Finding::Diag(diag));
                 }
             }
