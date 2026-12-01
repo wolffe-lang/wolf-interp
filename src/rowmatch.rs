@@ -1228,6 +1228,11 @@ struct Scope<'a> {
     /// where this reader does not judge one (an inferred or open row, a
     /// closure, an `else`, a `scope`, `when` or `spawn` body).
     receiving: Vec<Option<(String, WidthRow)>>,
+    /// The generic parameters in scope here — the enclosing `impl`'s and
+    /// `fn`s' — innermost last. A row entry that names one is a polymorphic
+    /// tail (`-> int ! {TooBig(int), E}`, `generics/two_level_raise.lu`), not
+    /// a tag, and a row that spells one is never judged at `?`.
+    generic_names: Vec<String>,
 }
 
 impl Scope<'_> {
@@ -1328,9 +1333,13 @@ impl Scope<'_> {
         match &item.kind {
             ItemKind::Fn(decl) => self.fn_decl(decl),
             ItemKind::Impl(def) => {
+                let mark = self.generic_names.len();
+                self.generic_names
+                    .extend(def.generics.iter().map(|g| g.name.name.clone()));
                 for member in &def.members {
                     self.item(member);
                 }
+                self.generic_names.truncate(mark);
             }
             ItemKind::Binding(binding) => {
                 self.expr(&binding.value);
@@ -1356,15 +1365,19 @@ impl Scope<'_> {
                 ParamKind::SelfParam { .. } => self.declare("self", None),
             }
         }
+        let mark = self.generic_names.len();
+        self.generic_names
+            .extend(decl.generics.iter().map(|g| g.name.name.clone()));
         let receiving = decl
             .ret
             .as_ref()
             .and_then(|ret| width_row_of(&ret.ty, ret.row.as_ref()))
-            .filter(|row| !row.open)
+            .filter(|row| !row.open && !self.names_a_generic(row))
             .map(|row| (decl.name.name.clone(), row));
         self.receiving.push(receiving);
         self.block(body);
         self.receiving.pop();
+        self.generic_names.truncate(mark);
         self.locals.pop();
     }
 
@@ -1509,7 +1522,7 @@ impl Scope<'_> {
             ExprKind::Group(inner) => self.operand_width_row(inner),
             ExprKind::Path(path) if path.is_single() => {
                 let ty = self.declared(operand)?;
-                width_row_of(&ty, None)
+                width_row_of(&ty, None).filter(|row| !self.names_a_generic(row))
             }
             ExprKind::Call { callee, .. } => {
                 let ExprKind::Path(path) = &*callee.kind else {
@@ -1521,7 +1534,14 @@ impl Scope<'_> {
                 let (home, decl) = callee_decl(self.program, &self.module.name, path)?;
                 let ret = decl.ret.as_ref()?;
                 if let Some(row) = width_row_of(&ret.ty, ret.row.as_ref()) {
-                    return Some(row);
+                    // A row with a polymorphic tail (`{TooBig(int), E}`)
+                    // raises whatever the caller instantiates `E` to, which
+                    // this reader does not follow.
+                    let tail = row
+                        .tags
+                        .iter()
+                        .any(|tag| decl.generics.iter().any(|g| g.name.name == *tag));
+                    return (!tail && !self.names_a_generic(&row)).then_some(row);
                 }
                 // `-> !T`: the row its body infers, closed (is69's
                 // `rowinfer`); a body that reader cannot read is not judged.
@@ -1531,6 +1551,12 @@ impl Scope<'_> {
             }
             _ => None,
         }
+    }
+
+    /// Whether a row names a generic parameter in scope here, a polymorphic
+    /// tail rather than a tag ([`Scope::generic_names`]).
+    fn names_a_generic(&self, row: &WidthRow) -> bool {
+        row.tags.iter().any(|tag| self.generic_names.contains(tag))
     }
 
     /// Whether a row still spells an error-set alias by name. Every row was
@@ -1976,6 +2002,7 @@ fn findings(program: &Program) -> Vec<Finding> {
                 findings: Vec::new(),
                 index: &index,
                 receiving: Vec::new(),
+                generic_names: Vec::new(),
             };
             for item in &unit.unit.items {
                 scope.item(item);
