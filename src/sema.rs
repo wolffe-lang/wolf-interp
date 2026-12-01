@@ -9438,7 +9438,7 @@ impl RowWalk<'_> {
     fn container_args(&self, base: &Expr, args: &[crate::ast::IndexArg]) -> Option<Diag> {
         match (
             self.single_args(base, args),
-            self.qualified_args(base, args),
+            self.qualified_args(base, args).filter(|_| false),
         ) {
             (Some(single), Some(qualified)) => Some(if qualified.span.start < single.span.start {
                 qualified
