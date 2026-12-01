@@ -1,0 +1,12 @@
+//! check: run(exit=0)
+//! phase: run
+fn f(a: int, mut b: int) -> int {
+    b = 7
+    a
+}
+
+fn main() {
+    var n = 2
+    print("{f(n, mut n)}")
+    print("{n}")
+}

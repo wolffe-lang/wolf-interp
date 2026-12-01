@@ -1,0 +1,12 @@
+//! check: fail(E1002)
+//! phase: typecheck
+fn f(a: List[int], mut b: List[int]) -> int {
+    (mut b).push(7)
+    a.len
+}
+
+fn main() {
+    var xs = List[int]()
+    print("{f(xs, mut xs)}")
+    print("{xs.len}")
+}

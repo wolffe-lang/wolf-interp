@@ -1,0 +1,1 @@
+{"commit":"95e4053","diagnostics":[{"code":"W0308","severity":"warning","span":[151,159]}],"file":"./main.lu","impl":"wolfgang","impl_version":"0.2.42","phase_reached":"run","protocol":1,"seeded":false,"stdout_inline":"2\nxyz\n","stdout_sha256":"68c5066329dbdfa67b467bda09f2315e63391290007f6cbec06fe6cf50968011","verdict":"exit(0)","warnings":[{"code":"W0308","span":[151,159]}]}

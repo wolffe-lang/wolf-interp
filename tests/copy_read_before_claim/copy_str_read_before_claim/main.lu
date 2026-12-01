@@ -1,0 +1,12 @@
+//! check: run(exit=0)
+//! phase: run
+fn f(a: str, mut b: str) -> int {
+    b = "xyz"
+    a.len
+}
+
+fn main() {
+    var name = "ab"
+    print("{f(name, mut name)}")
+    print(name)
+}
