@@ -1,0 +1,65 @@
+# wolf-interp#401 — `os_hostname`, mirrored
+
+wolf 0.2.42 adds the prelude call `os_hostname() -> str ! {io, unsupported, utf8}` (`[os.hostname]`,
+wolf-lang `699204de`), and lupin 0.1.63 did not resolve it: the two corpus rows that call it stopped at
+"`os_hostname` does not resolve". This change answers it as the clause says, through the same safe
+`uname` `os_name` and `os_arch` already read.
+
+## 1. Forbidden
+
+- No `unsafe`, no new dependency and no new crate feature: nix's `uname` (the `feature` feature) is
+  already enabled for `[os.uname]`.
+- No pin, spec, vendored, CI or toolchain change: `vendor/upstream/` stays at `5f1f1c94`, and the
+  clause's three corpus rows ride as fixtures, byte for byte.
+- No other call's answer moves.
+- The interpreter shares no code with the compiler: the clause and the corpus rows are the inputs.
+- No label, merge, tag, release or issue closed by this branch; no attribution trailer.
+
+## 2. Inputs, verified
+
+| input | re-derived |
+|---|---|
+| trunk | `b59cd01`, lupin 0.1.63 plus 32 commits, `vendor/upstream/PIN` `5f1f1c94` |
+| the clause | `[os.hostname]` in `spec/11-os.md` at wolf-lang `v0.2.42` (`95e4053f`, blob `351db62f`), and its line in `[os.host.sigs]`; `[os.fs.error]` names the call in the `os_error()` family |
+| the rows | at `v0.2.42`, `tests/fixtures/hostname/` holds the same blobs: `corpus/os/hostname_rows.lu` `87feddb9` (sha256 `3117652a…f343a7`), `corpus/memory/region_os_hostname_charged.lu` `fd3d2d13` (`d4d77394…bc2894`), `corpus/memory/region_os_hostname_return.lu` `67861d41` (`e2d585f9…f76ac2`) |
+| lupin 0.1.63 | the `aarch64-apple-darwin` release archive, sha256 `8e6a14d7192170275af558f7258f1705c70ea9b7b7721ef87db9949d20d4482a`: all three rows `unsupported`, "`os_hostname` does not resolve" |
+| the machine | `AMBIENT_NAMES`, the dispatcher and `declared_row` named no `os_hostname`; `eval::host` reads `uname` through nix for `os_name` and `os_arch` |
+
+## 3. Prediction, scored
+
+Committed first (`0438a4a`, `notes/issue-401-prediction.md`).
+
+- **Red at trunk's code: hit.** At `a92c824` all four rows failed, the three fixtures `OutOfScope`
+  ("`os_hostname` does not resolve") and the node-name row with an empty stdout.
+- **Green at the change: hit.** At `b61026b` `hostname_rows` and `region_os_hostname_charged` match
+  their headers' stdout, `region_os_hostname_return` traps `region-fault` (E1010's dynamic meaning, as
+  `region_os_cwd_return.lu` answers), and the node name is what `uname` answers the test process.
+- **What must not move: hit** (the evidence index's green take): the corpus walk and the run ledger.
+
+## 4. Decisions
+
+- **The host or the target.** (A) The host the machine runs on, as `os_name` and `os_arch` read it:
+  windows answers `unsupported`, every unix host its node name. (B) The observation's target, as the
+  `[os.term]` calls follow it. `hostname_rows.lu` decides its expected row by `os_name()`, so A keeps
+  the row agreeing with itself under any observation. **A, implemented.**
+- **No pin advance.** The clause is past the vendored pin; moving the pin is a whole-corpus change of
+  its own, so the rows ride as fixtures, as earlier mirrors carried theirs.
+
+## 5. Evidence index
+
+`notes/issue-401-evidence/` holds the takes, each from a worktree pinned to the commit named, on an
+Apple silicon Mac behind its build lock; paths are written `$LANE` and the node name `$NODENAME`:
+
+- `red-9f9704c.log`: the red take, at a local merge of this branch's rows (`a92c824`) with three
+  sibling branches' rows; `hostname_mirror`: 0 passed, 4 failed.
+- `green-*.log`: the green take at a local merge of the four branches' changes.
+
+The gauntlet record at the final head and the plant record are in the pull request.
+
+## 6. Done-when
+
+- [x] the prediction committed first (`0438a4a`)
+- [x] the rows red at trunk's code, by name (`a92c824`)
+- [x] green at the change (`b61026b`)
+- [ ] the gauntlet at the final head, every `END … exit=0`
+- [ ] the plant `is91-plant-401`, red by name at the four rows
