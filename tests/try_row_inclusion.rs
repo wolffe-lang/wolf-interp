@@ -138,3 +138,17 @@ fn open_into_closed_corpus_row() {
         "{judgement:?} {record}"
     );
 }
+
+/// A row entry that names a generic parameter is a polymorphic tail, not a
+/// tag: `wrap[E](n) -> int ! {TooBig(int), E}` propagates into `pinned`'s
+/// `{TooBig(int)}` with `E` the empty row, and the file runs on every machine.
+/// The first take of the width check read `E` as a tag and refused it E0602
+/// (the conformance walk, `generics/two_level_raise.lu`); this row holds it.
+#[test]
+fn generic_tail_corpus_row_runs() {
+    let (judgement, record) = corpus_judgement("generics/two_level_raise.lu");
+    assert!(
+        matches!(judgement, Judgement::Match(_)),
+        "{judgement:?} {record}"
+    );
+}
