@@ -4,7 +4,7 @@ A call that passes one place twice, first `read` and then `mut` (`f(n, mut n)` o
 `f(name, mut name)` over a `str`), trapped `exclusivity` on lupin 0.1.63 where wolf 0.2.42 runs it.
 That is the one direction this machine must never take on its own: the compiler accepted the program
 and the interpreter faulted on it. The cause was the order of the two arguments: a `Copy` read written
-AFTER its claim was already read as an operand (ruling #17's `f(mut a, a)`), but one written BEFORE it
+AFTER its claim was already read as an operand (`f(mut a, a)`, which trunk already runs), but one written BEFORE it
 met no pending claim yet, so it was held as a `read` lend for the call, and the later claim met the
 lend. This change withdraws that lend when the claim arrives.
 
@@ -63,8 +63,16 @@ Apple silicon Mac behind its build lock (two cargo jobs); paths in the logs are 
 - `red-9f9704c.log`: the red take. `9f9704c` is a local merge of this branch's rows (`bfd8498`) with
   three sibling branches' rows, so one build saw every lane row red; the library line is this
   branch's: 797 passed, 2 failed, the two rows above.
-- `green-*.log`: the green take at a local merge of the four branches' changes; this branch's rows and
-  the library pass there, and the neighbouring targets named in it.
+- `final-759eebc.log`: the green take at `759eebc`, a local merge of the four branches' final
+  changes (branch `is91-take-final2`), at CI's heavy-entry profile (opt-level 2, debug assertions
+  and overflow checks on): the library 800 passed, `copy_read_before_claim` 3
+  passed, and every neighbouring target in it green.
+- `final-8b87e90.log`: the take before it, at `8b87e90` (branch `is91-take-final`), which holds this
+  branch's head unchanged: `divergence`, `region_machine` and `rule_registry` green
+  there (its one red target, `conformance`, is the sibling width check's miss, fixed before `759eebc`).
+- `clippy-fde53ad.log`: `cargo clippy --all-targets -- -D warnings`, clean, at `fde53ad` (branch
+  `is91-take-final3`): the same four branches after clippy's one finding at `759eebc`, a hand-written
+  `iter().any` in the qualified-argument check, which `fbecb0b` (#399's branch) writes as `contains`.
 
 The gauntlet record at the final head and the plant record are in the pull request.
 
@@ -73,6 +81,8 @@ The gauntlet record at the final head and the plant record are in the pull reque
 - [x] the prediction committed first (`5226de6`)
 - [x] the unit rows red at trunk's code, by name (`bfd8498`)
 - [x] green at the change, with the compiler-held rows (`a42276f`, `2a8448e`)
+- [x] the neighbours green, `cargo fmt --check` and clippy clean (`final-759eebc.log`,
+      `final-8b87e90.log`, `clippy-fde53ad.log`)
 - [ ] the gauntlet at the final head, every `END … exit=0`
 - [ ] the plant `is91-plant-403`, red by name at `copy_str_read_before_claim`,
       `copy_int_read_before_claim` and the two unit rows
