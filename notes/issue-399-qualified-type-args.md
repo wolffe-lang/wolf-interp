@@ -52,7 +52,13 @@ Mac behind its build lock; paths written `$LANE`):
 
 - `red-9f9704c.log`: the red take at a local merge of this branch's rows (`e55a196`) with three
   sibling branches' rows; `qualified_type_args`: 0 passed, 2 failed.
-- `green-*.log`: the green take at a local merge of the four branches' changes.
+- `final-759eebc.log`: the green take at `759eebc`, a local merge of the four branches' final
+  changes (branch `is91-take-final2`), at CI's heavy-entry profile (opt-level 2, debug assertions
+  and overflow checks on): the library 800 passed, `qualified_type_args` 3 passed, and
+  every neighbouring target in it green.
+- `clippy-fde53ad.log`: `cargo clippy --all-targets -- -D warnings`, clean, at `fde53ad` (branch
+  `is91-take-final3`): the same four branches after clippy's one finding at `759eebc`, a hand-written
+  `iter().any` in the qualified-argument check, which `fbecb0b` (#399's branch) writes as `contains`.
 
 The gauntlet record at the final head and the plant record are in the pull request.
 
@@ -61,6 +67,8 @@ The gauntlet record at the final head and the plant record are in the pull reque
 - [x] the prediction committed first (`c99e49f`)
 - [x] the rows red at trunk's code (`e55a196`)
 - [x] green at the change (`862a4c6`)
+- [x] the neighbours green, `cargo fmt --check` and clippy clean (`final-759eebc.log`,
+      `clippy-fde53ad.log`)
 - [ ] the gauntlet at the final head, every `END … exit=0`
 - [ ] the plant `is91-plant-399`, red by name at `generic_arg_missing_item` and
       `map_key_qualified_struct`
