@@ -219,6 +219,16 @@ struct Args {
     protectors: Vec<prov::TagId>,
 }
 
+/// A `read` lend of a `Copy` value that one argument list made
+/// (wolf-interp#403): the argument's index, the place lent, where the
+/// argument is written, and the protector its parameter-entry retag minted.
+struct CopyLend {
+    index: usize,
+    path: Path,
+    span: Span,
+    tag: Option<prov::TagId>,
+}
+
 /// Module state's one copy between tasks (`[mem.static]`; wolf-interp#229).
 /// The running task works on its own [`Machine::globals`]; this is where it
 /// hands them over when it gives up the baton, and where the next task to
@@ -4201,11 +4211,15 @@ impl Machine {
             retags,
             protectors,
         } = list;
+        // `read` lends of a `Copy` value this list has made so far, which a
+        // later argument's claim on the same place withdraws (wolf-interp#403).
+        let mut copy_lends: Vec<CopyLend> = Vec::new();
 
         for (index, arg) in args.iter().enumerate() {
             match arg.mode {
                 Some(ParamMode::Mut) => {
                     let path = self.place_of(&arg.expr)?;
+                    self.withdraw_copy_lends(&path, &mut copy_lends, held, retags, protectors);
                     self.check_access(&path, Access::Exclusive, arg.span)?;
                     let value = self.read_whole(&path, arg.span)?;
                     self.fire(
@@ -4333,6 +4347,7 @@ impl Machine {
                             // child: the caller's place is immutable for the
                             // whole call, which is O2 — the SB "holy grail"
                             // load-hoisting fact — as a protector.
+                            let minted = protectors.len();
                             let value = self.pass_argument(
                                 callee,
                                 &path,
@@ -4343,6 +4358,17 @@ impl Machine {
                                 protectors,
                                 arg.span,
                             );
+                            // wolf-interp#403: a `Copy` value lent here is a
+                            // lend only until a later argument of this call
+                            // claims the place `mut` (`withdraw_copy_lends`).
+                            if is_copy(&value) {
+                                copy_lends.push(CopyLend {
+                                    index,
+                                    path: path.clone(),
+                                    span: arg.span,
+                                    tag: protectors.get(minted).copied(),
+                                });
+                            }
                             self.access.push(Held {
                                 path,
                                 access: Access::Shared,
@@ -4448,6 +4474,64 @@ impl Machine {
             .conflict_as(path, Access::Shared, Reach::Lend(call))
             .is_some_and(|held| held.why == HeldWhy::Pending(call))
             && self.slot_mut(path).is_some_and(|slot| is_copy(&slot.value))
+    }
+
+    /// wolf-interp#403, `[mem.tier0.excl.4]` the other way round: a `mut`
+    /// claim on `path` withdraws every `read` lend of a `Copy` value that an
+    /// EARLIER argument of the same list made on a conflicting place. The
+    /// claim takes effect when the call is entered, and the lend the clause
+    /// forbids is "a non-`Copy` place passed `read`": a `Copy` value passed
+    /// `read` is a copy, a read that ended before the claim, exactly as
+    /// [`Machine::copy_read_beside_own_claim`] reads one written after it.
+    /// Its hold, its parameter-entry tag and its protector come off, so the
+    /// claim meets nothing its own call lent. `f(n, mut n)` over an `int` and
+    /// `f(name, mut name)` over a `str` run; `f(xs, mut xs)` over a `List`
+    /// still meets the lend and traps `exclusivity`.
+    fn withdraw_copy_lends(
+        &mut self,
+        path: &Path,
+        copy_lends: &mut Vec<CopyLend>,
+        held: &mut usize,
+        retags: &mut Vec<(usize, PendingRetag)>,
+        protectors: &mut Vec<prov::TagId>,
+    ) {
+        if copy_lends
+            .iter()
+            .all(|lend| !lend.path.conflicts_with(path))
+        {
+            return;
+        }
+        let mut unprotected = false;
+        let mut kept = Vec::with_capacity(copy_lends.len());
+        for lend in copy_lends.drain(..) {
+            if !lend.path.conflicts_with(path) {
+                kept.push(lend);
+                continue;
+            }
+            if self.access.retract_lend(&lend.path, lend.span) {
+                *held = held.saturating_sub(1);
+            }
+            retags.retain(|(index, _)| *index != lend.index);
+            if let Some(tag) = lend.tag {
+                protectors.retain(|minted| *minted != tag);
+                self.prov().unprotect(tag, lend.span);
+                unprotected = true;
+            }
+            self.fire(
+                Rule::ModeRead,
+                lend.span,
+                &format!(
+                    "`{}` read before the call (two-phase): a `Copy` value lends nothing to \
+                     the claim after it",
+                    lend.path
+                ),
+            );
+        }
+        *copy_lends = kept;
+        if unprotected {
+            self.prov().prune();
+            self.drain_prov();
+        }
     }
 
     /// One argument crossing a call boundary.

@@ -404,6 +404,23 @@ impl AccessSet {
         }
     }
 
+    /// Withdraws the `read` lend held for a call's extent on `path` by the
+    /// argument written at `span` — a `Copy` value that a later argument of
+    /// the same call claims `mut`, which was never a lend
+    /// (wolffe-lang/wolf-interp#403). Whether there was one.
+    pub fn retract_lend(&mut self, path: &Path, span: Span) -> bool {
+        let found = self.held.iter().rposition(|held| {
+            held.why == HeldWhy::Call
+                && held.access == Access::Shared
+                && held.span == span
+                && held.path == *path
+        });
+        if let Some(index) = found {
+            self.held.remove(index);
+        }
+        found.is_some()
+    }
+
     /// Releases the most recently held `count` accesses — the end of a call's
     /// or a borrow's extent.
     pub fn release(&mut self, count: usize) {
@@ -471,6 +488,27 @@ mod tests {
         assert!(set.disjoint_sibling(&p("a", &["y"])).is_some());
         assert!(set.disjoint_sibling(&p("a", &["x"])).is_none());
         assert!(set.disjoint_sibling(&p("b", &["y"])).is_none());
+    }
+
+    #[test]
+    fn a_retracted_lend_no_longer_meets_a_claim() {
+        // wolf-interp#403: the `read` lend of a `Copy` value, withdrawn when
+        // a later argument of the same call claims the place.
+        let mut set = AccessSet::new();
+        set.push(Held {
+            path: p("n", &[]),
+            access: Access::Shared,
+            span: Span::new(4, 5),
+            why: HeldWhy::Call,
+        });
+        assert!(set.conflict(&p("n", &[]), Access::Exclusive).is_some());
+        assert!(
+            !set.retract_lend(&p("n", &[]), Span::new(9, 10)),
+            "another argument's span"
+        );
+        assert!(set.retract_lend(&p("n", &[]), Span::new(4, 5)));
+        assert!(set.conflict(&p("n", &[]), Access::Exclusive).is_none());
+        assert!(set.is_empty());
     }
 
     #[test]
