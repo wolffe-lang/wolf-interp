@@ -241,6 +241,9 @@ pub const AMBIENT_NAMES: &[&str] = &[
     // `prctl(PR_SET_DUMPABLE)`, no `unsafe`.
     "os_name",
     "os_arch",
+    // `[os.hostname]` (wolf 0.2.42; wolf-interp#401): the kernel's node name,
+    // through the same safe `uname`.
+    "os_hostname",
     "os_core_limit",
     "os_set_core_limit",
     "os_core_off",
@@ -907,6 +910,41 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             Some((_, arch)) => Ok(Value::Str(arch.to_owned().into())),
             None => unsupported("`os_arch`: this host has no `uname` to read".to_owned()),
         },
+        // `[os.hostname]` (wolf 0.2.42; wolf-interp#401): the kernel's node
+        // name as the kernel holds it — `uname`'s `nodename`, every byte
+        // before its first NUL, nothing added, removed or looked up — read on
+        // every call and never kept. A name that is not UTF-8 is `utf8`,
+        // never decoded lossily; a kernel that refuses the read is `io`, its
+        // number in `os_error()` (`[os.fs.error]` names the call in its
+        // family), which is 0 otherwise. Windows, and a host with no `uname`,
+        // answer `unsupported`, as `os_name` reads the host it runs on. The
+        // bytes are built in the ambient region, so the call is a
+        // `[mem.region.escape]` site exactly as `os_cwd` is.
+        "os_hostname" => {
+            machine.set_last_os_error(0);
+            match super::host::hostname() {
+                super::host::Hostname::Name(bytes) => match String::from_utf8(bytes) {
+                    Ok(name) => produced_str(machine, name, "os_hostname", span),
+                    Err(_) => {
+                        machine.note(Rule::ErrUnion, span, "`os_hostname` yields the `utf8` row");
+                        Ok(error_value("os_hostname", "utf8"))
+                    }
+                },
+                super::host::Hostname::Refused(code) => {
+                    machine.set_last_os_error(code);
+                    machine.note(Rule::ErrUnion, span, "`os_hostname` yields the `io` row");
+                    Ok(error_value("os_hostname", "io"))
+                }
+                super::host::Hostname::Unsupported => {
+                    machine.note(
+                        Rule::ErrUnion,
+                        span,
+                        "`os_hostname` yields the `unsupported` row",
+                    );
+                    Ok(error_value("os_hostname", "unsupported"))
+                }
+            }
+        }
         // `[os.proc.core]` (s253): the soft and hard core limit, bytes, -1
         // for unlimited; `unsupported` on windows.
         "os_core_limit" => match super::host::core_limit() {
@@ -4770,6 +4808,8 @@ pub(crate) fn declared_row(name: &str) -> &'static [&'static str] {
         // number ([os.cpus], wolf-lang#233).
         "os_exe" | "os_cpus" => &["io"],
         "os_core_limit" | "os_core_off" => &["unsupported"],
+        // `[os.hostname]`'s line of `[os.host.sigs]` (wolf 0.2.42).
+        "os_hostname" => &["io", "unsupported", "utf8"],
         "os_set_core_limit" => &["denied", "invalid", "unsupported"],
         // `[os.proc.inherit]`: `unsupported` is the HOST (or, here, the
         // machine) refusing the handoff BY NAME; the rest is `os_spawn`'s
