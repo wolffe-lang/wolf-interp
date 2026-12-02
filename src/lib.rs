@@ -43,6 +43,7 @@ pub mod fuzz;
 pub mod json;
 pub mod layout;
 pub mod ledger;
+pub mod lend;
 pub mod lex;
 pub mod lint;
 pub(crate) mod numinfer;

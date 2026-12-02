@@ -151,6 +151,20 @@ const MEMBER_REFUSALS_BY_PATH: &[(&str, &str)] =
 /// `scripts/isolated.py`: 1,002 files, one moved).
 const ENTRIES_READ_ALONE: &[(&str, &str)] = &[("typecheck/method_scope/main.lu", "E0301")];
 
+/// wolf-interp#402 (`[mem.tier0.mode.read]`'s static rule): the corpus files
+/// that return a `read` parameter's value, each `fail(E1002)`, which this
+/// machine now refuses at `resolve`. Keyed on the path and not on the
+/// clause: `memory/read_param_escape_static.lu` carries the same tags and
+/// the same pinned code, and stores into module state, which this check
+/// does not judge (the file is declined by name, out of scope).
+const READ_PARAM_ESCAPES: &[&str] = &[
+    "memory/nested_fn_read_param_return.lu",
+    "memory/read_param_escape_field.lu",
+    "memory/read_param_escape_generic.lu",
+    "memory/read_param_escape_local.lu",
+    "memory/read_param_return.lu",
+];
+
 fn declaration_read_code(case: &Case) -> Option<&str> {
     if let Some((_, code)) = MEMBER_REFUSALS_BY_PATH
         .iter()
@@ -186,6 +200,13 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // Do not claim the separate comptime-function E0706 row.
         "E0706" => ["type.int.shift"].as_slice(),
         "E0610" => ["type.err.alias"].as_slice(),
+        "E1002"
+            if READ_PARAM_ESCAPES
+                .iter()
+                .any(|path| case.path.ends_with(path)) =>
+        {
+            return Some(code);
+        }
         // s288 (`[gram.type.row.dup]`, wolf-lang#1065): a tag a row spells
         // twice is decided from the row's own spelling at resolve. The pin's
         // one E0601 row, `rows/negative/dup_tags.lu`, tags `err.rows`
