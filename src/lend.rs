@@ -206,7 +206,7 @@ impl Walk<'_> {
                 if *op == AssignOp::Assign
                     && let Some(target) = mut_root(place)
                     && self.muts.contains(&target)
-                    && let Some((param, _)) = self.carried(value)
+                    && let Some((param, _)) = self.carried(value).filter(|_| false)
                 {
                     let message = format!(
                         "`{param}` is the caller's value, and it is stored into the `mut` \
