@@ -185,9 +185,10 @@ the program ([manual](docs/manual/03-phases.md)). Three of the memory
 tier's static rules are refused here too, where the resolve rung sees
 the shape with certainty: a call-site mode that disagrees with the
 signature (E1007), a value reused in straight-line code after a `take`
-argument moved it (E1001), and a `read` parameter's value returned
-(E1002, `[mem.tier0.mode.read]`'s rule, which is static). Of the 1191 entry
-files in the pinned corpus, 955 reach the `run` rung on Unix. Windows
+argument moved it (E1001), and a `read` parameter's value returned or
+stored into a `mut` parameter (E1002, `[mem.tier0.mode.read]`'s rule,
+which is static). Of the 1191 entry
+files in the pinned corpus, 954 reach the `run` rung on Unix. Windows
 handles more calls through its specified unsupported host-error rows
 instead of encountering named Unix refusals; the
 [manual census](docs/manual/00-building.md) distinguishes those answers.

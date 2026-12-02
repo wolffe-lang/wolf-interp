@@ -151,9 +151,10 @@ const MEMBER_REFUSALS_BY_PATH: &[(&str, &str)] =
 /// `scripts/isolated.py`: 1,002 files, one moved).
 const ENTRIES_READ_ALONE: &[(&str, &str)] = &[("typecheck/method_scope/main.lu", "E0301")];
 
-/// wolf-interp#402 (`[mem.tier0.mode.read]`'s static rule): the corpus files
-/// that return a `read` parameter's value, each `fail(E1002)`, which this
-/// machine now refuses at `resolve`. Keyed on the path and not on the
+/// wolf-interp#402 and #404 (`[mem.tier0.mode.read]`'s static rule): the
+/// corpus files that return a `read` parameter's value or store it into a
+/// `mut` parameter, each `fail(E1002)`, which this machine now refuses at
+/// `resolve`. Keyed on the path and not on the
 /// clause: `memory/read_param_escape_static.lu` carries the same tags and
 /// the same pinned code, and stores into module state, which this check
 /// does not judge (the file is declined by name, out of scope); and
@@ -165,6 +166,7 @@ const READ_PARAM_ESCAPES: &[&str] = &[
     "memory/read_param_escape_field.lu",
     "memory/read_param_escape_generic.lu",
     "memory/read_param_escape_local.lu",
+    "memory/read_param_escape_mut.lu",
     "memory/read_param_return.lu",
 ];
 
