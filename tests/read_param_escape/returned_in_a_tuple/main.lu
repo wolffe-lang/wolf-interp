@@ -1,0 +1,10 @@
+fn pair(b: List[int]) -> (List[int], int) {
+    (b, 1)
+}
+
+fn main() -> !int {
+    var xs = List[int]()
+    let p = pair(xs)
+    print("{xs.len} {p.1}")
+    0
+}
