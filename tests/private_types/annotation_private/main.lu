@@ -1,0 +1,6 @@
+use geometry
+
+fn main() {
+    var l: List[geometry.Hidden] = List[geometry.Hidden]()
+    print("{l.len}")
+}

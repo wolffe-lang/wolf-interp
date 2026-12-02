@@ -1,0 +1,9 @@
+use geometry
+
+fn f(h: List[geometry.Hidden]) -> int {
+    h.len
+}
+
+fn main() {
+    print("0")
+}
