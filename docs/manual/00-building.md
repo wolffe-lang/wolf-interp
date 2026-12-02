@@ -86,7 +86,7 @@ $ lupin corpus
 1253 file(s) under upstream/corpus: 1191 entries, 62 member(s), 0 failure(s)
 499 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
 
-lupin: 961 entries reach the `run` rung; 896 match their `check:` expectation, 135 are the dynamic counterpart of the static code the corpus pins, 65 are static-conservatism entries (the compiler rejects statically what this machine never checks), 90 are out of scope, 5 mismatch
+lupin: 954 entries reach the `run` rung; 903 match their `check:` expectation, 135 are the dynamic counterpart of the static code the corpus pins, 58 are static-conservatism entries (the compiler rejects statically what this machine never checks), 90 are out of scope, 5 mismatch
 ```
 
 On Windows, `os/ids_read.lu` and `os/signal_reserved_rows.lu` handle the
@@ -105,7 +105,7 @@ $ lupin corpus
 1253 file(s) under upstream/corpus: 1191 entries, 62 member(s), 0 failure(s)
 499 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
 
-lupin: 970 entries reach the `run` rung; 901 match their `check:` expectation, 135 are the dynamic counterpart of the static code the corpus pins, 65 are static-conservatism entries (the compiler rejects statically what this machine never checks), 81 are out of scope, 9 mismatch
+lupin: 963 entries reach the `run` rung; 908 match their `check:` expectation, 135 are the dynamic counterpart of the static code the corpus pins, 58 are static-conservatism entries (the compiler rejects statically what this machine never checks), 81 are out of scope, 9 mismatch
 ```
 
 ## Bumping the pin

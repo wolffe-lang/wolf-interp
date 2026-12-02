@@ -1,0 +1,11 @@
+fn pick(c: bool, b: List[int]) -> List[int] {
+    if c { b } else { List[int]() }
+}
+
+fn main() -> !int {
+    var xs = List[int]()
+    var ys = pick(true, xs)
+    (mut ys).push(1)
+    print("{xs.len} {ys.len}")
+    0
+}

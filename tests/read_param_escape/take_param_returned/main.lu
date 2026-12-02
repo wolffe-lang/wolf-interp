@@ -1,0 +1,24 @@
+//! check: run(exit=0)
+//! phase: run
+fn mk(r: region) -> List[str] {
+    in r {
+        List[str]()
+    }
+}
+
+fn pass(take xs: List[str]) -> List[str] {
+    xs
+}
+
+fn main() {
+    let v = region()
+    region s {
+        var xs = pass(take mk(v))
+        let vb = region_bytes(v)
+        let sb = region_bytes(s)
+        region t {
+            (mut xs).push(copy "x{1}")
+        }
+        print("{xs.len} {xs[0]} {region_bytes(v) > vb} {region_bytes(s) > sb}")
+    }
+}

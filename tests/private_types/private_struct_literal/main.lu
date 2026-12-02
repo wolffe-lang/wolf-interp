@@ -1,0 +1,6 @@
+use geometry
+
+fn main() {
+    let h = geometry.Hidden { v: 1 }
+    print("{h.v}")
+}

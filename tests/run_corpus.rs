@@ -240,15 +240,11 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("typecheck/bool_cmp.lu", "exit(0)"),
     ("strings/split_clause.lu", "exit(0)"),
     ("kernels/hot_sum_reduce.lu", "exit(0)"),
-    // s89's escape witness, and it is NOT a clean pass: wolfgang
-    // REFUSES this file at `mem` with E1015 (a byte view outliving the
-    // call it was lent to), and lupin runs it to exit(0). Unlike the
-    // litmuses above — move_use_after traps use-after-move,
-    // excl_overlap traps exclusivity — E1015 has no dynamic
-    // counterpart here, so nothing catches it at either end. Same class
-    // as wolf-interp#25 and tracked with it; recorded as exit(0)
-    // because that is the truth, not because it is right.
-    ("memory/byte_view_escape.lu", "exit(0)"),
+    // `memory/byte_view_escape.lu` (s89's escape witness, turned by s92
+    // and again by s165) stood here as `exit(0)` through 0.1.63: the
+    // corpus pins E1002, because `keep` returns its `read` parameter.
+    // wolf-interp#402 refuses that at resolve, as the corpus pins, so it
+    // LEFT this ledger: a static refusal, not a lost run.
     // The grammar annex's accepted readings, now executed rather than parsed.
     ("grammar/bang_errunion.lu", "exit(0)"),
     ("grammar/bang_not.lu", "exit(0)"),
@@ -1739,10 +1735,15 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("conc/par_fail_reraises.lu", "exit(0)"),
     ("conc/par_order.lu", "exit(0)"),
     ("memory/copy_independent.lu", "exit(0)"),
-    ("memory/read_param_escape_field.lu", "exit(0)"),
-    ("memory/read_param_escape_generic.lu", "exit(0)"),
-    ("memory/read_param_escape_local.lu", "exit(0)"),
-    ("memory/read_param_escape_mut.lu", "exit(0)"),
+    // `memory/read_param_escape_field.lu`, `read_param_escape_generic.lu`,
+    // `read_param_escape_local.lu` and `read_param_return.lu` ran `exit(0)`
+    // here from the bd41920 pin (2026-08-09) through 0.1.63 (conservatism:
+    // the corpus pins E1002). wolf-interp#402 refuses a `read` parameter's
+    // value returned (`[mem.tier0.mode.read]`'s static rule, `lend`), E1002
+    // where the compiler reports it, so all four LEFT this ledger: static
+    // refusals, not lost runs. `memory/read_param_escape_mut.lu` ran
+    // `exit(0)` here over the same span; wolf-interp#404 refuses the value
+    // stored into a `mut` parameter, E1002 at the place, so it LEFT too.
     // (`memory/read_param_escape_static.lu` stood here: its module `var
     // keep: List[int]` is not static data, which is73 refuses by name before
     // the module-`var` E1301 — `[mem.static.3]`, wolf-interp#190 — so the
@@ -1750,7 +1751,6 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("memory/read_param_move_legal.lu", "exit(0)"),
     ("memory/read_param_rebind_take.lu", "exit(0)"),
     ("memory/read_param_rebind_write.lu", "exit(0)"),
-    ("memory/read_param_return.lu", "exit(0)"),
     ("methods/comb_map_filter_fold.lu", "exit(0)"),
     ("methods/comb_sort_enumerate_zip.lu", "exit(0)"),
     ("methods/comb_sorted_ord.lu", "exit(0)"),
@@ -2050,13 +2050,15 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // `exclusivity` (twenty-three: eg03's refused offsets and loops, s186's
     // block write and move, s190's closure borrow, s192's fourteen refused
     // receiver shapes), or E1001 and `use-after-move` (s190's five
-    // shorthand moves). SEVEN are CONSERVATISM rows, ledgered because they
+    // shorthand moves). SIX are CONSERVATISM rows, ledgered because they
     // RUN, not because they agree: `memory/elem_loop_nonliteral_range_mut.lu`,
     // `elem_offset_negative_mut.lu`, `elem_offset_nonliteral_mut.lu` (E1002:
     // the compiler cannot prove the run-time indices distinct, this machine
     // sees them), `field_shorthand_closure.lu`, `field_shorthand_task.lu`
-    // (E1001), `nested_fn_read_param_return.lu` (E1002) and
-    // `nested_fn_read_param_write.lu` (E1014).
+    // (E1001) and `nested_fn_read_param_write.lu` (E1014). A seventh,
+    // `nested_fn_read_param_return.lu` (E1002), ran `exit(0)` here from its
+    // pin through 0.1.63; wolf-interp#402 refuses it at resolve, as the
+    // corpus pins, so it LEFT this ledger.
     ("memory/ctl_index_else_once.lu", "exit(0)"),
     ("memory/ctl_index_return_break_once.lu", "exit(0)"),
     ("memory/ctl_index_try_once.lu", "exit(0)"),
@@ -2135,7 +2137,6 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // E1007 and never runs.
     ("memory/nested_fn_mut_moveout.lu", "trap(use-after-move)"),
     ("memory/nested_fn_mut_param.lu", "exit(0)"),
-    ("memory/nested_fn_read_param_return.lu", "exit(0)"),
     ("memory/nested_fn_read_param_write.lu", "exit(0)"),
     ("memory/recv_claim_arg_closure.lu", "trap(exclusivity)"),
     ("memory/recv_claim_arg_elem_move.lu", "trap(exclusivity)"),

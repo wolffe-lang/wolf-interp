@@ -1204,11 +1204,11 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                         module,
                         name.name.clone(),
                         Def::Struct(def.clone()),
-                        // A type is usable wherever its module is: struct
-                        // literals in the corpus cross no module boundary, and
-                        // hiding a type behind `pub` would only produce a
-                        // spurious `unsupported`.
-                        true,
+                        // wolf-interp#399: a type carries the visibility it
+                        // was written with, as a function does, so a private
+                        // one named from another module is E0304 at the
+                        // member (`private_check`), in every position.
+                        visible,
                         Some(name.span),
                         file,
                     );
@@ -1265,7 +1265,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                         module,
                         alias.name.name.clone(),
                         Def::Struct(def.clone()),
-                        true,
+                        visible,
                         Some(alias.name.span),
                         file,
                     ),
@@ -1285,7 +1285,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                             module,
                             alias.name.name.clone(),
                             Def::Opaque("type"),
-                            true,
+                            visible,
                             Some(alias.name.span),
                             file,
                         );
@@ -1294,7 +1294,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                         module,
                         alias.name.name.clone(),
                         Def::Opaque("type"),
-                        true,
+                        visible,
                         Some(alias.name.span),
                         file,
                     ),
@@ -1306,7 +1306,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                         module,
                         name.name.clone(),
                         Def::Opaque("enum"),
-                        true,
+                        visible,
                         Some(name.span),
                         file,
                     );
@@ -1765,6 +1765,11 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         // over every pattern, last in the chain for the same reason.
         .or_else(|| all(crate::recursion::check(program)))
         .or_else(|| all(crate::rowmatch::pattern_names_check(program)))
+        // wolf-interp#402 and #404: `[mem.tier0.mode.read]`'s static rule,
+        // E1002 for a `read` parameter's value returned or stored into a
+        // `mut` parameter. Last in the chain: the compiler finds it at its
+        // memory rung, after every other refusal here.
+        .or_else(|| one(crate::lend::read_param_escape_check(program)))
 }
 
 /// `[type.list.lit]` (s158, wolf-lang#154; wolf-interp#106) — the list
@@ -3234,8 +3239,8 @@ fn private_check(program: &Program) -> Option<Diag> {
                 let Some(target) = program.modules.get(&reference.head) else {
                     continue;
                 };
-                if let Some((_, visible)) = target.items.get(member)
-                    && !visible
+                if let Some((def, visible)) = target.items.get(member)
+                    && !visible && !matches!(def, Def::Struct(_) | Def::Opaque("type" | "enum"))
                 {
                     return Some(Diag::new(
                         "E0304",
@@ -6466,7 +6471,7 @@ fn collect_item_refs(item: &Item, scope: &mut FileScope) {
 /// list, so a file whose only mention of an import sat in a bound was E0305
 /// "never used" — with a machine-applicable fix-it that would have made the
 /// bound unresolvable. The head is marked used and is not an E0304
-/// candidate: trait visibility is the checker's half, as a type's is.
+/// candidate: trait visibility is the checker's half.
 fn collect_generic_refs(generics: &[crate::ast::GenericParam], scope: &mut FileScope) {
     for generic in generics {
         if let Some(crate::ast::Bound::Paths(paths)) = &generic.bound {
@@ -6607,7 +6612,7 @@ fn collect_lenient_refs(expr: &Expr, scope: &mut FileScope) {
 /// and foreign aliases, and a tag pushed as a reference names no import, so
 /// over-counting is harmless in the direction this rule's fix-it cares about.
 /// The head is marked used and is not an E0304 candidate (`tail: None`): a
-/// row entry's visibility is the checker's half, as a type's is.
+/// row entry's visibility is the checker's half.
 fn collect_row_refs(row: &crate::ast::ErrorRow, scope: &mut FileScope) {
     for entry in &row.entries {
         if let Some(head) = entry.path.segments.first() {
@@ -7009,15 +7014,20 @@ fn collect_pattern_refs(pattern: &Pattern, scope: &mut FileScope) {
 fn collect_type_refs(ty: &Type, scope: &mut FileScope) {
     match &*ty.kind {
         TypeKind::Path { path, args } => {
-            // A type reference marks its head used but is not an E0304
-            // candidate here: type visibility is the checker's half.
+            // A type reference marks its head used, and its member is an
+            // E0304 candidate as a value path's is (wolf-interp#399): a
+            // private type named from another module is refused at the
+            // member in every position a type is spelled.
             if let Some(head) = path.segments.first() {
                 if path.segments.len() >= 2 {
                     scope.dotted_heads.push((head.name.clone(), head.span));
                 }
                 scope.refs.push(PathRef {
                     head: head.name.clone(),
-                    tail: None,
+                    tail: path
+                        .segments
+                        .get(1)
+                        .map(|segment| (segment.name.clone(), segment.span)),
                 });
             }
             for arg in args {

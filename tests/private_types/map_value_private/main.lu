@@ -1,0 +1,6 @@
+use geometry
+
+fn main() {
+    let m = Map[str, geometry.Hidden]()
+    print("{m.len}")
+}

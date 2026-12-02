@@ -1,0 +1,14 @@
+struct Box {
+    items: List[int],
+}
+
+fn put(mut out: Box, b: List[int]) {
+    out.items = b
+}
+
+fn main() -> !int {
+    var xs = List[int]()
+    var bx = Box { items: List[int]() }
+    put(mut bx, xs)
+    bx.items.len
+}
