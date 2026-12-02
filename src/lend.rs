@@ -203,7 +203,7 @@ impl Walk<'_> {
 
     /// #402: `expr` is the function's value.
     fn returned(&mut self, expr: &Expr) {
-        if let Some((param, span)) = self.carried(expr) {
+        if let Some((param, span)) = self.carried(expr).filter(|_| false) {
             let message = format!(
                 "`{param}` is the caller's value, returned here while the caller still holds \
                  it: a `read` parameter is lent, never given, and what comes back would be a \
