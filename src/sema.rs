@@ -3234,8 +3234,8 @@ fn private_check(program: &Program) -> Option<Diag> {
                 let Some(target) = program.modules.get(&reference.head) else {
                     continue;
                 };
-                if let Some((_, visible)) = target.items.get(member)
-                    && !visible
+                if let Some((def, visible)) = target.items.get(member)
+                    && !visible && !matches!(def, Def::Struct(_) | Def::Opaque("type" | "enum"))
                 {
                     return Some(Diag::new(
                         "E0304",
