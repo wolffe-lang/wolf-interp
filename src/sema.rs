@@ -115,6 +115,11 @@ pub struct FileScope {
     pub tag_fns: Vec<TagFn>,
     /// Where the walk is, for the sites it records.
     pub tag_ctx: TagCtx,
+    /// wolf-interp#398: the head of every dotted value path and type path
+    /// this file spells (`geometry` in `geometry.area(1)` and in
+    /// `geometry.Sq`), at its own span — what [`use_scope_check`] judges
+    /// against this file's own imports.
+    pub dotted_heads: Vec<(String, Span)>,
 }
 
 /// One function, as [`undeclared_tag_check`] needs it.
@@ -1720,6 +1725,8 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         .or_else(|| all(member_dup_check(program)))
         .or_else(|| one(private_check(program)))
         .or_else(|| one(unused_check(program)))
+        // wolf-interp#398: a `use` binds for its file.
+        .or_else(|| one(use_scope_check(program)))
         .or_else(|| one(reassign_check(program)))
         .or_else(|| one(mode_check(program)))
         .or_else(|| one(move_check(program)))
@@ -3302,6 +3309,67 @@ fn unused_check(program: &Program) -> Option<Diag> {
                         .in_file(scope.file.clone()),
                     );
                 }
+            }
+        }
+    }
+    None
+}
+
+/// wolf-interp#398 — a `use` binds its name for the file that wrote it, not
+/// for the module (D32's "file-scoped", as this module's doc has always said).
+///
+/// A call resolves through the module's merged imports, so before this check
+/// a module that ONE file imported was reachable from every sibling file, and
+/// a file that never wrote `use geometry` ran `geometry.area(1)`. The
+/// specification reads per file wherever it says (`[type.err.alias.qualified]`:
+/// "one this file bound with `use m.Alias`"; `[type.method.home]`: "in a file
+/// that never wrote `use std.list` … `list` is still not in scope there"), and
+/// the compiler refuses the program: E0301 at the head, with `add use <name>`.
+///
+/// Judged only where the rung is certain: the head of a dotted value or type
+/// path names a module this program loaded because another file of the same
+/// module imports it under that name, while this file binds the name in no
+/// `use` of its own and in no parameter, local or item. A head no file of the
+/// module imports is not this check's (that module is never loaded, and the
+/// program is declined as before).
+fn use_scope_check(program: &Program) -> Option<Diag> {
+    for module in program.modules.values() {
+        for scope in &module.scopes {
+            let mut earliest: Option<Diag> = None;
+            for (head, span) in &scope.dotted_heads {
+                let imported_here = scope.uses.iter().any(|used| used.name == *head);
+                let imported_elsewhere = module.use_paths.iter().any(|(bound, _)| bound == head);
+                if imported_here
+                    || !imported_elsewhere
+                    || !program.modules.contains_key(head)
+                    || *head == module.name
+                    || scope.binders.contains(head)
+                    || module.items.contains_key(head)
+                {
+                    continue;
+                }
+                let diag = Diag::new(
+                    "E0301",
+                    *span,
+                    "gram.item.use",
+                    format!(
+                        "nothing named `{head}` is in scope: `{head}` is a module of this \
+                         package, and this file does not import it. A `use` binds its name \
+                         for the file that wrote it, so a module's items are reached as \
+                         `{head}.item` once this file says `use {head}`"
+                    ),
+                )
+                .in_file(scope.file.clone())
+                .with_help(Help::insert(0, format!("use {head}\n")));
+                if earliest
+                    .as_ref()
+                    .is_none_or(|held| span.start < held.span.start)
+                {
+                    earliest = Some(diag);
+                }
+            }
+            if earliest.is_some() {
+                return earliest;
             }
         }
     }
@@ -6600,6 +6668,9 @@ fn collect_path_ref(path: &crate::ast::Path, scope: &mut FileScope) {
     let Some(head) = path.segments.first() else {
         return;
     };
+    if path.segments.len() >= 2 {
+        scope.dotted_heads.push((head.name.clone(), head.span));
+    }
     scope.refs.push(PathRef {
         head: head.name.clone(),
         tail: path
@@ -6941,6 +7012,9 @@ fn collect_type_refs(ty: &Type, scope: &mut FileScope) {
             // A type reference marks its head used but is not an E0304
             // candidate here: type visibility is the checker's half.
             if let Some(head) = path.segments.first() {
+                if path.segments.len() >= 2 {
+                    scope.dotted_heads.push((head.name.clone(), head.span));
+                }
                 scope.refs.push(PathRef {
                     head: head.name.clone(),
                     tail: None,
