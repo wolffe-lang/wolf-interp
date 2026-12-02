@@ -1,0 +1,15 @@
+use geometry
+
+fn f(p: geometry.Point) -> int {
+    p.x
+}
+
+fn g(ps: List[geometry.Point]) -> int {
+    ps.len
+}
+
+fn main() {
+    let p = geometry.Point { x: 1, y: 2 }
+    let ps = List[geometry.Point]()
+    print("{f(p)} {g(ps)}")
+}

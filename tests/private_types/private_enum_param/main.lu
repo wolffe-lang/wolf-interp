@@ -1,0 +1,9 @@
+use geometry
+
+fn f(s: geometry.Shade) -> int {
+    0
+}
+
+fn main() {
+    print("0")
+}

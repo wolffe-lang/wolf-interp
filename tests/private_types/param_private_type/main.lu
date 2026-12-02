@@ -1,0 +1,9 @@
+use geometry
+
+fn f(h: geometry.Hidden) -> int {
+    0
+}
+
+fn main() {
+    print("0")
+}
