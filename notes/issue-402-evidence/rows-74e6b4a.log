@@ -1,0 +1,68 @@
+TAKE rows2 (opt-level 2, debug assertions and overflow checks on) tree=$LANE/build-74e6b4a head=74e6b4a3b34add355cc3b37c720856386ee60ef8 utc=2026-12-02T06:46:54Z host=mac
+rustc=rustc 1.97.1 (8bab26f4f 2026-07-14)
+   Compiling wolf-interp v0.1.63 ($LANE/build-74e6b4a)
+    Finished `test` profile [optimized + debuginfo] target(s) in 53.85s
+     Running tests/private_types.rs ($LANE/target/debug/deps/private_types-ff4a35bec248ebac)
+
+running 11 tests
+test field_private ... ok
+test annotation_private ... ok
+test generic_arg_private_type ... ok
+test list_param_private_type ... ok
+test map_value_private ... ok
+test param_private_type ... ok
+test private_alias_param ... ok
+test private_enum_param ... ok
+test private_struct_literal ... ok
+test return_type_private ... ok
+test pub_types_in_every_position ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/read_param_escape.rs ($LANE/target/debug/deps/read_param_escape-8110943a5d643bb3)
+
+running 16 tests
+test copy_returned ... ok
+test generic_bind_scalar_stays_conservatism ... FAILED
+test byte_view_escape_corpus_row ... ok
+test index_store_read_param_corpus_row_runs ... ok
+test nested_fn_read_param_return_corpus_row ... ok
+test read_param_escape_field_corpus_row ... ok
+test read_param_escape_generic_corpus_row ... ok
+test read_param_escape_local_corpus_row ... ok
+test read_param_move_legal_corpus_row_runs ... ok
+test read_param_returned ... ok
+test returned_early ... ok
+test returned_from_a_branch ... ok
+test returned_in_a_list ... ok
+test returned_in_a_tuple ... ok
+test take_param_returned ... ok
+test read_param_return_corpus_row ... ok
+
+failures:
+
+---- generic_bind_scalar_stays_conservatism stdout ----
+
+thread 'generic_bind_scalar_stays_conservatism' (225987079) panicked at tests/read_param_escape.rs:227:5:
+Mismatch("expected fail(E0401), observed fail(E1002)") {"protocol":1,"impl":"lupin","impl_version":"0.1.63","commit":"74e6b4a","file":"/$LANE/build-74e6b4a/vendor/upstream/corpus/typecheck/generic_bind_scalar.lu","phase_reached":"resolve","seeded":false,"diagnostics":[{"code":"E1002","span":[483,484],"severity":"error"}],"warnings":[],"verdict":"fail(E1002)","stdout_sha256":null,"stdout_inline":null}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    generic_bind_scalar_stays_conservatism
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+error: test failed, to rerun pass `--test read_param_escape`
+     Running tests/use_scope.rs ($LANE/target/debug/deps/use_scope-7834cddfea00ad2b)
+
+running 3 tests
+test use_binds_for_its_file ... ok
+test type_in_a_file_that_did_not_import ... ok
+test use_in_each_file ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: 1 target failed:
+    `--test read_param_escape`
+END rows2 exit=101 utc=2026-12-02T06:47:49Z
