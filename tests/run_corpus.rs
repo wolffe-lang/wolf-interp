@@ -1741,8 +1741,9 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // the corpus pins E1002). wolf-interp#402 refuses a `read` parameter's
     // value returned (`[mem.tier0.mode.read]`'s static rule, `lend`), E1002
     // where the compiler reports it, so all four LEFT this ledger: static
-    // refusals, not lost runs.
-    ("memory/read_param_escape_mut.lu", "exit(0)"),
+    // refusals, not lost runs. `memory/read_param_escape_mut.lu` ran
+    // `exit(0)` here over the same span; wolf-interp#404 refuses the value
+    // stored into a `mut` parameter, E1002 at the place, so it LEFT too.
     // (`memory/read_param_escape_static.lu` stood here: its module `var
     // keep: List[int]` is not static data, which is73 refuses by name before
     // the module-`var` E1301 — `[mem.static.3]`, wolf-interp#190 — so the
