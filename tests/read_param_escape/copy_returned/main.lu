@@ -1,0 +1,11 @@
+fn fresh(b: List[int]) -> List[int] {
+    copy b
+}
+
+fn main() -> !int {
+    var xs = List[int]()
+    var ys = fresh(xs)
+    (mut ys).push(1)
+    print("{xs.len} {ys.len}")
+    0
+}
