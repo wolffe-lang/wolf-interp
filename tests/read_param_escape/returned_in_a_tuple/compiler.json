@@ -1,0 +1,1 @@
+{"commit":"95e4053","diagnostics":[{"code":"E1002","severity":"error","span":[49,50]}],"file":"./main.lu","impl":"wolfgang","impl_version":"0.2.42","phase_reached":"mem","protocol":1,"seeded":false,"stdout_inline":null,"stdout_sha256":null,"verdict":"fail(E1002)","warnings":[]}

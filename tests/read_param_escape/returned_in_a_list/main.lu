@@ -1,0 +1,10 @@
+fn wrap(b: List[int]) -> List[List[int]] {
+    [b]
+}
+
+fn main() -> !int {
+    var xs = List[int]()
+    let w = wrap(xs)
+    print("{xs.len} {w.len}")
+    0
+}
