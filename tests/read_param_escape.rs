@@ -205,3 +205,29 @@ fn read_param_move_legal_corpus_row_runs() {
 fn index_store_read_param_corpus_row_runs() {
     corpus_matches("memory/index_store_read_param.lu");
 }
+
+// -- #404: stored into a `mut` parameter --------------------------------------
+
+/// The issue's program: `fn replace(mut out: List[int], b: List[int]) { out = b }`.
+#[test]
+fn stored_into_mut() {
+    refused_as_the_compiler("stored_into_mut");
+}
+
+/// Through a binding moved straight from the parameter: `let c = b` then
+/// `out = c`.
+#[test]
+fn stored_through_a_local() {
+    refused_as_the_compiler("stored_through_a_local");
+}
+
+/// Into a field of the `mut` parameter: `out.items = b`, at the place.
+#[test]
+fn stored_into_a_field() {
+    refused_as_the_compiler("stored_into_a_field");
+}
+
+#[test]
+fn read_param_escape_mut_corpus_row() {
+    corpus_matches("memory/read_param_escape_mut.lu");
+}

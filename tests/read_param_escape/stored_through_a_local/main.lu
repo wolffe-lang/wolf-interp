@@ -1,0 +1,11 @@
+fn replace(mut out: List[int], b: List[int]) {
+    let c = b
+    out = c
+}
+
+fn main() -> !int {
+    var xs = List[int]()
+    var ys = List[int]()
+    replace(mut ys, xs)
+    ys.len
+}
