@@ -181,7 +181,12 @@ static analysis needed to run programs. The type checker, borrow
 checker and region checker are the compiler's. Every property they
 prove statically is enforced dynamically here, so an ownership
 violation surfaces as a runtime trap where the compiler would refuse
-the program ([manual](docs/manual/03-phases.md)). Of the 1191 entry
+the program ([manual](docs/manual/03-phases.md)). Three of the memory
+tier's static rules are refused here too, where the resolve rung sees
+the shape with certainty: a call-site mode that disagrees with the
+signature (E1007), a value reused in straight-line code after a `take`
+argument moved it (E1001), and a `read` parameter's value returned
+(E1002, `[mem.tier0.mode.read]`'s rule, which is static). Of the 1191 entry
 files in the pinned corpus, 956 reach the `run` rung on Unix. Windows
 handles more calls through its specified unsupported host-error rows
 instead of encountering named Unix refusals; the
