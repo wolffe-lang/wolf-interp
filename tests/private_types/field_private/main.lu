@@ -1,0 +1,9 @@
+use geometry
+
+struct W {
+    h: List[geometry.Hidden],
+}
+
+fn main() {
+    print("0")
+}
