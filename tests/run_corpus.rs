@@ -240,15 +240,11 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("typecheck/bool_cmp.lu", "exit(0)"),
     ("strings/split_clause.lu", "exit(0)"),
     ("kernels/hot_sum_reduce.lu", "exit(0)"),
-    // s89's escape witness, and it is NOT a clean pass: wolfgang
-    // REFUSES this file at `mem` with E1015 (a byte view outliving the
-    // call it was lent to), and lupin runs it to exit(0). Unlike the
-    // litmuses above — move_use_after traps use-after-move,
-    // excl_overlap traps exclusivity — E1015 has no dynamic
-    // counterpart here, so nothing catches it at either end. Same class
-    // as wolf-interp#25 and tracked with it; recorded as exit(0)
-    // because that is the truth, not because it is right.
-    ("memory/byte_view_escape.lu", "exit(0)"),
+    // `memory/byte_view_escape.lu` (s89's escape witness, turned by s92
+    // and again by s165) stood here as `exit(0)` through 0.1.63: the
+    // corpus pins E1002, because `keep` returns its `read` parameter.
+    // wolf-interp#402 refuses that at resolve, as the corpus pins, so it
+    // LEFT this ledger: a static refusal, not a lost run.
     // The grammar annex's accepted readings, now executed rather than parsed.
     ("grammar/bang_errunion.lu", "exit(0)"),
     ("grammar/bang_not.lu", "exit(0)"),

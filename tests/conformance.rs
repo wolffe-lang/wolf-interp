@@ -156,8 +156,11 @@ const ENTRIES_READ_ALONE: &[(&str, &str)] = &[("typecheck/method_scope/main.lu",
 /// machine now refuses at `resolve`. Keyed on the path and not on the
 /// clause: `memory/read_param_escape_static.lu` carries the same tags and
 /// the same pinned code, and stores into module state, which this check
-/// does not judge (the file is declined by name, out of scope).
+/// does not judge (the file is declined by name, out of scope); and
+/// `memory/byte_view_escape.lu`, the same rule, is tagged for the string
+/// view (`mem.str.view.lend`) and not for the read mode.
 const READ_PARAM_ESCAPES: &[&str] = &[
+    "memory/byte_view_escape.lu",
     "memory/nested_fn_read_param_return.lu",
     "memory/read_param_escape_field.lu",
     "memory/read_param_escape_generic.lu",
