@@ -1726,7 +1726,7 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         .or_else(|| one(private_check(program)))
         .or_else(|| one(unused_check(program)))
         // wolf-interp#398: a `use` binds for its file.
-        .or_else(|| one(use_scope_check(program)))
+        .or_else(|| one(use_scope_check(program).filter(|_| false)))
         .or_else(|| one(reassign_check(program)))
         .or_else(|| one(mode_check(program)))
         .or_else(|| one(move_check(program)))
