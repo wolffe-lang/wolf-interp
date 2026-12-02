@@ -205,3 +205,27 @@ fn read_param_move_legal_corpus_row_runs() {
 fn index_store_read_param_corpus_row_runs() {
     corpus_matches("memory/index_store_read_param.lu");
 }
+
+/// The rule's sixth corpus file, tagged for the string view and not for the
+/// read mode: `keep(bs: List[byte]) -> List[byte] { bs }` returns its `read`
+/// parameter (s165's turn of `memory/byte_view_escape.lu`). The first take of
+/// the change found it through the conformance walk; the prediction named
+/// five.
+#[test]
+fn byte_view_escape_corpus_row() {
+    corpus_matches("memory/byte_view_escape.lu");
+}
+
+/// `pick[T](a: T, b: T) -> T { a }` called as `pick(1, "x")`: the compiler's
+/// first error is `[type.generic.bind]`'s E0401 at the `"x"`, a check this
+/// machine does not make, so the file stays conservatism here. The first
+/// take of the change refused it E1002 instead, a code the compiler does not
+/// report first; a bare type parameter is no longer judged.
+#[test]
+fn generic_bind_scalar_stays_conservatism() {
+    let (judgement, record) = corpus_judgement("typecheck/generic_bind_scalar.lu");
+    assert!(
+        matches!(judgement, Judgement::Conservatism(_)),
+        "{judgement:?} {record}"
+    );
+}
