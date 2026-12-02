@@ -1,0 +1,3 @@
+fn helper(s: geometry.Sq) -> int {
+    s.side
+}

@@ -89,7 +89,32 @@ fn refused_as_the_compiler(name: &str, code: &str) {
     );
 }
 
+/// This machine runs `name` as the compiler's checked machine does.
+fn runs_as_the_compiler(name: &str) {
+    let want = compiler(name);
+    assert_eq!(want["verdict"], "exit(0)", "{name}: the stored record");
+    let got = observe(name);
+    assert_eq!(got["verdict"], want["verdict"], "{name}: {got}");
+    assert_eq!(
+        got["stdout_sha256"], want["stdout_sha256"],
+        "{name}: the stdout digest ({got})"
+    );
+}
+
 #[test]
 fn use_binds_for_its_file() {
     refused_as_the_compiler("use_binds_for_its_file", "E0301");
+}
+
+/// The same rule in a type position: `fn helper(s: geometry.Sq)` in the
+/// file that did not import `geometry` is E0301 at the head.
+#[test]
+fn type_in_a_file_that_did_not_import() {
+    refused_as_the_compiler("type_in_a_file_that_did_not_import", "E0301");
+}
+
+/// The control: both files import `geometry`, and the program runs.
+#[test]
+fn use_in_each_file() {
+    runs_as_the_compiler("use_in_each_file");
 }

@@ -1,0 +1,5 @@
+use geometry
+
+fn main() {
+    print("{helper(geometry.Sq { side: 2 })}")
+}
