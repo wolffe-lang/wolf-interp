@@ -28,18 +28,22 @@
 //!   an `if` or block that ends in one; `copy` hands on an independent
 //!   value and is never a carrier;
 //! - where it escapes: the function's tail and a `return` operand, outside
-//!   any closure. A closure's or a nested function's own body is not the
-//!   enclosing function's return; a nested function is judged as a function
-//!   of its own.
+//!   any closure (#402), and a plain `=` into a `mut` parameter, the whole
+//!   parameter or a field of it (#404). An index store copies
+//!   (`memory/index_store_read_param.lu`), and a method call is not a store.
+//!   A closure's or a nested function's own body is not the enclosing
+//!   function's return; a nested function is judged as a function of its
+//!   own.
 //!
-//! The span is the compiler's: the name, the whole struct or list literal,
-//! the tuple's element, the index.
+//! The span is the compiler's: for a return, the name, the whole struct or
+//! list literal, the tuple's element, the index; for a store, the assigned
+//! place.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ast::{
-    Block, Expr, ExprKind, FnDecl, IndexArg, Item, ItemKind, ParamKind, PatKind, Stmt, StmtKind,
-    Type, TypeArg, TypeKind,
+    AssignOp, Block, Expr, ExprKind, FnDecl, IndexArg, Item, ItemKind, ParamKind, ParamMode,
+    PatKind, Stmt, StmtKind, Type, TypeArg, TypeKind,
 };
 use crate::diag::{Diag, Span};
 use crate::sema::{Def, Module, Program};
@@ -110,16 +114,22 @@ fn walk_fn(module: &Module, decl: &FnDecl, outer_generics: &[String], found: &mu
     names_of_block(body, &mut spelled, &mut assigned);
 
     let mut lent: BTreeMap<String, Type> = BTreeMap::new();
+    let mut muts: BTreeSet<String> = BTreeSet::new();
     for param in &decl.params {
         let ParamKind::Named { name, ty } = &param.kind else {
             continue;
         };
-        if param.mode.is_none()
-            && reaches(module, ty, &generics, &mut BTreeSet::new())
-            && !spelled.contains_key(&name.name)
-            && !assigned.contains(&name.name)
-        {
-            lent.insert(name.name.clone(), ty.clone());
+        match param.mode {
+            None if reaches(module, ty, &generics, &mut BTreeSet::new())
+                && !spelled.contains_key(&name.name)
+                && !assigned.contains(&name.name) =>
+            {
+                lent.insert(name.name.clone(), ty.clone());
+            }
+            Some(ParamMode::Mut) => {
+                muts.insert(name.name.clone());
+            }
+            _ => {}
         }
     }
     if lent.is_empty() {
@@ -132,6 +142,7 @@ fn walk_fn(module: &Module, decl: &FnDecl, outer_generics: &[String], found: &mu
         locals: BTreeMap::new(),
         spelled: &spelled,
         assigned: &assigned,
+        muts: &muts,
         found: None,
     };
     walk.block(body, true);
@@ -150,6 +161,8 @@ struct Walk<'a> {
     locals: BTreeMap<String, String>,
     spelled: &'a BTreeMap<String, usize>,
     assigned: &'a BTreeSet<String>,
+    /// The `mut` parameters, by name: a store into one outlives the call.
+    muts: &'a BTreeSet<String>,
     found: Option<Diag>,
 }
 
@@ -185,7 +198,30 @@ impl Walk<'_> {
                     self.locals.insert(ident.name.clone(), param);
                 }
             }
-            StmtKind::Assign { place, value, .. } => {
+            StmtKind::Assign {
+                place, op, value, ..
+            } => {
+                // #404: a plain store into a `mut` parameter, whole or through
+                // its fields (an index store copies, and is not this check's).
+                if *op == AssignOp::Assign
+                    && let Some(target) = mut_root(place)
+                    && self.muts.contains(&target)
+                    && let Some((param, _)) = self.carried(value)
+                {
+                    let message = format!(
+                        "`{param}` is the caller's value, and it is stored into the `mut` \
+                         parameter `{target}` here while the caller still holds it: a `read` \
+                         parameter is lent, never given, and this would be a second live path \
+                         to the value it was lent. Hand on an independent value with `copy \
+                         {param}`, or declare the parameter `take`"
+                    );
+                    self.report(Diag::new(
+                        "E1002",
+                        place.span,
+                        "mem.tier0.mode.read",
+                        message,
+                    ));
+                }
                 self.expr(place);
                 self.expr(value);
             }
@@ -368,6 +404,17 @@ impl Walk<'_> {
             ExprKind::ElseDefault { expr: inner, .. } => self.expr(inner),
             _ => {}
         }
+    }
+}
+
+/// The parameter a store's place is rooted at: the name itself, or a chain of
+/// field reads from it (`out`, `out.items`). An index anywhere in the chain
+/// is a copying store, and has no root here.
+fn mut_root(place: &Expr) -> Option<String> {
+    match &*place.kind {
+        ExprKind::Path(path) => path.segments.first().map(|head| head.name.clone()),
+        ExprKind::Member { base, .. } => mut_root(base),
+        _ => None,
     }
 }
 

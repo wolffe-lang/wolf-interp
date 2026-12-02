@@ -1765,9 +1765,10 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         // over every pattern, last in the chain for the same reason.
         .or_else(|| all(crate::recursion::check(program)))
         .or_else(|| all(crate::rowmatch::pattern_names_check(program)))
-        // wolf-interp#402: `[mem.tier0.mode.read]`'s static rule, E1002 for a
-        // `read` parameter's value returned. Last in the chain: the compiler
-        // finds it at its memory rung, after every other refusal here.
+        // wolf-interp#402 and #404: `[mem.tier0.mode.read]`'s static rule,
+        // E1002 for a `read` parameter's value returned or stored into a
+        // `mut` parameter. Last in the chain: the compiler finds it at its
+        // memory rung, after every other refusal here.
         .or_else(|| one(crate::lend::read_param_escape_check(program)))
 }
 
