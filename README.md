@@ -187,7 +187,7 @@ the shape with certainty: a call-site mode that disagrees with the
 signature (E1007), a value reused in straight-line code after a `take`
 argument moved it (E1001), and a `read` parameter's value returned
 (E1002, `[mem.tier0.mode.read]`'s rule, which is static). Of the 1191 entry
-files in the pinned corpus, 956 reach the `run` rung on Unix. Windows
+files in the pinned corpus, 955 reach the `run` rung on Unix. Windows
 handles more calls through its specified unsupported host-error rows
 instead of encountering named Unix refusals; the
 [manual census](docs/manual/00-building.md) distinguishes those answers.
