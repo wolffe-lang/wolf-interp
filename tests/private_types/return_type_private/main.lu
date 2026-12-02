@@ -1,0 +1,9 @@
+use geometry
+
+fn g() -> List[geometry.Hidden] {
+    List[geometry.Hidden]()
+}
+
+fn main() {
+    print("{g().len}")
+}
