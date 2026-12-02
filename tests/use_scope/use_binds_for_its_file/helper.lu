@@ -1,0 +1,3 @@
+fn helper() -> int {
+    geometry.area(1)
+}
