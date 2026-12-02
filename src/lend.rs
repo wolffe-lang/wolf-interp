@@ -16,11 +16,10 @@
 //! Only what this rung can see with certainty is judged:
 //!
 //! - a parameter spelled with no mode, named, whose DECLARED type can reach
-//!   shared storage: a `List`, `Map` or `Pool`; a type parameter of the
-//!   function or of its `impl` (a generic body is checked once, for every
-//!   instantiation); a tuple holding one; a struct this module declares
-//!   with a field that does. Anything else (an enum, an alias, another
-//!   module's type, `str`, a scalar) is never judged;
+//!   shared storage: a `List`, `Map` or `Pool`; a tuple holding one; a
+//!   struct this module declares with a field that does. Anything else (a
+//!   bare type parameter, an enum, an alias, another module's type, `str`, a
+//!   scalar) is never judged;
 //! - a parameter no binding in the body re-spells and no statement assigns;
 //! - the value carried: the parameter itself, a `let`/`var` binding moved
 //!   straight from it that nothing assigns or re-spells, a struct, tuple or
@@ -392,8 +391,9 @@ fn element_type(ty: &Type) -> Option<&Type> {
 }
 
 /// Whether a value of the declared type `ty` can reach shared storage, as far
-/// as this rung can read it: a container, a type parameter, a tuple holding
-/// one, or a struct this module declares with a field that does.
+/// as this rung can read it: a container, a tuple holding one, or a struct
+/// this module declares with a field that does. A bare type parameter is not
+/// judged (below).
 fn reaches(module: &Module, ty: &Type, generics: &[String], seen: &mut BTreeSet<String>) -> bool {
     match &*ty.kind {
         TypeKind::Path { path, .. } => {
@@ -401,8 +401,20 @@ fn reaches(module: &Module, ty: &Type, generics: &[String], seen: &mut BTreeSet<
                 return false;
             };
             let name = only.name.as_str();
-            if matches!(name, "List" | "Map" | "Pool") || generics.iter().any(|g| g == name) {
+            if matches!(name, "List" | "Map" | "Pool") {
                 return true;
+            }
+            // A bare type parameter is not judged. The clause says one
+            // always can reach shared storage, and the compiler refuses
+            // `fn id[T](x: T) -> T { x }`; but a call that binds `T` is
+            // checked first, at an earlier rung this machine does not
+            // perform (`[type.generic.bind]`'s E0401), so a refusal here
+            // could report a code the compiler does not report first
+            // (`typecheck/generic_bind_scalar.lu`). An element of a
+            // container whose element type is a parameter is judged (see
+            // `carried`): the container itself already reaches.
+            if generics.iter().any(|g| g == name) {
+                return false;
             }
             if !seen.insert(name.to_owned()) {
                 return false;
