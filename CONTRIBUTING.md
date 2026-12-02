@@ -152,6 +152,13 @@ checker. Consequences worth stating for anyone adding code:
   static checkers. The approximation is one-way: the compiler accepting a
   program obliges this machine not to fault on it, and the converse is never
   implied.
+- **Three memory-tier rules are refused statically, and only at shapes the
+  resolve rung sees with certainty.** E1007 (a call-site mode that disagrees
+  with the signature), the straight-line E1001 of a `take` argument reused
+  (`move_check`), and E1002 for a `read` parameter's value returned
+  (`lend`; `[mem.tier0.mode.read]` calls its rule static, with no runtime
+  cost). Each is a static refusal in the resolve rung, never a trap, and a
+  shape it cannot read is left to run.
 - **A std name with no pinned semantics is declined, not guessed.** The
   ambient prelude (`eval::builtin`) mirrors the compiler's names-only stub.
   Inventing behavior for `acquire()` or `re"…"` would set this
