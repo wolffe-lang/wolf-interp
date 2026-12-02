@@ -1,0 +1,7 @@
+//! check: run(exit=0)
+//! phase: run
+use geometry
+
+fn main() {
+    print("{geometry.area(2) + helper()}")
+}
