@@ -61,16 +61,31 @@ fn region_os_hostname_charged() {
     );
 }
 
-/// `fail(E1010)` statically; here the name returned out of the region it
-/// was asked in is the read of a freed region, `trap(region-fault)`, as
-/// `region_os_cwd_return.lu` answers.
+/// `fail(E1010)` statically. Where the host answers its node name (a unix
+/// host), the name returned out of the region it was asked in is the read
+/// of a freed region, `trap(region-fault)`, as `region_os_cwd_return.lu`
+/// answers. Where it answers `unsupported` (windows), what leaves the region
+/// is the `else` arm's literal `"?"`, which no region holds: the run prints
+/// it and exits 0, and the static rule is conservative there.
 #[test]
 fn region_os_hostname_return() {
     let (judgement, record) = judged("region_os_hostname_return.lu");
-    assert!(
-        matches!(judgement, Judgement::DynamicCounterpart(_)),
-        "{judgement:?} {record}"
-    );
+    if cfg!(unix) {
+        assert!(
+            matches!(judgement, Judgement::DynamicCounterpart(_)),
+            "{judgement:?} {record}"
+        );
+    } else {
+        assert!(
+            matches!(judgement, Judgement::Conservatism(_)),
+            "{judgement:?} {record}"
+        );
+        assert!(
+            record.contains(r#""verdict":"exit(0)""#)
+                && record.contains(r#""stdout_inline":"?\n\n""#),
+            "{record}"
+        );
+    }
 }
 
 /// The name this machine answers is the node name `uname` answers this test
