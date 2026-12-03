@@ -2926,8 +2926,9 @@ impl Machine {
     }
 
     /// `[os.fs.error]` (s200): set by `Machine::fs_call` after each
-    /// fallible fs call.
-    #[cfg(not(target_family = "wasm"))]
+    /// fallible fs call, and by `os_hostname` (wolf-interp#401) on every
+    /// target, the wasm library's included: there it answers `unsupported`
+    /// and leaves the word 0, as on windows.
     pub(crate) fn set_last_os_error(&mut self, code: i128) {
         self.last_os_error = code;
     }
