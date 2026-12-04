@@ -64,6 +64,30 @@ Apple silicon Mac behind its build lock; paths are written `$LANE` and the node 
 
 The gauntlet record at the final head and the plant record are in the pull request.
 
+### After the first labelled CI run
+
+The stack's first labelled run (47221744313, at `f829324`) found two defects this branch's change
+made. Neither shows on the Linux gauntlet:
+
+- **The wasm library.** CI's "the wasm library is warning-free" step (`cargo clippy --target
+  wasm32-unknown-unknown --lib --locked -- -D warnings`) failed with E0599 at `src/eval/builtin.rs:924`
+  and `:934`: `os_hostname` calls `set_last_os_error`, which was compiled out of the wasm library.
+  - `wasm-red-ffef1e8.log`: the same two errors at this branch's pre-fix head, on the Mac (`9b19989`,
+    committed before the fix).
+  - `77737d8`: the setter is compiled on every target. On wasm `os_hostname` answers `unsupported`
+    and leaves `os_error()` 0, as on windows.
+  - `wasm-green-f5fce2b.log`: clean at `f5fce2b`.
+- **Windows.** `region_os_hostname_return` failed. There `os_hostname` answers `unsupported`, so the
+  `else` arm's literal `"?"` is what leaves the region. No region holds it, so the run prints `?` and
+  exits 0, and the ledger judges it `Conservatism`: the static rule is conservative there. That is the
+  CI run's own record of the row.
+  - `f5fce2b`: the row is judged by host. A unix host keeps `DynamicCounterpart`; any other host
+    expects `Conservatism`, with that exit and that stdout.
+  - `hostname-o2-f5fce2b.log`: `hostname_mirror` 4 passed at CI's heavy-entry profile, on the Mac
+    (the unix branch).
+  - `cargo fmt --check`: clean at `f5fce2b`.
+  - The windows branch first runs on the next labelled run's Windows leg.
+
 ## 6. Done-when
 
 - [x] the prediction committed first (`0438a4a`)
@@ -73,3 +97,5 @@ The gauntlet record at the final head and the plant record are in the pull reque
       `final-8b87e90.log`, `clippy-fde53ad.log`)
 - [ ] the gauntlet at the final head, every `END … exit=0`
 - [ ] the plant `is91-plant-401`, red by name at the four rows
+- [x] the wasm library warning-free: red `wasm-red-ffef1e8.log`, green `wasm-green-f5fce2b.log`
+- [ ] the Windows leg green at the stack's head, on the next labelled run
