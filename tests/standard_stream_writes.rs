@@ -27,7 +27,7 @@ fn command(name: &str, source: &str) -> Command {
 
 fn check(row: &str, condition: bool, detail: impl std::fmt::Debug) {
     if !condition {
-        println!("FAIL {row} {detail:?}");
+        println!("\nFAIL {row} {detail:?}");
         panic!("{row}: {detail:?}");
     }
 }
