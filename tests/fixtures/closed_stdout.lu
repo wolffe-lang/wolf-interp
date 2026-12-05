@@ -1,0 +1,15 @@
+fn main() -> int {
+    var chunk = List[byte]()
+    for _ in 0..4096 {
+        (mut chunk).push(65 as byte)
+    }
+    for i in 0..2000 {
+        fs_write_chunk(1, chunk) else |e| {
+            eprint("write {i} answered {e}")
+            return 3
+        }
+        time_sleep_ms(1)
+    }
+    eprint("no write failed")
+    0
+}
