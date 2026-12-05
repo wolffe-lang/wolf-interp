@@ -14,6 +14,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// a bigger host does not get more.
 pub const WALKERS: usize = 4;
 
+/// The corpus walk's configured maximum, separate from the host's CPU count.
+pub fn configured_walkers(_setting: Option<&std::ffi::OsStr>) -> Result<usize, &'static str> {
+    Ok(WALKERS)
+}
+
 /// `work(i)` for every `i` in `0..n`, on up to [`WALKERS`] threads, answered
 /// in index order. A panic stays its own index's `Err`, carrying the panic's
 /// message, so the caller can report the file it belongs to in walk order.
