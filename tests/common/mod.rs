@@ -15,18 +15,27 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub const WALKERS: usize = 4;
 
 /// The corpus walk's configured maximum, separate from the host's CPU count.
-pub fn configured_walkers(_setting: Option<&std::ffi::OsStr>) -> Result<usize, &'static str> {
-    Ok(WALKERS)
+pub fn configured_walkers(setting: Option<&std::ffi::OsStr>) -> Result<usize, &'static str> {
+    let Some(setting) = setting else {
+        return Ok(WALKERS);
+    };
+    setting
+        .to_str()
+        .and_then(|setting| setting.parse::<usize>().ok())
+        .filter(|limit| (1..=WALKERS).contains(limit))
+        .ok_or("refused LUPIN_CORPUS_WORKERS: expected an integer from 1 to 4")
 }
 
 /// `work(i)` for every `i` in `0..n`, on up to [`WALKERS`] threads, answered
 /// in index order. A panic stays its own index's `Err`, carrying the panic's
 /// message, so the caller can report the file it belongs to in walk order.
 pub fn each<T: Send>(n: usize, work: impl Fn(usize) -> T + Sync) -> Vec<Result<T, String>> {
+    let setting = std::env::var_os("LUPIN_CORPUS_WORKERS");
+    let limit = configured_walkers(setting.as_deref()).unwrap_or_else(|reason| panic!("{reason}"));
     let next = AtomicUsize::new(0);
     let workers = std::thread::available_parallelism()
         .map_or(1, std::num::NonZero::get)
-        .clamp(1, WALKERS)
+        .clamp(1, limit)
         .min(n.max(1));
     let mut results: Vec<Option<Result<T, String>>> = (0..n).map(|_| None).collect();
     std::thread::scope(|scope| {

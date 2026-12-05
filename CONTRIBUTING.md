@@ -187,6 +187,8 @@ Mirroring the compiler track's conventions:
 - CI counts the same way: a red CI is a stop-the-line event, never a thing to
   merge around.
 
+Corpus-walking tests accept `LUPIN_CORPUS_WORKERS=1` through `4` (default `4`, still capped by available CPUs); any other value is refused.
+
 ### The snapshot ritual (insta)
 
 Snapshots live in `tests/snapshots/`. When a snapshot legitimately changes:
