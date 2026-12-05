@@ -791,7 +791,7 @@ fn std_stream(handle: i128) -> Option<File> {
         use std::os::fd::AsFd as _;
         let owned = match handle {
             0 => std::io::stdin().as_fd().try_clone_to_owned(),
-            1 => std::io::stdout().as_fd().try_clone_to_owned(),
+            1 => std::io::stderr().as_fd().try_clone_to_owned(),
             2 => std::io::stderr().as_fd().try_clone_to_owned(),
             _ => return None,
         };
