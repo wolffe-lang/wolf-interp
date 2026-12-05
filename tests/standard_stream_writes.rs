@@ -8,7 +8,7 @@ use std::process::{Command, Output, Stdio};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    std::fs::create_dir_all(&dir).expect("create scratch");
+    std::fs::create_dir_all(dir.join("home")).expect("create scratch home");
     dir
 }
 
@@ -19,7 +19,8 @@ fn command(name: &str, source: &str) -> Command {
     command
         .arg("run")
         .arg("main.lu")
-        .current_dir(dir)
+        .current_dir(&dir)
+        .env("HOME", dir.join("home"))
         .env("SHELL", "/bin/sh")
         .stdin(Stdio::null());
     command
@@ -182,13 +183,15 @@ fn standard_stream_capture_preserves_binary_order() {
     std::fs::write(dir.join("main.lu"), ORDERED_BYTES).expect("write source");
     let output = Command::new(env!("CARGO_BIN_EXE_lupin"))
         .args(["conform-run", "--json", "main.lu"])
-        .current_dir(dir)
+        .current_dir(&dir)
+        .env("HOME", dir.join("home"))
         .env("SHELL", "/bin/sh")
         .stdin(Stdio::null())
         .output()
         .expect("observe lupin");
     check(row, output.status.success(), &output);
-    let record: serde_json::Value = serde_json::from_slice(&output.stdout).expect("one JSON record");
+    let record: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("one JSON record");
     check(row, record["verdict"] == "exit(0)", &record);
     check(
         row,
