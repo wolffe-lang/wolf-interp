@@ -2047,11 +2047,10 @@ impl Machine {
                 // machine's consistency and not an observable of a program.
                 let fd = int_arg(args, 0, name)?;
                 let answer = match fs_bytes_arg(args, 1, name)? {
-                    // s200 (`[os.fs.std]`): 1 and 2 are this machine's
-                    // capture, in program order with `print`.
+                    // `[os.fs.std]`: live streams report the host's row;
+                    // embedded observations keep their private capture.
                     Ok(bytes) if fd == 1 || fd == 2 => {
-                        self.std_capture(fd, &bytes);
-                        Ok(Value::Unit)
+                        self.std_capture(fd, &bytes).1.map(|()| Value::Unit)
                     }
                     Ok(bytes) => self
                         .shared_fs()
@@ -2067,12 +2066,12 @@ impl Machine {
             "fs_write" => {
                 let text = self.fs_str_arg(args, 1, name)?;
                 let fd = int_arg(args, 0, name)?;
-                if fd == 1 || fd == 2 {
-                    self.std_capture(fd, text.as_bytes());
-                    return Ok(Value::Unit);
-                }
-                let answer = self.shared_fs().write(fd, &text).map(|()| Value::Unit);
-                self.fs_answer(name, answer, span)
+                let answer = if fd == 1 || fd == 2 {
+                    self.std_capture(fd, text.as_bytes()).1
+                } else {
+                    self.shared_fs().write(fd, &text)
+                };
+                self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
             // `[os.fs.fstat]`: `[kind, size, modified_ms]` from ONE metadata
             // read on the handle the open returned.
@@ -2124,8 +2123,7 @@ impl Machine {
                     Ok(bytes) => {
                         let moved = bytes.len() as i128;
                         let (written, wrote) = if dst == 1 || dst == 2 {
-                            self.std_capture(dst, &bytes);
-                            (bytes.len(), Ok(()))
+                            self.std_capture(dst, &bytes)
                         } else {
                             self.shared_fs().copy_write(dst, &bytes)
                         };
@@ -2909,14 +2907,48 @@ impl Machine {
     /// A row becomes an error VALUE with a note; a by-name refusal becomes
     /// the honest `unsupported`. [`super::net`]'s `net_answer`, for the same
     /// reason it exists there: one funnel, so no arm can forget the note.
-    /// Bytes a program writes to descriptor 1 or 2 (`[os.fs.std]`, s200): the
-    /// machine's own capture, the one `print` and `eprint` write.
-    fn std_capture(&mut self, fd: i128, bytes: &[u8]) {
+    /// Bytes a program writes to descriptor 1 or 2 (`[os.fs.std]`). An
+    /// embedded observation uses the private capture. A live run holds the
+    /// same stream lock as `print`/`eprint`, flushes their preceding bytes,
+    /// and writes through a descriptor duplicate, so a host failure reaches
+    /// the builtin's row rather than disappearing in the capture.
+    ///
+    /// The accepted prefix matters to `fs_copy_chunk`: only unwritten bytes
+    /// can be put back at its source (`[os.fs.copy]`).
+    fn std_capture(&mut self, fd: i128, bytes: &[u8]) -> (usize, FsResult<()>) {
+        if self.shared.live_stdout {
+            let (written, answer) = if fd == 1 {
+                let mut out = std::io::stdout().lock();
+                match out.flush() {
+                    Ok(()) => self.shared_fs().copy_write(fd, bytes),
+                    Err(error) => (0, Err(io_row(error))),
+                }
+            } else {
+                let mut err = std::io::stderr().lock();
+                match err.flush() {
+                    Ok(()) => self.shared_fs().copy_write(fd, bytes),
+                    Err(error) => (0, Err(io_row(error))),
+                }
+            };
+            if fd == 1 {
+                // Do not use write_out_bytes here: it would write the bytes
+                // to the host twice and discard the second write's failure.
+                let accepted = &bytes[..written];
+                self.shared
+                    .stdout
+                    .lock()
+                    .expect("stdout lock")
+                    .extend_from_slice(accepted);
+                self.shared.sched.stdout_mark(accepted);
+            }
+            return (written, answer);
+        }
         if fd == 1 {
             self.write_out_bytes(bytes);
         } else {
             self.err_out_bytes(bytes);
         }
+        (bytes.len(), Ok(()))
     }
 
     fn fs_answer(&mut self, name: &str, answer: FsResult<Value>, span: Span) -> EvalOut {
