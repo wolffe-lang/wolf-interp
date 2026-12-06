@@ -16,7 +16,7 @@ name = "wolf_interp"
 path = "src/lib.rs"
 
 # The package (and repository) stay `wolf-interp`; the binary a user runs
-# is `lupin` (is12 — the user decree of 2026-08-10).
+# is `lupin` (decided 2026-08-10).
 [[bin]]
 name = "lupin"
 path = "src/main.rs"
@@ -27,7 +27,7 @@ rustyline = { version = "18.0.1", default-features = false, features = ["custom-
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# R-is80-1: safe host entropy; no /dev/urandom fallback on old Linux.
+# Safe host entropy; no /dev/urandom fallback on old Linux.
 # The browser bridge imports no host functions: that tier is declined by name.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 getrandom = { version = "=0.2.16", features = ["linux_disable_fallback"] }
@@ -40,11 +40,11 @@ insta = "1"
 # argument that buys `unsafe` here (see CONTRIBUTING.md).
 unsafe_code = "forbid"
 
-# R-is81-1: safe direct execve (MIT), with no execvp shell fallback.
-# R-is82-4 (#277): the same crate's safe `uname`, `getrlimit`/`setrlimit`
+# Safe direct execve (MIT), with no execvp shell fallback.
+# #277: the same crate's safe `uname`, `getrlimit`/`setrlimit`
 # and `prctl(PR_SET_DUMPABLE)` serve wolf-lang#847's host calls (features
 # `feature` and `resource`; no new package in the lock).
-# R-r41e-1 (#307): signal-hook's safe flag action (MIT OR Apache-2.0)
+# #307: signal-hook's safe flag action (MIT OR Apache-2.0)
 # catches SIGPIPE just before that execve, so the new image starts with
 # it at the default: execve resets a caught signal, never an ignored one.
 [target.'cfg(all(unix, not(target_family = "wasm")))'.dependencies]
