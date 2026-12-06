@@ -1,6 +1,6 @@
 # The conformance bundle: schema version 1 (frozen)
 
-The publishable form of the wolf conformance suite (is09). It is a directory
+The publishable form of the wolf conformance suite (`d540cab2`). It is a directory
 that maps spec clause ↔ tests ↔ expected observables, attested by the
 reference interpreter. The directory is self-contained and its bytes are
 deterministic; the sections below say what buys each property.
@@ -67,7 +67,7 @@ proves the bundle self-contained. The `file` field is the
 bundle-relative slash path (`corpus/hello.lu`), with no exporter-local
 prefix. Records are unseeded (`"seeded": false`, the strict-FIFO default
 schedule). Every schedule question the suite asks is closed separately
-by the is07 exploration record.
+by the `7a0de96a` exploration record.
 
 The reference target is `x86_64-unknown-linux-gnu` on every exporting OS.
 Conditional compilation and the host-call-free process-id and signal-range
@@ -81,7 +81,7 @@ mixing Windows shape acceptance with a Linux interpreter refusal. This does
 not emulate host calls or rewrite observed records after execution.
 
 A consumer compares an implementation against these records with the
-spec/06 deep comparison as the is05 differ does: rung-by-rung
+spec/06 deep comparison as the `069d5e0f` differ does: rung-by-rung
 claims, the conservatism ledger for `unsupported` and accept-set
 boundaries, `[proto.cmp.severity]` ordering. The counterparty is invoked
 per `[proto.invoke]`: `<cmd> conform-run <file> --json`.
@@ -108,7 +108,7 @@ Attestation: the exporter refuses to emit any record its own spec/06
 schema validator rejects, and the exporting commit rides `impl_commit`.
 A suite that is not green under the reference interpreter does not
 publish. (Package identity is absent: upstream package naming is a
-stub until s51, and the attestation must not lean on it.)
+stub until wolf-lang `9107242`, and the attestation must not lean on it.)
 
 ## Determinism (the I10 spirit)
 
@@ -133,7 +133,7 @@ is the pull → verify → diff path with recorded results standing in for a
 second implementation); and hash-compare the manifests exported on the
 three tier-1 OSes.
 
-## The counterparty CI cannot check out (wolf-lang#253, is39)
+## The counterparty CI cannot check out (wolf-lang#253, #65)
 
 wolf-lang **#253** names this from the compiler's side: no CI job on
 either track checks out a sibling, so **the one gate that compares the

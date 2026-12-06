@@ -1,17 +1,17 @@
 # Dynamic memory semantics: the approximation contract
 
-Status: drafted by wolf-interp is03 (Tier 1 and 2, §§1–6), extended by is04
+Status: drafted by wolf-interp `ad995d98` (Tier 1 and 2, §§1–6), extended by `b8e33ab5`
 (Tier 3, §§7–9). Proposed as an amendment to `spec/02-memory-model.md`. Anchors
 are stable once published (`[conf.anchor.stable]`): these sections append,
 and renumber nothing.
 
-is03's findings, at pin `ecea37c`: §5.1 and §5.2 were repaired upstream
+`ad995d98`'s findings, at pin `ecea37c`: §5.1 and §5.2 were repaired upstream
 on 2026-08-09 and are now normative text. The machine already conformed, and
 `src/eval/region.rs` cites the repaired anchors. §5.4's E1004/E1005 half was
 repaired in `[conf.trap.map]`, and `src/ledger.rs::dynamic_meaning` now
 classifies both as dynamic counterparts. §5.3 and §5.6 stand.
 
-At pin `8b04edf` (is05): §5.5 is fully repaired. `regions.lu`'s tail
+At pin `8b04edf` (`069d5e0f`): §5.5 is fully repaired. `regions.lu`'s tail
 now uses only specified semantics and RUNS (`exit(0)`, the run ledger's newest
 entry). The §6 provenance table's Reserved row was repaired upstream (child
 reads no longer activate; the two-phase window is real), and
@@ -48,7 +48,7 @@ machine below. Nothing about *how* it approximates is normative.
 ## 2. What the machine is
 
 `[mem.model.machine]`'s components 3 and 4, made concrete
-(`src/eval/region.rs`). Since is04, component 2 as well, the provenance
+(`src/eval/region.rs`). Since `b8e33ab5`, component 2 as well, the provenance
 forest (`src/eval/prov.rs`; §7 below is its contract):
 
 | component | representation |
@@ -89,7 +89,7 @@ near-miss twin in `tests/faults/ok/`.
 | `[mem.shared.handle.1]` | read of a `Reserved`, never-`init`ed slot | `use-after-move` | none |
 | `[mem.tier0.move.2]` | use of a moved-from region value | `use-after-move` | **E1001** |
 
-The pairing discipline is is02's, extended. `[conf.trap.map]` states the dynamic
+The pairing discipline is `2db56b73`'s, extended. `[conf.trap.map]` states the dynamic
 meaning of E1001 (`use-after-move`) and E1002 (`exclusivity`). As of pin
 `ecea37c`, in response to this section, it states E1004 ("illegal
 cross-region edge") and E1005 ("transfer of an open region") too, both
@@ -142,7 +142,7 @@ not a leak: `[mem.region.freeze.1]` makes frozen data immutable *forever*, so
 "never freed" is its specified end state.
 
 A program that traps left its scopes without running them. The regions it still
-holds are is06's crash-cleanup subject, not a leak. `tests/region_machine.rs`
+holds are `859df403`'s crash-cleanup subject, not a leak. `tests/region_machine.rs`
 asserts the invariant over every corpus file that exits cleanly, and asserts
 separately that a sugar block's `}` frees on the trap path too.
 
@@ -283,7 +283,7 @@ in the direction that cannot produce a spurious fault.
 ### 6.1 Only granules with identity can dangle
 
 `[mem.model.value]` says values "have no identity beyond their current place",
-and is02 implemented that literally: a wolf assignment is a Rust move and a wolf
+and `2db56b73` implemented that literally: a wolf assignment is a Rust move and a wolf
 `copy` is a Rust clone. Consequently an aggregate cannot dangle, because
 copying it out of a region copies the data. The things that can dangle are the
 ones the language gives identity to: region values, pools, `handle`s and
@@ -291,7 +291,7 @@ ones the language gives identity to: region values, pools, `handle`s and
 
 This is why the use-after-free litmus is written with a `handle`: at Tier 1 with
 affine region values, there is no way to *write* a dangling plain reference. A
-Tier-3 raw pointer is the other way, and it is is04's.
+Tier-3 raw pointer is the other way, and it is `b8e33ab5`'s.
 
 One consequence of the copy model used to leak past `[mem.region.freeze.1]`: a
 write *through* a struct built inside a `freeze region { … }` landed on the
@@ -336,7 +336,7 @@ with `defer` becomes observable and must be by registration order, not "defers
 then drops". That is the open item in this section, and it belongs to this
 machine.
 
-*(Update, is17, wolf-interp#35.)* A region whose value rides out of the
+*(Update, `d5a02cff`, wolf-interp#35.)* A region whose value rides out of the
 dying scope (a block tail, a `return`, a `break` value) is not swept:
 a return is a move and a region is affine (X4, `[mem.region.create.2]`),
 so the adopting binding owns the free now (wolf_mem's s20 ret-region
@@ -359,9 +359,9 @@ and §1 forbids that direction.
 `corpus/memory/region_move_while_open.lu` (whose first statement is
 `channel[region](1)`) never reaches its region check. The dynamic counterpart of
 E1005 is implemented and exercised by `tests/faults/region_move_open.lu`
-instead. Region transfer across procs is ic03's; the unsafe tier is is04's.
+instead. Region transfer across procs is ic03's; the unsafe tier is `b8e33ab5`'s.
 
-*(Update, is06: spec/03 pinned `channel`, and the file now runs and traps
+*(Update, `859df403`: spec/03 pinned `channel`, and the file now runs and traps
 `region-fault`. CI asserts it. The rest of the list stands.)*
 
 ### 6.6 Declared types do not coerce at struct construction (found is11, filed)
@@ -432,7 +432,7 @@ expression naming a live `List`/`Map` (`xs`, `state.items`). A call
 result, a literal, or an indexed element iterates a value with no
 caller-visible place, and no claim exists to violate. Reads of the
 container inside the body stay legal (read beside read). The D40 spec
-text itself lands with wolf-lang s72. This machine implements the ruling
+text itself lands with wolf-lang `26fa98e`. This machine implements the ruling
 at 0.1.8 ahead of that pin, which is the 0.1.8 pass's noted drift.
 
 ### 6.9 Numeric casts convert; the float model is one f64 (0.1.3)
@@ -546,7 +546,7 @@ The lupin v0.1.4 maintenance wave, three semantic repairs:
   concrete home. It never gives the i32 default, which is the
   *unannotated binding's* rule.
 - `c.calloc(n, size)` is `n * size` bytes (issue #13). The modelled
-  C heap allocated `n`. Real glibc through s29's native rung disagreed,
+  C heap allocated `n`. Real glibc through wolf-lang `6bfff9a`'s native rung disagreed,
   which made this the first soundness candidate the native differential
   produced, and a lupin bug. The multiplication is overflow-checked.
   Real calloc reports that overflow by returning NULL, and the model has
@@ -570,25 +570,25 @@ that kind, and D39 names no new one. The trap's second span is the
 parameter's declaration, and the message teaches `mut` plus the X1
 call-site spelling. A body-scope local shadowing the parameter's name is an
 ordinary local and writes freely. wolfgang's static half (a new
-memory-family code, s72) is the same rule at the other rung. The
+memory-family code, wolf-lang `26fa98e`) is the same rule at the other rung. The
 caller-side overlap half (`f(mut a, a.x)`) trapped here from before 0.1.8
-until is63: ruling #17 (2026-09-30, `[mem.tier0.excl.4]`) makes a `mut`
+until #161: ruling #17 (2026-09-30, `[mem.tier0.excl.4]`) makes a `mut`
 argument's claim take effect at call entry, so a later argument's read of
 the claimed place — a bare `Copy` place passed `read` included — runs with
 the value from before the call, while a write, a move, a second claim or a
-non-`Copy` lend into the same call still traps `exclusivity`. The D39 spec text lands with s72; this machine implements it ahead
+non-`Copy` lend into the same call still traps `exclusivity`. The D39 spec text lands with wolf-lang `26fa98e`; this machine implements it ahead
 of the pin on the ruling's authority, which is the 0.1.8 pass's noted
 drift (with §6.8's D40).
 
-### 6.13 Containers are outside the region story on this machine (s76, 0.1.11)
+### 6.13 Containers are outside the region story on this machine (wolf-lang `fa1ede7`, 0.1.11)
 
 Found by the 0.1.11 re-pin's first probe, and the one place where the
-s74…s78 wave left this machine behind rather than confirming it.
+wolf-lang `810973c` to wolf-lang `7935cbd` wave left this machine behind rather than confirming it.
 
-s76 moved the compiler's containers *into* the region story: a `List`
+wolf-lang `fa1ede7` moved the compiler's containers *into* the region story: a `List`
 allocates in the ambient region at its allocation site, dynamically
 scoped per D12, so a callee allocates into its caller's region and a
-container built inside `region r { }` is freed with `r`. Before s76 a
+container built inside `region r { }` is freed with `r`. Before wolf-lang `fa1ede7` a
 container "opted out of the region story entirely", which is still this
 machine's posture.
 
@@ -599,7 +599,7 @@ region chunks, `freeze` letting a container outlive its building block
 (`[mem.region.freeze.1]`), and nested regions all produce identical
 answers here and on `--native`/`--release`. This machine models regions
 dynamically and always placed a callee's allocation in the ambient
-region, so s76 moved *toward* this reading.
+region, so wolf-lang `fa1ede7` moved *toward* this reading.
 
 The gap is the escape. Once a container is region-allocated, a
 container that outlives its region is a dangling pointer, and keeping it
@@ -693,9 +693,9 @@ pass already moved the pin and rewrote the method-call path for
 wolf-interp#24. Landing all three together would make any resulting
 divergence un-bisectable.
 
-### 6.15 The byte ledger's units are a model, and the model is written down (is32, 0.1.21)
+### 6.15 The byte ledger's units are a model, and the model is written down (lupin 0.1.21)
 
-`[mem.region.account.1]`/`[mem.region.account.2]` (s131, wolf-lang#187) give
+`[mem.region.account.1]`/`[mem.region.account.2]` (wolf-lang#202, wolf-lang#187) give
 wolf `region_bytes(r)` and `live_region_bytes()`. The clause pins four
 *relations* (zero at creation, monotone within the lifetime, stable between
 allocations, and, for the live total, wholesale disappearance at a free) and
@@ -741,9 +741,9 @@ unfreed named region's ledger. The process-root arena is never counted
 `[mem.region.freeze.1]` means it is never freed, which is §4's leak reading
 applied to the counter.
 
-### 6.16 The cap is denominated in the model's units, and that is the clause's own answer (is33, 0.1.22)
+### 6.16 The cap is denominated in the model's units, and that is the clause's own answer (lupin 0.1.22)
 
-`[mem.region.cap.1]` (s132, D68, wolf-lang#187) puts a creation-time budget on
+`[mem.region.cap.1]` (wolf-lang#204, D68, wolf-lang#187) puts a creation-time budget on
 §6.15's ledger, and because the ledger's units are a model, the budget is a
 budget in that model. The same source breaches here, on the native arena
 and under the checked machine at *different byte numbers* and, in general, at
@@ -776,7 +776,7 @@ exit reason and the machine publishes it after the bulk free) rather than left
 to the cooperative scheduler's baton, which happened to hide the window this
 machine would otherwise have had.
 
-## 7. Deliberate approximations in the **provenance** machine (is04)
+## 7. Deliberate approximations in the **provenance** machine (`b8e33ab5`)
 
 `src/eval/prov.rs` is `spec/02` §6 made executable: per-allocation tag trees,
 the `[mem.prov.state]` transition table per location, protectors for a call's
@@ -871,7 +871,7 @@ writes of an untagged place cost nothing. Two consequences:
    differ, so they get different allocations, and a write to `a` does not
    invalidate a borrow of `a.x`. This *under*-approximates: it can only miss a
    violation, never invent one. Tier-0 exclusivity (`[mem.tier0.excl.1]`,
-   is02's `AccessSet`) already decides that case, by the same
+   `2db56b73`'s `AccessSet`) already decides that case, by the same
    prefix rule `[mem.model.path.disjoint]` states.
 2. A place's storage is stack, never region data. `[mem.model.machine]`
    locates an allocation's owner at "a region (or *stack* for locals)", and a
@@ -917,7 +917,7 @@ access is not: `shared`/`handle` are Store-side granules with no byte-level
 storage in the provenance machine, so there is no allocation for a cell-access
 tag to be a child *of*. The Tier-2 rules that matter dynamically are
 `[mem.shared.handle.2]`'s generation check and `[mem.shared.handle.3]`'s
-exclusivity. is03's machine enforces both and produces traps, not UB.
+exclusivity. `ad995d98`'s machine enforces both and produces traps, not UB.
 Recorded here as unimplemented.
 
 ### 7.8 `assume noalias` is checked where it is written, not carried as a contract
@@ -936,7 +936,7 @@ somewhere to live.
 The sprint file names an anchor `[ub.assume.noalias]` for this row. No such
 anchor exists in the pinned `spec/02`, which puts it at §7/P5 and states the
 rule at `[mem.unsafe.raw.2]`; those are what the machine cites. Recorded so the
-mismatch is a known one and not a citation this repo invented. The s68 mining
+mismatch is a known one and not a citation this repo invented. The wolf-lang `955bb58` mining
 pass confirmed it (issue #19): the clause is `[mem.unsafe.raw.2]`.
 W1302 is the compile-time face of the same hole. Since 0.1.6 the lint pass
 warns at a whole-name reassignment of a standing `assume noalias` operand
@@ -983,12 +983,12 @@ the allocation events, the provenance consequences are the ones §6 states.
 reports `unsupported` at the inline `asm` block, whose meaning no pinned
 document gives. Declining there is the same rule as declining `c.strlen`.
 
-## 9. Findings against `spec/02-memory-model.md` §5–§7 (is04)
+## 9. Findings against `spec/02-memory-model.md` §5–§7 (`b8e33ab5`)
 
 ### 9.1 §6's state set and the s04 sketch disagree on a name (low)
 
 `[mem.prov.state]`'s table names the states `Reserved | Active | Frozen |
-Disabled`. The is04 sprint file's own sketch draws `Reserved → Unique → Frozen →
+Disabled`. The `b8e33ab5` sprint file's own sketch draws `Reserved → Unique → Frozen →
 Disabled`. The sprint says s04 is normative and that "the machine and the spec
 must agree on the state set exactly", so this machine implements `Active` and
 the sketch's `Unique` is the stale spelling. Recorded because a reader coming
@@ -1021,18 +1021,18 @@ about the quarantine allocator's coverage.
 "Torn write producing a partially-updated wide value observed through another
 tag" needs a second observer of a store in flight. This machine runs at most one
 task at a time (§10.1) and every store is whole-value (`[mem.model.value]`), and
-the language surface has no split wide-store form to spell a tear with: kw07's
+the language surface has no split wide-store form to spell a tear with: wolf-lang#564's
 volatile methods are one access of the pointee's width per call
-(`[mem.unsafe.volatile.2]`) and kw11's atomics one indivisible operation each
-(is74). The row is therefore listed as `Coverage::Unreachable` with that reason
+(`[mem.unsafe.volatile.2]`) and wolf-lang#593's atomics one indivisible operation each
+(#201). The row is therefore listed as `Coverage::Unreachable` with that reason
 instead of silently absent, and ic03's interleavings make it reachable.
 §7/C1 carries the sprint's `deferred(concurrency)` mark for the same reason, one
 campaign further out.
 
-## 10. Deliberate approximations in the **concurrency** machine (is06)
+## 10. Deliberate approximations in the **concurrency** machine (`859df403`)
 
-Status: drafted by is06 at pin `67c977f`, the first executable test of
-`spec/03-concurrency.md`. Revised by is08 at pin `843174f`, whose s20
+Status: drafted by `859df403` at pin `67c977f`, the first executable test of
+`spec/03-concurrency.md`. Revised by `7730fc52` at pin `843174f`, whose s20
 S-batch turned findings S-1..S-8 into clauses (see §10.5 for the
 confirmations and the two realignments). This section records what *this
 machine* chose where the spec left room, and why every choice keeps the
@@ -1092,8 +1092,8 @@ That retires the observable half of S-10 for the pinned corpus. The clause
 still states no *runtime* meaning, so the dynamic question stays open
 as filed.
 
-The same-task face closed at is17 (wolf-interp#36). The compiler's closure
-env BORROWS its captured places (the s98 loans, `[abi.native.closure]`),
+The same-task face closed at `d5a02cff` (wolf-interp#36). The compiler's closure
+env BORROWS its captured places (the wolf-lang `de9b737` loans, `[abi.native.closure]`),
 so a write to a captured binding while the closure is still needed is
 fail(E1002) upstream, and through 0.1.13 this machine ran that program to
 its stale-read answer, the one observation that can tell copy-captures
@@ -1126,7 +1126,7 @@ runtime-owned blocking points (`[conc.cancel.points]`): channel send/recv,
 `select`, `when` acquisition, scope join, timer wait. Cancellation
 surfaces as an error value tagged `cancelled` that ordinary returns carry,
 and defers run (`[conc.cancel.defer]`). The tag is `[conc.chan.close]`'s
-spelling since s144 (wolf-lang#273): lowercase, beside `closed`, W0603's
+spelling since wolf-lang#277 (wolf-lang#273): lowercase, beside `closed`, W0603's
 pact — this machine minted `Cancelled` until 0.1.30. A `--checked` build's function-entry/
 back-edge polls are not implemented (no `--checked` profile exists here).
 `checkpoint()` is not implemented (no pinned std surface). C intrinsics
@@ -1136,7 +1136,7 @@ a concurrent program crosses the membrane.
 
 ### 10.5 Choices the spec left open, now adjudicated by the s20 S-batch
 
-Status update (is08, pin `843174f`): spec/03 wrote the clauses this
+Status update (`7730fc52`, pin `843174f`): spec/03 wrote the clauses this
 section anticipated. Where the S-batch confirmed a choice, the rule now
 cites the registered clause instead of a forward namespace or a family
 root; where it deviated, the machine realigned. The ledger:
@@ -1157,7 +1157,7 @@ root; where it deviated, the machine realigned. The ledger:
   outcome, `[conc.deadlock.trap]` adds `deadlock` as the
   twelfth `[conf.trap.set]` kind, and the machine traps it with the
   blocked-task roster in the message. Detection is *required* in
-  deterministic test modes. This machine and the is07 explorer are both
+  deterministic test modes. This machine and the `7a0de96a` explorer are both
   such modes, and the explorer's per-schedule verdict is
   `trap(deadlock)`.
 - `when` payload write-back. *Confirmed*: `[conc.when.body]` states
@@ -1190,9 +1190,9 @@ root; where it deviated, the machine realigned. The ledger:
   meaning here because cross-task mutable paths do not exist (10.2).
   Unchanged.
 
-### 10.6 The schedule explorer (is07): what it proves, what it approximates
+### 10.6 The schedule explorer (`7a0de96a`): what it proves, what it approximates
 
-Status: is07, pin `79ceec6`; admission unified at 0.1.7 (issue #22).
+Status: `7a0de96a`, pin `79ceec6`; admission unified at 0.1.7 (issue #22).
 The explorer (`src/explore.rs`, `conform-run --explore=N`) is
 stateless model checking over the reified `sched-ev/0` stream: replay
 from the root with a forced decision prefix, classic Flanagan–Godefroid
@@ -1205,7 +1205,7 @@ those checks and certified programs "observably deterministic" that the
 same binary refuses to run. The choices it rests on, named:
 
 - The branch alphabet is two decision kinds. Every schedule point of
-  is06's enumeration funnels into `State::decide` at two places:
+  `859df403`'s enumeration funnels into `State::decide` at two places:
   the ready-task pick and the `select`-arm pick. Channel pairings, `when`
   grants, timer fires and deliveries are *deterministic consequences* of
   those picks in this machine (FIFO queues, sorted timers), so permuting
@@ -1239,8 +1239,8 @@ same binary refuses to run. The choices it rests on, named:
 - The packed-seed namespace is provisional (finding S-9). Bit 62 of a
   `--seed` value tags a packed schedule (low 62 bits = mixed-radix choice
   digits, trailing FIFO choices free); everything else seeds the xorshift
-  generator as before, so all pre-is07 seeds and snapshots are untouched. Streams too wide for 62 bits use `--schedule=ev:c0,c1,…`.
-  The accepted s36 Phase A hook-design doc owns the real encoding; it has
+  generator as before, so all pre-`7a0de96a` seeds and snapshots are untouched. Streams too wide for 62 bits use `--schedule=ev:c0,c1,…`.
+  The accepted wolf-lang `9c337ba` Phase A hook-design doc owns the real encoding; it has
   not landed at this pin, the compiler runtime's format has priority, and
   this side re-pins when it exists.
 - Deferred, named: source-DPOR (Abdulla et al. 2014), sleep-set
@@ -1248,7 +1248,7 @@ same binary refuses to run. The choices it rests on, named:
   any relaxed-memory exploration (SC only, because `[conc.mm]`'s
   unsafe-tier relaxed orderings wait for stable clauses).
 
-### 10.7 Atomics and volatile access (is74, kw07 and kw11)
+### 10.7 Atomics and volatile access (#201, wolf-lang#564 and wolf-lang#593)
 
 `read_volatile`/`write_volatile` and the nine raw-pointer atomics run in
 `eval::rawop`; E1307, E1308 and E1309 are `rawops`' (sema), E1301 the tier
@@ -1310,7 +1310,7 @@ last one is the D2 pairing, executable. `[mem.ub.closed]` makes it an invariant:
 a row that licenses nothing is a rule this language does not have, so a reader
 who is stopped by one can always find out what it bought.
 
-### 6.17 A record reports the run it completed, not the bytes it happened to write (is34, 0.1.23)
+### 6.17 A record reports the run it completed, not the bytes it happened to write (lupin 0.1.23)
 
 `[proto.record.fields]` requires `stdout_sha256`/`stdout_inline` "when
 `verdict` is `exit(0-255)` and the program wrote output". Through 0.1.22
@@ -1329,7 +1329,7 @@ attached to such a record would describe this machine's evaluation order
 rather than an observation of the program that the counterparty also makes.
 There was one corpus file where the difference was visible:
 `typecheck/main_returns_str.lu` evaluated `main`'s body, printing `hi`, and
-only then declined because `main` returned `str`. is35 (0.1.24) closed
+only then declined because `main` returned `str`. lupin 0.1.24 (0.1.24) closed
 that (see §6.18), so the corpus no longer contains such a program and the
 rule above is carried under test by a synthetic one.
 
@@ -1340,7 +1340,7 @@ machines now hold the trap's output and the protocol declines to compare
 it; wolf-lang#216 asks the clause to rule, and until it does, widening the
 comparison here would be private agreement rather than conformance.
 
-### 6.18 What `main` may return is decided before `main` runs (is35, 0.1.24)
+### 6.18 What `main` may return is decided before `main` runs (lupin 0.1.24)
 
 `main`'s return type is a declaration fact (wolf-lang#106), and through
 0.1.23 this implementation discovered it from the value: `eval::Interp::finish`
@@ -1374,9 +1374,9 @@ that shape to keep §6.17's rule under test now that the corpus has no
 program which prints and then declines.
 
 
-### 6.19 Two fs-tier facts a program can see, stated rather than fixed (is50, 0.1.37)
+### 6.19 Two fs-tier facts a program can see, stated rather than fixed (#116, 0.1.37)
 
-wolf-interp#110 filed five residues of the fs tier (is48). Three were code
+wolf-interp#110 filed five residues of the fs tier (#109). Three were code
 and landed (`fs_write_bytes` resolves its path before its payload; a read
 interrupted by a signal retries; a listing holding a name that is not UTF-8
 is the `utf8` row `fs_read_dir` declares). The other two are behaviour this
@@ -1389,7 +1389,7 @@ varies run to run.** Measured at `30731a6`: `lupin conform-run` of
 the root carries the pid and a serial — while `lupin run` of the same file
 printed the directory it was invoked in, twice alike. The private root is
 what makes concurrent observations of one program safe (divergence log, the
-is48 harness defect) and `os_cwd` answers it so a program never sees a split
+#109 harness defect) and `os_cwd` answers it so a program never sees a split
 between where it thinks it is and where it writes. The cost is that a
 program which PRINTS its cwd has run-varying stdout under observation. That
 is not comparison surface on either side: an absolute directory is a host
@@ -1397,13 +1397,13 @@ value, the compiled lane prints its own invocation directory, and
 `corpus/os/args_cwd.lu` asserts the cwd "as a predicate, never a path".
 A corpus file that printed one would be a witness about the host.
 
-**Since is55 the root belongs to the EMBEDDED door only.** `lupin
+**Since #139 the root belongs to the EMBEDDED door only.** `lupin
 conform-run` observes one program per process, as `wolf conform-run` does,
 and it now resolves the program's paths against the directory it was
 invoked in — `[os.fs.path]`: "a relative path resolves against the
 process's working directory, on every tier". Taking the private root there
 too made a program that read a file its harness had put in the cwd answer
-`not_found`, a row about a directory it was never run in; s182's
+`not_found`, a row about a directory it was never run in; wolf-lang#453's
 `fs_path_symlink_in` witness is that row (wolf-lang#386's ruling named it a
 symlink defect; `lupin run` served the same program at 0.1.38, and a plain
 file in the cwd failed the same way, which is what named the cause). The
@@ -1422,14 +1422,14 @@ read ends the program or the proc that made it, so the lost bytes are
 observable only from a second proc reading the same descriptor afterwards.
 `fs_fstat` and `fs_read_dir` are idempotent and unaffected.
 
-### 6.20 Signal 0's words are refused by name, as every signal's are (is77, 0.1.55)
+### 6.20 Signal 0's words are refused by name, as every signal's are (#264, 0.1.55)
 
-wolf 0.2.33 (s246, wolf-lang#787) made 0 a meaning of `os_signal_text`:
+wolf 0.2.33 (wolf-lang#789, wolf-lang#787) made 0 a meaning of `os_signal_text`:
 signal 0, whose words are `strsignal(0)`'s — glibc's `Unknown signal 0`
 (what GNU `kill -t 0` and `kill -L` print for row 0), macOS's `Unknown
 signal: 0`. Until then 0 was outside the call's shape and every machine
 answered `invalid`, this one included (lupin 0.1.54, measured on its
-archive on linux and macOS by is77). wolf-interp#262 asked this machine to
+archive on linux and macOS by #264). wolf-interp#262 asked this machine to
 accept 0 in the shape and then either answer as the host does or refuse by
 name. It refuses by name, for the reason it refuses every other meaning's
 words: **the words are the host C library's, and this machine cannot ask
@@ -1447,16 +1447,16 @@ machine, and a refusal is never a disagreement in the differential.
 
 So, in order: 0 passes the shape (it is no longer `invalid`); windows
 answers the `unsupported` row after the shape, as for every meaning
-(`[os.signal.platform]`, s246); linux and macOS refuse the call by name,
+(`[os.signal.platform]`, wolf-lang#789); linux and macOS refuse the call by name,
 naming `os_signal_text` and `strsignal`. `tests/signal_text_is77.rs` holds
 the compiler's witness (`text_zero.lu`, byte for byte) to that, and
-`tests/group_s241.rs` carries the compiler's corpus row as s246 left it,
+`tests/group_s241.rs` carries the compiler's corpus row as wolf-lang#789 left it,
 with `text_zero` moved out of the one-truth shape rows.
 
-### 6.21 wolf 0.2.34's calls and s252's rules, where this machine reaches them (is79, 0.1.56)
+### 6.21 wolf 0.2.34's calls and wolf-lang#824's rules, where this machine reaches them (#276, 0.1.56)
 
-wolf 0.2.34 (s247, s248; rulings #90, #93, #95, #97) added seven names
-and two rules, and s252 (wolf-lang PR #824) three more rules; lupin 0.1.55
+wolf 0.2.34 (wolf-lang#803, wolf-lang#804; rulings #90, #93, #95, #97) added seven names
+and two rules, and wolf-lang#824 (wolf-lang PR #824) three more rules; lupin 0.1.55
 resolved none of the names and answered none of the rules
 (wolf-interp#268, #269, #271–#275). Each is answered here as the compiled
 tiers answer it wherever this machine can reach the host through the
@@ -1500,12 +1500,12 @@ compiled runtime's rule for its own threads).
 
 And the rules:
 
-- **`[mem.static.3]`'s `wrapping[T]`** (s252, #814): module state of a
+- **`[mem.static.3]`'s `wrapping[T]`** (wolf-lang#824, #814): module state of a
   wrapping type is static data. A bare literal initializer of a module item
   now takes the item's declared type, as a local `let`'s does — it stayed an
   untyped literal before, so `SEED + 1` met `i32` at its binding instead of
   wrapping.
-- **`[mem.region.scalar]`** (s252, #816, #801, #822): a value whose type
+- **`[mem.region.scalar]`** (wolf-lang#824, #816, #801, #822): a value whose type
   reaches no storage names no region. This machine reads it off the value —
   a scalar, unit, and a tuple, struct or enum value made only of them — so
   a scalar-only struct carries no home, built or copied out, and nothing
@@ -1514,11 +1514,11 @@ And the rules:
   is unchanged). A variant without a payload reaches nothing whatever its
   enum's other variants carry, which is never looser than the static rule's
   soundness. Three rows of the vendored corpus at pin 294d626 move with it,
-  each the scalar-only stand-in s252 rewrote over a `List`:
+  each the scalar-only stand-in wolf-lang#824 rewrote over a `List`:
   `region_conflict_params` and `region_escape_local` run (`exit(0)`) and
   `region_freeze_write` returns its tail (`exit(7)`), conservatism against
   their `fail(E1004)`, `fail(E1010)`, `fail(E1012)` headers until the pin
-  passes s252.
+  passes wolf-lang#824.
 - **The adapter casts** (`[mem.tier0.move.3]`, #274): a cast of a place
   consumes it as an initializer does, so a cast out of an adapter of a
   container, a struct or `str` moves it (the second read traps
@@ -1526,22 +1526,22 @@ And the rules:
   back.
 - **A shift's count has the operand's type** (`[type.int.shift]` (5),
   #273): an annotated local's `int` count of a `wrapping[u64]` or `u64`
-  shift is E0401 at the count, beside is76's parameters and casts. And
+  shift is E0401 at the count, beside #255's parameters and casts. And
   `[type.numlit.value]`'s later use types the binding in the one case this
   machine reads statically (`numinfer`): an unannotated counter whose every
-  deciding use is one `wrapping[T]` is that type, so s252's countdown row
+  deciding use is one `wrapping[T]` is that type, so wolf-lang#824's countdown row
   wraps for forty turns. Everywhere else an unannotated literal binding
   keeps `[arith.literal.default]`'s `i32`, as it always had.
-- **A type name resolves where it is written** (#275, wolf-std sc67): a
+- **A type name resolves where it is written** (#275, wolf-std#81): a
   qualified annotation (`net.NoSuchType`) and a struct literal's head (`Fake
   { … }`, `net.NoSuchType { … }`) that name nothing are E0301 at the name,
   and an imported struct's literal names every field (E0408). The compiled
   tiers answer `unsupported` ("this struct-literal head") for the local
   shape at 0.2.34; this machine answers the clause's E0301.
 
-### 6.22 A new session: its shape answered, every other call refused by name (is86)
+### 6.22 A new session: its shape answered, every other call refused by name (#362)
 
-wolf-lang s290 (#1089; `[os.proc.session]`, `[os.term.session]`,
+wolf-lang#1089 and wolf-lang#1102 (#1089; `[os.proc.session]`, `[os.term.session]`,
 `[os.proc.session.note]`) added three names, and lupin 0.1.60 resolved none:
 `os_spawn_session(exe, args, map, defaults)`, `os_spawn_job` with a `setsid`
 first in the child in place of the group and the terminal; `os_setsid()`,
@@ -1572,9 +1572,9 @@ lines here and stops at the forged-source spawn, refused by name;
 `tests/session_s290.rs` carries it byte for byte (wolf-lang `cc0274c2`)
 beside rows for each step above.
 
-### 6.23 A pseudo-terminal and its settings: every row before a terminal answered, every other call refused by name (is87)
+### 6.23 A pseudo-terminal and its settings: every row before a terminal answered, every other call refused by name (#364)
 
-wolf-lang s292 (#1091; `[os.term.pty]`, `[os.term.size.set]`,
+wolf-lang#1091 (#1091; `[os.term.pty]`, `[os.term.size.set]`,
 `[os.term.attr]`, `[os.term.pty.note]`) added five names, and lupin 0.1.60
 resolved none: `os_term_open_pty()`, a pseudo-terminal's master and slave;
 `os_term_pty_name(fd)`, the slave's name for a master; `os_term_set_size(fd,
@@ -1615,7 +1615,7 @@ prints its mismatch lines.
 
 ### 6.24 One wait, the set the kernel holds, a send that counts, a peer's credentials: the send served, the rest answered before the host or refused by name (li-wait)
 
-wolf-lang s290's second lane (#1102; `[os.ready.wait]`, `[os.ready.set]`,
+wolf-lang#1089 and wolf-lang#1102's second lane (#1102; `[os.ready.wait]`, `[os.ready.set]`,
 `[os.ready.facts]`, `[os.ready.note]`, `[os.net.write.some]`,
 `[os.net.peer.cred]`) added seven names, and lupin 0.1.61 resolved none:
 `os_wait_ready(entries, set, deadline_ms)`, one wait over handles of both

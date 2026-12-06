@@ -35,7 +35,7 @@ this binary, and drift fails.
 The compiler's module rules (directory = module, no cycles, interface
 files) do not apply at a prompt. The REPL is one implicit module growing
 over time. These rules are REPL-spec notes with their own tag namespace,
-outside spec/01..05: the REPL extends the spec without forking it. is09
+outside spec/01..05: the REPL extends the spec without forking it. `d540cab2`
 exports them with the rest of the doc surface.
 
 - `[repl.def.shadow]`. Redefinition shadows. A new `fn f` binds fresh;
@@ -58,7 +58,7 @@ exports them with the rest of the doc surface.
 - `[repl.module]`. D31/D32 do not apply at the prompt. `use` is
   refused with this note. `:load file.lu` is textual inclusion into the
   implicit module. (`import c "…"` is the C membrane, D17,
-  and not a module rule. It works at the prompt, so the is04 provenance
+  and not a module rule. It works at the prompt, so the `b8e33ab5` provenance
   machine is reachable from a `:trace` session.)
 - `[repl.trap.alive]`. A trap, UB finding, or diagnostic prints and
   the session survives. The world is whatever the fault left behind, with
@@ -89,7 +89,7 @@ exports them with the rest of the doc surface.
 transcripts snapshot. Regions print as `#id `name` strategy state=… objects=…
 [parent=…] [owner=…]`. `shared` cells print strong/weak counts. Pool slots
 print generation and life stage, so a stale handle is *visible* before it
-faults. `:trace` events carry source spans and clause ids; with the is04
+faults. `:trace` events carry source spans and clause ids; with the `b8e33ab5`
 machine engaged (`import c` + raw pointers) the Tree-Borrows
 retag/read/write/invalidate events are on it.
 
@@ -149,9 +149,9 @@ Every step is one input line plus one small `:mem` block: an author can
 lift the transcript into prose by narrating each pair, and CI replays the
 session against the binary so the chapter cannot rot.
 
-## 6. The line editor (is25): the `[repl.edit.*]` notes
+## 6. The line editor (lupin 0.1.14): the `[repl.edit.*]` notes
 
-The prompt line-edits. These notes are the editing contract (is08's
+The prompt line-edits. These notes are the editing contract (`7730fc52`'s
 discipline, applied to the reader). The editor is a *reader*: it hands
 complete inputs to `Session::feed_line` and owns no meaning; every semantic
 in sections 1–5 is untouched by it.
@@ -184,7 +184,7 @@ in sections 1–5 is untouched by it.
   ops (`Alt-u`/`Alt-l`/`Alt-c`); `Ctrl-T`/`Alt-t` transpose, `Ctrl-L`
   clear-screen, `Ctrl-_` undo; `Ctrl-R` reverse search; TAB completion.
   `Ctrl-D` on a non-empty line is delete-char; on an empty line it exits
-  (its is08 meaning, kept). `Ctrl-W`/`Ctrl-U`/backspace (the kernel
+  (its `7730fc52` meaning, kept). `Ctrl-W`/`Ctrl-U`/backspace (the kernel
   freebies raw mode removes) are rebound. No binding is claimed from
   crate documentation: every one is verified by keystroke
   against the built binary (`tools/replkeys_probe.py`, unix PTY; the

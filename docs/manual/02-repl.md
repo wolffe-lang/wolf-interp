@@ -72,7 +72,7 @@ wolf> :quit
 
 ## Line editing
 
-At a terminal the prompt is a GNU-readline-style editor (is25). Piped
+At a terminal the prompt is a GNU-readline-style editor (lupin 0.1.14). Piped
 sessions keep the plain reader, whose captured stdout is a transcript byte
 for byte, and that is what CI replays. `--no-edit` (or
 `TERM=dumb`) selects the plain reader at a terminal too, and if raw mode is

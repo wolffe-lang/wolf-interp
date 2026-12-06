@@ -110,7 +110,7 @@ line on every export without failing the export that already filed it
 (`export::FILED_REGISTRY_FINDINGS`, the divergence-log waiver pattern).
 The long-standing example retired at the 90c90df pin: `[conf.anchor.ns]`
 was never amended for the `pkg` namespace `spec/08-package.md` introduced
-(wolf-lang#120, filed upstream), until s115 amended the clause, and the
+(wolf-lang#120, filed upstream), until wolf-lang `64a38f3` amended the clause, and the
 notice died with the amendment.
 
 The second retirement is the same contract over a registry hole instead
@@ -122,7 +122,7 @@ v0.2.0 registry re-gained the anchor. The waiver died at the c88ab64
 pin as filed, and every export is notice-free again:
 
 The bundle's reference outcomes are observed as one target on every OS,
-`x86_64-unknown-linux-gnu` (`export::BUNDLE_TARGET`): since is70
+`x86_64-unknown-linux-gnu` (`export::BUNDLE_TARGET`): since #189
 `cfg(target = "…")` is read (`[gram.item.attr.cfg]`), and a pinned row
 may gate code to one architecture, so a host observing as itself could
 record a different outcome and the bundle would stop being byte-identical

@@ -62,7 +62,7 @@ Field by field:
   severity). There is no error recovery, so there is never a second error.
   Warning observations follow it with `"severity": "warning"`.
 - `warnings`: the warning observations as `{code, span}` after `#[allow]`
-  suppression (`[proto.record.warn]`, since 0.1.6: the s68 shared-analysis
+  suppression (`[proto.record.warn]`, since 0.1.6: the wolf-lang `955bb58` shared-analysis
   subset). Present once the program loads. When the analyses never ran the
   field is absent, because an empty list would claim there were no
   warnings.
@@ -83,7 +83,7 @@ Field by field:
 - `x-…`: extension keys. `x-trap-clause` and `x-trap-span` on a trap,
   `x-unsupported` with the reason, the `x-ub-*` family on an oracle
   finding. They participate in comparison only when both records carry
-  them. Since is76 (wolf-interp#249) a refusal met while the program
+  them. Since #255 (wolf-interp#249) a refusal met while the program
   was running adds `x-unsupported-at: "run"` — `phase_reached` still
   names the deepest phase that completed, `resolve` — and, when the
   program had started processes this machine had not reaped,

@@ -64,7 +64,7 @@ name and pins E1002 where this machine now answers E0410 (`[gram.pat.let]`,
 wolf-lang `a57276f2`) until the next pin advance carries its `var i = i`;
 DIV-2026-027's two failing `assert_msg_*` rows, whose
 `stdout=` pins the dropped rendering of an assert message this machine
-renders as a line (wolf-lang#556), and DIV-2026-028, kw11's plain racy
+renders as a line (wolf-lang#556), and DIV-2026-028, wolf-lang#593's plain racy
 counter, whose `check: pass` cannot spell the `trap(race)` this machine
 answers and `[conc.mm.race.3]` permits (wolf-lang#603); DIV-2026-019, the
 broken-sibling parse-code disagreement, closed at the `b16353e8` bump, where

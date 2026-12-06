@@ -36,7 +36,7 @@ import or a binding used only inside `#[cfg(unix)]` is dead code on windows
 and red there while every local gate is green. Add the targets once
 (`rustup target add x86_64-pc-windows-msvc x86_64-unknown-linux-gnu`); each
 check then takes about a minute, far less than a round trip through the
-runner. is36 learned this landing `[os.net.unix]`; is35 learned the same
+runner. lupin 0.1.25 learned this landing `[os.net.unix]`; lupin 0.1.24 learned the same
 thing one lint over, from a walk that read GitHub's checkout path. **Local
 green is not green.**
 
@@ -254,7 +254,7 @@ whole matrix is 21 jobs (ubuntu, macOS and windows, three test shards and a
 ladder job each, the windows smoke, the bundle compared across the OSes;
 about 1,400 job-minutes and three hours a run), so which event runs what
 is decided by the `plan` job in `.github/workflows/ci.yml` (`ci/tiers.py`,
-held by `ci/tiers-test.py`; is75, is78, tl29, tl30b):
+held by `ci/tiers-test.py`; #207, #265, #270, #281):
 
 | event | tier | what runs |
 |---|---|---|
@@ -277,7 +277,7 @@ of its own and cancels nothing; a trunk push, the nightly and a dispatch
 each run in a group of their own, so none is cancelled and none is
 replaced while it waits.
 
-### The tiers and the merge rule (tl21, tl30b)
+### The tiers and the merge rule (#247, #281)
 
 Every run's last job is named for what the run was, and is red unless the
 plan succeeded, every job the plan chose succeeded and every other job
@@ -295,8 +295,8 @@ does not move is still tested in full at least every seventh night.
 **A PR merges only with a green `tier full` (or `tier release`) at its
 head**, and that is **the pull request's own run** at its final head
 (ruling #101 C): no label is needed, and `wolf/tools/lane-audit.sh` reads
-wolf-interp as a verdict-only repository. Until tl30b the pull request's
-push ran `tier pr`, the same jobs and entries since tl29, and the
+wolf-interp as a verdict-only repository. Until #281 the pull request's
+push ran `tier pr`, the same jobs and entries since #270, and the
 `full-matrix` label ran them again for the merge; adding the label now
 starts a noop.
 
