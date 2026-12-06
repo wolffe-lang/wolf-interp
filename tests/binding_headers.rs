@@ -59,3 +59,8 @@ fn if_var() {
 fn if_shadow_destructure() {
     runs("if_shadow_destructure", "10:7\n7\n");
 }
+
+#[test]
+fn if_errors() {
+    runs("if_errors", "6\n90\n6\n70\n");
+}
