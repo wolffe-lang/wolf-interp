@@ -1,0 +1,10 @@
+fn main() -> !int {
+    var turn = 0
+    loop {
+        if let n = { turn += 1; if turn == 1 { continue }; break }; n > 0 {}
+    }
+    print("{turn}")
+    while let n = loop { break 3 }; n > 0 { print("{n}"); break }
+    while let n = (fn() { return 5 })(); n > 0 { print("{n}"); break }
+    0
+}

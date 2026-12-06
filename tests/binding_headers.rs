@@ -452,3 +452,8 @@ fn header_else_chain_unit() {
 fn header_while_typed_tail() {
     refuses("header_while_typed_tail", "E0401", "5", "unit context");
 }
+
+#[test]
+fn header_initializer_jumps() {
+    runs("header_initializer_jumps", "2\n3\n5\n");
+}
