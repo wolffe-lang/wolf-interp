@@ -575,3 +575,13 @@ fn header_allocation_counts() {
         "FAIL header_allocation_counts: no hidden region or allocation"
     );
 }
+
+#[test]
+fn logic_generic_operands() {
+    for name in ["logic_generic_unit", "logic_generic_row"] {
+        let (record, seen) = observe(name, None);
+        assert_eq!(record.verdict.to_string(), "fail(E0409)", "FAIL logic_generic_operands: {name}: {record:?}");
+        assert_eq!(record.phase_reached, Phase::Resolve);
+        assert!(seen.stdout.is_empty());
+    }
+}

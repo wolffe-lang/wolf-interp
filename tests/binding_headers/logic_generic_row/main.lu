@@ -1,0 +1,2 @@
+fn action[T](value: T) -> bool ! {bad} { print("effect"); true }
+fn main() -> !int { let _ = true || action[int](1); 0 }

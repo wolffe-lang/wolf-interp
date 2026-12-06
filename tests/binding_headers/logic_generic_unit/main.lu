@@ -1,0 +1,2 @@
+fn action[T](value: T) { print("effect") }
+fn main() -> !int { let _ = false && action[int](1); 0 }
