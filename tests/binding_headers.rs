@@ -69,3 +69,8 @@ fn if_errors() {
 fn while_rebind() {
     runs("while_rebind", "4:4\n3:3\n");
 }
+
+#[test]
+fn while_header_jumps() {
+    runs("while_header_jumps", "3:2\n77\n");
+}
