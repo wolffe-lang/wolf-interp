@@ -190,3 +190,20 @@ fn logic_tail_and_discard() {
         assert_eq!(checked.phase_reached, Phase::Resolve);
     }
 }
+
+#[test]
+fn header_ledger_phases() {
+    for name in ["if_let_chain", "if_var", "if_shadow_destructure", "if_errors", "while_rebind", "while_header_jumps"] {
+        for phase in [Phase::Lex, Phase::Parse, Phase::Resolve] {
+            let (record, _) = observe(name, Some(phase));
+            assert_eq!(record.verdict.to_string(), "pass", "FAIL header_ledger_phases: {name}@{phase}: {record:?}");
+            assert_eq!(record.phase_reached, phase);
+        }
+        for phase in [Phase::Typecheck, Phase::Mem, Phase::Wir] {
+            let (record, seen) = observe(name, Some(phase));
+            assert_eq!(record.verdict.to_string(), "unsupported", "FAIL header_ledger_phases: {name}@{phase}: {record:?}");
+            assert_eq!(record.phase_reached, Phase::Resolve);
+            assert!(seen.stdout.is_empty());
+        }
+    }
+}
