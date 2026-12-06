@@ -5396,6 +5396,8 @@ fn body_walk(
                 moves: moves.then(MoveCtx::default),
                 tests,
                 tested: Vec::new(),
+                header_names: BTreeSet::new(),
+                header_tags: Vec::new(),
             };
             let diag = walk_fn_assigns(decl, &mut env);
             if let Some(ctx) = env.raise
@@ -5420,6 +5422,8 @@ fn body_walk(
                     moves: moves.then(MoveCtx::default),
                     tests,
                     tested: Vec::new(),
+                    header_names: BTreeSet::new(),
+                    header_tags: Vec::new(),
                 };
                 let diag = walk_expr_assigns(&binding.value, &mut env);
                 if diag.is_some() {
@@ -5477,6 +5481,11 @@ struct Tests<'p> {
 /// The lexical environment of the reassignment walk: name → how it is bound.
 struct Env<'p> {
     scopes: Vec<Vec<Scoped>>,
+    /// Names introduced by source-backed header declarations already visited.
+    /// Outside their lexical scope, an otherwise unresolved use is E0301.
+    /// This deliberately does not become a general unresolved-name checker.
+    header_names: BTreeSet<String>,
+    header_tags: Vec<String>,
     /// The module's case names and its callees' rows, for a bare arm name.
     tests: Tests<'p>,
     /// The bare names the enclosing arms test, innermost last: such an arm
@@ -5787,6 +5796,7 @@ fn e0410(name: &str, span: Span, bound: Bound, whole: bool, tested: bool) -> Dia
 
 fn walk_fn_assigns(decl: &FnDecl, env: &mut Env) -> Option<Diag> {
     let body = decl.body.as_ref()?;
+    let header_tags = std::mem::replace(&mut env.header_tags, declared_raise_tags(decl));
     env.scopes.push(Vec::new());
     let outer_row = match &mut env.raise {
         Some(ctx) => Some(std::mem::replace(&mut ctx.row, declared_raise_tags(decl))),
@@ -5810,6 +5820,7 @@ fn walk_fn_assigns(decl: &FnDecl, env: &mut Env) -> Option<Diag> {
         ctx.row = row;
     }
     env.scopes.pop();
+    env.header_tags = header_tags;
     diag
 }
 
@@ -5840,6 +5851,21 @@ fn walk_block_assigns(block: &Block, env: &mut Env) -> Option<Diag> {
 fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
     match &stmt.kind {
         StmtKind::Binding(binding) => {
+            if stmt.anchor == "gram.expr.if.head" {
+                if !header_binder(&binding.pattern) {
+                    return Some(Diag::new(
+                        "E0806",
+                        binding.pattern.span,
+                        "gram.pat",
+                        "a binding header requires an irrefutable pattern, not a pattern test; \
+                         use `match` to test variants, literals, ranges or alternatives",
+                    ));
+                }
+                let mut names = Vec::new();
+                crate::binder::names(&binding.pattern, &mut names);
+                env.header_names
+                    .extend(names.into_iter().map(|name| name.name.clone()));
+            }
             let diag = walk_expr_assigns(&binding.value, env);
             if diag.is_some() {
                 return diag;
@@ -5924,6 +5950,8 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                 let mut nested = Env {
                     tests: env.tests,
                     tested: Vec::new(),
+                    header_names: BTreeSet::new(),
+                    header_tags: Vec::new(),
                     scopes: vec![env.scopes.first().cloned().unwrap_or_default()],
                     raise: env.raise.take(),
                     modes: env.modes.take(),
@@ -5950,11 +5978,48 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
     }
 }
 
+/// Binder forms, independent of the value: header declarations are never
+/// tests. In particular an or-pattern is not a sequence of declarations.
+fn header_binder(pattern: &Pattern) -> bool {
+    match &*pattern.kind {
+        PatKind::Wildcard | PatKind::Binding(_) => true,
+        PatKind::At { pattern, .. } => header_binder(pattern),
+        PatKind::Tuple(parts) => parts.iter().all(header_binder),
+        PatKind::Struct { fields, .. } => fields
+            .iter()
+            .all(|field| field.pattern.as_ref().is_none_or(header_binder)),
+        _ => false,
+    }
+}
+
 #[allow(clippy::too_many_lines)]
 fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
     match &*expr.kind {
-        ExprKind::Path(_)
-        | ExprKind::Int(_)
+        ExprKind::Path(path) => {
+            let head = path.segments.first()?;
+            let name = &head.name;
+            let module = env.tests.module;
+            if env.header_names.contains(name)
+                && env.local(name).is_none()
+                && !module.items.contains_key(name)
+                && !module.uses.contains(name)
+                && !env.tests.program.modules.contains_key(name)
+                && !env.header_tags.contains(name)
+                && !crate::eval::builtin::AMBIENT_NAMES.contains(&name.as_str())
+            {
+                return Some(Diag::new(
+                    "E0301",
+                    head.span,
+                    "gram.expr.if.head",
+                    format!(
+                        "`{name}` is not declared in this scope: a binding header's names \
+                             are visible only in its if-chain or while test and body"
+                    ),
+                ));
+            }
+            None
+        }
+        ExprKind::Int(_)
         | ExprKind::Float(_)
         | ExprKind::Bool(_)
         | ExprKind::Char(_)
@@ -8455,6 +8520,7 @@ fn row_operand_check(program: &Program) -> Option<Diag> {
             }
         }
         let known = known_type_names(program, module);
+        let unit_calls = unit_returning(module);
         // Top-level `fn` items, then impl-block methods with their block's
         // generics — the scope the annotation check reads (#79's method half).
         let methods = module
@@ -8518,6 +8584,8 @@ fn row_operand_check(program: &Program) -> Option<Diag> {
             let mut walk = RowWalk {
                 scopes: vec![Vec::new()],
                 fallible: &fallible,
+                unit_calls: &unit_calls,
+                module,
                 generic_sigs: &generic_sigs,
                 structs: &structs,
                 types: &types,
@@ -8557,6 +8625,8 @@ fn row_operand_check(program: &Program) -> Option<Diag> {
                 let mut walk = RowWalk {
                     scopes: vec![Vec::new()],
                     fallible: &fallible,
+                    unit_calls: &unit_calls,
+                    module,
                     generic_sigs: &generic_sigs,
                     structs: &structs,
                     types: &known,
@@ -8889,6 +8959,8 @@ type Local = (String, Option<String>, Option<String>);
 struct RowWalk<'a> {
     scopes: Vec<Vec<Local>>,
     fallible: &'a BTreeMap<String, String>,
+    unit_calls: &'a BTreeSet<String>,
+    module: &'a Module,
     /// wolf-interp#84: the generic signatures of this module's `fn` items.
     generic_sigs: &'a BTreeMap<String, GenericSig>,
     /// The structs this module declares — the only nominal types this walk
@@ -9688,6 +9760,60 @@ impl RowWalk<'_> {
         }
     }
 
+    /// A qualified call with an unshadowed, imported module head. No method
+    /// receiver or inferred function value is guessed at by this mirror.
+    fn qualified_call(&self, callee: &Expr) -> Option<&FnDecl> {
+        let ExprKind::Path(path) = &*callee.kind else {
+            return None;
+        };
+        let [module, name] = path.segments.as_slice() else {
+            return None;
+        };
+        if self.shadows(&module.name) || !self.module.uses.contains(&module.name) {
+            return None;
+        }
+        match self
+            .program
+            .modules
+            .get(&module.name)?
+            .items
+            .get(&name.name)?
+        {
+            (Def::Fn(decl), _) => Some(decl),
+            _ => None,
+        }
+    }
+
+    fn logical_operand_type(&self, expr: &Expr) -> Option<String> {
+        if let ExprKind::Group(inner) = &*expr.kind {
+            return self.logical_operand_type(inner);
+        }
+        self.row_of(expr)
+            .or_else(|| match &*expr.kind {
+                ExprKind::Call { callee, .. } => self
+                    .qualified_call(callee)
+                    .and_then(|decl| decl.ret.as_ref().and_then(render_row_type)),
+                _ => None,
+            })
+            .or_else(|| self.known_unit_operand(expr).then(|| "()".to_owned()))
+    }
+
+    fn known_unit_operand(&self, expr: &Expr) -> bool {
+        match &*expr.kind {
+            ExprKind::Group(inner) => self.known_unit_operand(inner),
+            ExprKind::Tuple(parts) => parts.is_empty(),
+            ExprKind::Block(block) => block.stmts.is_empty() && block.tail.is_none(),
+            ExprKind::Call { callee, .. } => match &*callee.kind {
+                ExprKind::Path(path) if path.is_single() => {
+                    let name = &path.segments[0].name;
+                    !self.shadows(name) && self.unit_calls.contains(name)
+                }
+                _ => self.qualified_call(callee).is_some_and(fn_returns_unit),
+            },
+            _ => false,
+        }
+    }
+
     fn shadows(&self, name: &str) -> bool {
         self.scopes
             .iter()
@@ -10023,6 +10149,25 @@ impl RowWalk<'_> {
     /// to prevent.
     fn binary_operands(&self, op: crate::ast::BinOp, lhs: &Expr, rhs: &Expr) -> Option<Diag> {
         use crate::ast::BinOp;
+        if matches!(op, BinOp::And | BinOp::Or) {
+            let spelling = if op == BinOp::And { "&&" } else { "||" };
+            for operand in [lhs, rhs] {
+                let ty = self.logical_operand_type(operand);
+                if let Some(ty) = ty {
+                    return Some(Diag::new(
+                        "E0409",
+                        operand.span,
+                        "gram.expr.prec",
+                        format!(
+                            "`{spelling}` cannot be applied to `{ty}`: logical operands \
+                                 must both be bool, including a skipped operand. Handle a row \
+                                 explicitly; for a unit action write `if ready then action()`"
+                        ),
+                    ));
+                }
+            }
+            return None;
+        }
         let (span, row) = match (self.row_of(lhs), self.row_of(rhs)) {
             (Some(row), _) => (lhs.span, row),
             (None, Some(row)) => (rhs.span, row),
