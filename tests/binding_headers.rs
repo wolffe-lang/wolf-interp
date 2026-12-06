@@ -1,0 +1,51 @@
+//! Scoped declarations use the ordinary binding, scope and loop machinery.
+//! Test-owned copies of pending spec witnesses are not corpus promotions.
+use std::path::Path;
+
+use wolf_interp::Observed;
+use wolf_interp::phase::Phase;
+use wolf_interp::protocol::ObservationRecord;
+
+fn observe(name: &str, phase: Option<Phase>) -> (ObservationRecord, Observed) {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/binding_headers")
+        .join(name)
+        .join("main.lu");
+    let source = std::fs::read(&file).expect("the named fixture exists");
+    wolf_interp::observe_record(&file, &source, phase)
+}
+
+fn runs(name: &str, stdout: &str) {
+    let (record, seen) = observe(name, None);
+    let json = serde_json::to_value(record).unwrap();
+    assert_eq!(json["verdict"], "exit(0)", "FAIL {name}: {json}");
+    assert_eq!(seen.stdout, stdout, "FAIL {name}: stdout");
+    assert!(seen.leaks.is_empty(), "FAIL {name}: leaked regions");
+    assert!(seen.forest.is_ok(), "FAIL {name}: region forest");
+}
+
+fn refuses(name: &str, code: &str, token: &str, message: &str) {
+    let (record, seen) = observe(name, None);
+    let json = serde_json::to_value(record).unwrap();
+    assert_eq!(json["verdict"], format!("fail({code})"), "FAIL {name}: {json}");
+    let diag = seen.diagnostic.expect("a refusal has a diagnostic");
+    let source = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/binding_headers")
+            .join(name)
+            .join("main.lu"),
+    )
+    .unwrap();
+    assert_eq!(&source[diag.span.start..diag.span.end], token, "FAIL {name}: site");
+    assert!(diag.message.contains(message), "FAIL {name}: {}", diag.message);
+    assert_eq!(
+        json["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").count(),
+        1,
+        "FAIL {name}: one primary diagnostic"
+    );
+}
+
+#[test]
+fn if_let_chain() {
+    runs("if_let_chain", "3\n10\n22\n");
+}
