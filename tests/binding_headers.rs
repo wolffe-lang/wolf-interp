@@ -118,6 +118,14 @@ fn header_var_field_write() {
 #[test]
 fn header_refutable_pattern() {
     refuses("header_refutable_pattern", "E0806", "1", "irrefutable");
+    for (pattern, value) in [("E.A", "E.A"), ("E.B(n)", "E.B(1)"), ("1 | 2", "1"), ("1..=2", "1")] {
+        let source = format!("enum E {{ A, B(int) }}\nfn main() -> !int {{ if let {pattern} = {value}; true {{}}; 0 }}");
+        let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
+        assert_eq!(seen.verdict.to_string(), "fail(E0806)", "FAIL header_refutable_pattern: {pattern}: {seen:?}");
+        assert_eq!(seen.phase_reached, Phase::Resolve);
+        let diag = seen.detail.unwrap();
+        assert_eq!(&source[diag.span.start..diag.span.end], pattern);
+    }
 }
 
 #[test]
