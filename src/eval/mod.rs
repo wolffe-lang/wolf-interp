@@ -6337,7 +6337,7 @@ impl Machine {
                         ));
                     };
                     self.fire(Rule::EvalOrder, expr.span, "short-circuit");
-                    if (*op == BinOp::And && !left) || (*op == BinOp::Or && left) {
+                    if (*op == BinOp::And && !left) || (*op == BinOp::Or && !left) {
                         return Ok(Value::Bool(left));
                     }
                     let right = self.eval(rhs)?;
