@@ -1065,7 +1065,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // The wolf-lang `dde12aa` to wolf-lang `a900b8c` wave, fourteen run-reaching entries — all matching at
     // first sight of the pin, because this sprint taught lupin the scalar
     // BEFORE bumping it. The seven char witnesses are the sprint's point
-    // (s121: at 0.1.14 the lexer refused `'` outright, fail(E0101), so
+    // (wolf-lang `a900b8c`: at 0.1.14 the lexer refused `'` outright, fail(E0101), so
     // every one was wolfc-lane evidence only): the battery (literals at all
     // four UTF-8 widths, both casts, the legal edges 0xD7FF/0xE000/0x10FFFF),
     // scalar-value order ('z' < 'é'), `{c}` printing the character with the

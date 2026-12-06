@@ -2170,7 +2170,7 @@ The same trait dispatched or did not depending on which FILE declared it:
 trait-qualified call took two segments only, so the path evaluator answered
 "`Eq` is a trait; … no dynamic semantics here" while the byte-identical
 trait in the entry file dispatched. wolf-std carried "neither implementation
-EXECUTES trait dispatch" in six module headers since sc01; half of that was
+EXECUTES trait dispatch" in six module headers since wolf-std `39b2b37`; half of that was
 false on every machine and the other half was this one branch.
 
 ### DIV-2026-022 — `wordcount.lu` — **RESOLVED upstream at pin `a7f517e` (0.1.35): wolf-lang#341 re-pinned the header at wolf-lang#350 `0bb7024`; the file matches at first sight**
@@ -2815,7 +2815,7 @@ holes that let it sit unmeasured instead.
 
 ### The byte has a domain — lupin 0.1.26, lupin 0.1.26, pin `982f857` (wolf-lang v0.2.4)
 
-lupin 0.1.25 shipped the byte TYPE and left the DOMAIN to the compilers. sc35
+lupin 0.1.25 shipped the byte TYPE and left the DOMAIN to the compilers. wolf-std `b0df3f3`
 measured what that cost, re-running wolf-std's 181 byte rows against 0.1.25:
 the casts, the widening and the ledger slots all held, and then `push(256)`
 into a `List[byte]` stored 256. Eight std rows carried `divergent(…)` for
@@ -2855,11 +2855,11 @@ static property never becomes a trap here). lupin 0.1.25's byte-place rule is th
 same posture one slot over and stays exactly where it was, for the flows the
 static pass declines to guess about.
 
-The acceptance: sc35's eight rows, and two more. Re-measured with
+The acceptance: wolf-std `b0df3f3`'s eight rows, and two more. Re-measured with
 `--std-root std` on both machines at wolf-std `d71776e`; every row is
 code-and-span identical to the counterparty's first diagnostic:
 
-| wolf-std row | ledger word (sc35) | lupin 0.1.26 | wolfc 0.2.4 |
+| wolf-std row | ledger word (wolf-std `b0df3f3`) | lupin 0.1.26 | wolfc 0.2.4 |
 | --- | --- | --- | --- |
 | `hex/encode_non_byte_refused.lu` | `divergent(trap(assert))` | `fail(E0401)` `[1744,1747]` | same |
 | `net/write_bytes_invalid_row.lu` | `divergent(exit(1))` | `fail(E0401)` `[1766,1768]` | same |
@@ -3418,7 +3418,7 @@ same byte where the refusal starts, different span width. This machine spans
 the offending token; the counterparty emits a zero-width span at its start.
 Both renderings put the caret in the same column (wolfc's own output for
 `struct_literal_no_separator.lu` carets byte 550, exactly where lupin
-points), so s132's "byte-for-byte where lupin points" is true of the
+points), so wolf-lang#204's "byte-for-byte where lupin points" is true of the
 offset and not of the span, and nothing measured the difference because the
 corpus walk compares the code.
 

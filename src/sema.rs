@@ -4165,7 +4165,7 @@ fn unit_tail_diag(span: Span) -> Diag {
 /// The language has no `bytes`: `[mem.str.cmp]`'s note that the string library
 /// is "in-library with **no bytes accessor**" is the closest the spec comes,
 /// and the counterparty answers E0301 for `as bytes` — the two agree that the
-/// name is not a type. `byte` (singular) IS one since s135: an 8-bit
+/// name is not a type. `byte` (singular) IS one since wolf-lang#229: an 8-bit
 /// unsigned scalar resolved in type position like `int` and `char`, and not a
 /// keyword — `[gram.inv.kw]`'s closed set stays at 50.
 pub(crate) const BUILTIN_SCALAR_TYPES: &[&str] = &[

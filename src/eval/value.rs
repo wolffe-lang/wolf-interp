@@ -602,14 +602,14 @@ pub enum Value {
     Bool(bool),
     Int(i128, IntTy),
     Float(f64),
-    /// A `char` — one Unicode scalar value (`[type.char]`, s121). Carried
+    /// A `char` — one Unicode scalar value (`[type.char]`, wolf-lang `a900b8c`). Carried
     /// as Rust's `char`, whose domain is *exactly* the spec's: `0..=0x10FFFF`
     /// minus the surrogate gap, so a `Value::Char` holding a non-scalar is
     /// unrepresentable by construction. NOT an integer: no arithmetic, no
     /// literal adoption — the only numeric bridges are `[type.char.cast]`'s
     /// two casts.
     Char(char),
-    /// A `byte` — one octet (`[type.byte]`, s135). Carried as Rust's `u8`,
+    /// A `byte` — one octet (`[type.byte]`, wolf-lang#229). Carried as Rust's `u8`,
     /// whose domain is *exactly* the clause's `0..=255`, so a `Value::Byte`
     /// outside the octet range is unrepresentable by construction.
     ///

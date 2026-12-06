@@ -9,7 +9,7 @@
 //! - **lowercase bare tags resolve at raise sites**: `return none` under
 //!   `-> int ! {none}` raises the tag, and a lowercase identifier pattern
 //!   that names a declared row tag dispatches on the tag in `match`;
-//! - **raise-site resolution is eager** (the sc02 correction): an
+//! - **raise-site resolution is eager** (the wolf-std `3762a3c` correction): an
 //!   unresolvable tag is refused at the resolve rung whatever the input —
 //!   an untaken `return bogus` can no longer certify falsely.
 //!
@@ -406,7 +406,7 @@ fn main() -> !int {
     );
 }
 
-/// The sc02 trap, closed: a raise site whose tag resolves nowhere is
+/// The wolf-std `3762a3c` trap, closed: a raise site whose tag resolves nowhere is
 /// refused at **resolve**, even though the input never takes the branch.
 /// Lazy resolution let exactly this program certify falsely.
 #[test]

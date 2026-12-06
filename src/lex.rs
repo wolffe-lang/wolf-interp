@@ -107,7 +107,7 @@ pub enum Tok {
     Int(String),
     Float(String),
     /// A `char` literal — one Unicode scalar value between single quotes
-    /// (`[gram.lex.char]`, s121). Decoded here: escape spellings and the
+    /// (`[gram.lex.char]`, wolf-lang `a900b8c`). Decoded here: escape spellings and the
     /// direct glyph produce the same token, because they are the same value.
     Char(char),
 

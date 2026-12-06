@@ -1,6 +1,6 @@
 //! lupin 0.1.26 — the byte's DOMAIN (`[type.byte]`; wolf-interp#62).
 //!
-//! lupin 0.1.25 shipped the byte TYPE. sc35 re-measured wolf-std against it and found
+//! lupin 0.1.25 shipped the byte TYPE. wolf-std `b0df3f3` re-measured wolf-std against it and found
 //! what was missing: `var b = List[byte]()` followed by `(mut b).push(256)`
 //! **stored 256** here, an out-of-domain `int` flowed into a byte slot, and
 //! the compilers refuse every one of those programs at typecheck with E0401.
@@ -103,7 +103,7 @@ fn a_byte_satisfies_no_integer_expectation_either() {
 
 #[test]
 fn a_list_of_bytes_holds_no_int_however_small() {
-    // sc35's shape, and the whole of wolf-interp#62: `push(256)` stored 256.
+    // wolf-std `b0df3f3`'s shape, and the whole of wolf-interp#62: `push(256)` stored 256.
     // `push(65)` is refused too — the domain is not the question the type
     // asks, and wolfc answers E0401 at the `65` (measured, pin `982f857`).
     assert_eq!(

@@ -4033,7 +4033,7 @@ still a fact about the pair.
 ## 0.1.26 — 2026-09-04
 
 THE BYTE HAS A DOMAIN. Last release gave this machine the byte TYPE
-and left the DOMAIN to the compilers. sc35 measured what that cost:
+and left the DOMAIN to the compilers. wolf-std `b0df3f3` measured what that cost:
 `push(256)` into a `List[byte]` stored 256, an un-cast `int` flowed into a
 byte slot, and eight wolf-std rows carried `divergent(…)`, the word for "the
 compilers refuse this at typecheck and the interpreter runs it to an honest
@@ -4083,7 +4083,7 @@ answers.
   compound form stores that `int` back. Comparisons do not widen: `b == 119`
   is E0401 at the `119`, the operand that has to change, which is what wolfc
   spans.
-- sc35's eight rows, and the two corpus twins. Re-measured on both machines
+- wolf-std `b0df3f3`'s eight rows, and the two corpus twins. Re-measured on both machines
   with `--std-root std` at wolf-std `d71776e`, every one code-and-span
   identical to the counterparty's first diagnostic:
   `hex/encode_non_byte_refused`, `net/write_bytes_invalid_row`,
@@ -4136,7 +4136,7 @@ dynamic counterparts, 42 conservatism, 62 out of scope, and the one standing
 walk mismatch is still DIV-2026-019, filed. Eight files newly reach `run`
 and not one stopped.
 
-- `byte` is a type here now (`[type.byte]`, s135). `Value::Byte(u8)`,
+- `byte` is a type here now (`[type.byte]`, wolf-lang#229). `Value::Byte(u8)`,
   whose Rust domain IS the clause's `0..=255`, so an out-of-range byte is
   unrepresentable rather than checked. The posture is `char`'s, which is the
   ruling's own point, one rule for width-bearing scalars instead of two: no
@@ -4171,7 +4171,7 @@ and not one stopped.
   `memory/byte_producers_ledger.lu` stay out of scope for the FS tier and
   not for the byte one.
 - A `List[byte]` strides by 1, and that is wolf-lang#203's whole point.
-  sc32/sc33 measured a 64 KiB buffer held as `List[int]` at 16× its payload,
+  wolf-std `1a5a7df` and wolf-std `f062b17` measured a 64 KiB buffer held as `List[int]` at 16× its payload,
   which made a region cap on io-heavy code a fiction.
   `memory/byte_list_ledger.lu` pins the RELATIONS rather than the units and
   every one holds here: the ledger is at least the payload, at most twice it
@@ -4532,7 +4532,7 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
   (wolf-lang #220) is the dominant class: eight `grammar/` files, same code,
   same byte where the refusal starts, different span WIDTH, this machine
   spans the offending token, the counterparty emits a zero-width span at its
-  start. s132's "byte-for-byte where lupin points" is true of the offset
+  start. wolf-lang#204's "byte-for-byte where lupin points" is true of the offset
   and not of the span, and nothing measured it because the walk compares
   codes. Neither side moves until the clause rules. The residue is written
   into a "triage owed" table rather than filed half-analysed.
@@ -5117,7 +5117,7 @@ sight.
 
 ## 0.1.15 — 2026-08-28
 
-THE SCALAR RELEASE (this release, one sprint behind s121). At 0.1.14 the lexer
+THE SCALAR RELEASE (this release, one sprint behind wolf-lang `a900b8c`). At 0.1.14 the lexer
 refused `'` outright (`fail(E0101)`, "`'` begins no token"), so every char
 witness the compiler landed was wolfc-lane evidence only: wolf accepted
 programs its oracle could not even lex, the weakest position a differential
@@ -6095,7 +6095,7 @@ parse). Four issues closed, one divergence resolved, one filed.
   `[arith.literal.default]`'s i32 rule (with a range check) applies
   where the literal meets its binding. `var k = 0` remains i32, the
   rule wolfc implements, now documented (approximation-contract §6.11).
-- #11: closed after the sc04 reopen. The 0.1.3 cast matrix holds at
+- #11: closed after the wolf-std `49ac20a` reopen. The 0.1.3 cast matrix holds at
   this pin: the reopening program prints `3.0` / `converts` and exits 0;
   `(3 as f64) == 3` is false. What the reopen's evidence showed the
   matrix still misses is filed separately as #17: cast target types are
@@ -6128,13 +6128,13 @@ resolved, one filed.
   enclosing function's declared return row (`return none` under
   `-> int ! {none}` raises the tag); and resolution is eager: sema's
   `raise_check` refuses an unresolvable tag at the resolve rung whatever
-  path the input takes, so the sc02 false-certification trap
+  path the input takes, so the wolf-std `3762a3c` false-certification trap
   (`unsupported` only when the raise was *hit*) is structurally closed.
   Lowercase identifiers over tag-shaped scrutinees dispatch as row-tag
   patterns when they name a module-declared row tag; `else |err|` keeps
   its binder. The acceptance: wolf-std `std.option`'s six helpers (`or`,
   `expect`, `flatten`, `to_list`, `exists`, `is_none`, the F-0002 family,
-  unwritable since sc01) execute under lupin, lowercase `none` included
+  unwritable since wolf-std `39b2b37`) execute under lupin, lowercase `none` included
   (`tests/rows_option.rs`).
 - #11 (silent-wrong): numeric casts convert. `n as f64` produced an
   int that compared equal to ints and unequal to the float it claimed to

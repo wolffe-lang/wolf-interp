@@ -1,7 +1,7 @@
-//! lupin 0.1.25 — the `byte` scalar (`[type.byte]`, s135) and the producers that
+//! lupin 0.1.25 — the `byte` scalar (`[type.byte]`, wolf-lang#229) and the producers that
 //! speak it (wolf-lang#231, #232).
 //!
-//! sc32/sc33 measured what every byte buffer costs as a `List[int]`: a 64 KiB
+//! wolf-std `1a5a7df` and wolf-std `f062b17` measured what every byte buffer costs as a `List[int]`: a 64 KiB
 //! read charged ~1 MiB of region ledger, which made a region cap on io-heavy
 //! code a fiction. The `byte` ruling's answer is one new scalar — 8-bit, unsigned, `char`'s
 //! posture rather than an integer's — and `List[byte]` strides by 1.

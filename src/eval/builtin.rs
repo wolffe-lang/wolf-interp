@@ -3653,7 +3653,7 @@ pub fn method(
             str_get(machine, s, Some(*start), Some(*end), false, span)
         }
         (Value::Str(s), "chars") => {
-            // `[mem.str.chars]` (s120; typed by s121): the Unicode scalar
+            // `[mem.str.chars]` (s120; typed by wolf-lang `a900b8c`): the Unicode scalar
             // values encoded in `s`, in string order, one per code point, as
             // `char`s — `List[char]`, materialized like `bytes()`. Every
             // `str` is valid UTF-8 (`[mem.str.get]`), so the decode is total:
