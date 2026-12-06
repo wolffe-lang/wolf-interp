@@ -94,3 +94,8 @@ fn refuse_bare_then() {
 fn refuse_after_chain() {
     refuses("refuse_after_chain", "E0301", "scoped", "scoped");
 }
+
+#[test]
+fn header_after_while() {
+    refuses("header_after_while", "E0301", "n", "n");
+}
