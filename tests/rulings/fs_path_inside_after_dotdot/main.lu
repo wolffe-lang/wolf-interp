@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: os.fs.path.domain
 //!
-//! s182 (wolf-lang#386, ruled 2026-09-24) — the discriminating row: a
+//! Case (wolf-lang#386, ruled 2026-09-24) — the discriminating row: a
 //! `..` that never leaves the tree (`target/s182_sub/../s182_inner.txt`).
 //! "The boundary it declines at is resolved, not lexical", so this path
 //! is INSIDE any served tree and every machine, confining or not, must

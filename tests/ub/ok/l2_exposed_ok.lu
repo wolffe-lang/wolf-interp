@@ -5,7 +5,7 @@
 //! `[mem.prov.expose]`: an int→ptr round trip through a *live* allocation
 //! resolves angelically to the tag the ptr→int cast exposed, and the execution
 //! is defined. Raw code can only commit provenance UB by touching an allocation
-//! with no exposed tags, or a dead one — which is D11's "simpler than safe",
+//! with no exposed tags, or a dead one — which is truly "simpler than safe",
 //! made checkable.
 
 import c "stdlib.h"

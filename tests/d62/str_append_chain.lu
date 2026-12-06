@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: type.str
 //!
-//! D62 (ruled 2026-08-29): `+` and `+=` on two `str` operands are
+//! The ruling, 2026-08-29: `+` and `+=` on two `str` operands are
 //! interpolation-append — `s + u` means precisely `"{s}{u}"`, a new str
 //! whose bytes are the operands' bytes in order; `+` chains
 //! left-associatively; `s += u` is `s = s + u`. The interpreter's behavior

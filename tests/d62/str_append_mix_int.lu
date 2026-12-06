@@ -2,7 +2,7 @@
 //! phase: resolve
 //! conforms: type.str
 //!
-//! D62: `+` on str is legal exactly when BOTH operands are str — mixed
+//! Now, `+` on str is legal exactly when BOTH operands are str — mixed
 //! operands stay E0409 on both machines. `str + int` is the first refused
 //! mix; the conversion is spelled inside an interpolation hole,
 //! `"{s}{count}"`. This machine refuses by name at run (unsupported, the

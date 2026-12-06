@@ -2,9 +2,9 @@
 //! phase: run
 //! conforms: type.str
 //!
-//! wolf-lang#278 (s145) flips this witness: `[type.str.concat]` now says
+//! wolf-lang#278 itself flips this witness: `[type.str.concat]` now says
 //! `+` on a `str` and a `char`, EITHER ORDER, is interpolation-append —
-//! a char is text (D58) with exactly one rendering, so `s + c` means
+//! a char is plain text with exactly one rendering, so `s + c` means
 //! `"{s}{c}"` and closes under UTF-8. It was `fail(E0409)` here through
 //! pin 2c03ed9, beside the two `int` mixes it used to share a rule with;
 //! `[type.str.concat.mix]` dropped the two char rows and kept the ints.

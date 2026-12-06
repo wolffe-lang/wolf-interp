@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: mem.region.edge.elem, mem.tier0.move.3
 //!
-//! s182 (wolf-lang#438, ruled "align" 2026-09-24; RULED, NOT YET BUILT —
-//! parked for s180/is55) — a plain index store of a non-`Copy` value
+//! Case (wolf-lang#438, ruled "align" 2026-09-24; RULED, NOT YET BUILT —
+//! parked for each side) — a plain index store of a non-`Copy` value
 //! COPIES it in, as `push` does: `outs[0]` and `xs` are independent
 //! after the store, so the later push to `xs` is legal and grows only
 //! `xs`. Today: `fail(E1001)` on both wolfgang lanes (the store moves),

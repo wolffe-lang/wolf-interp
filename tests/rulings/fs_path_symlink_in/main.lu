@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: os.fs.path.domain
 //!
-//! s182 — the CONTROL for `fs_path_symlink_out`: the same write through
+//! Case — the CONTROL for `fs_path_symlink_out`: the same write through
 //! a symlinked directory that stays INSIDE the tree (`setup.sh` makes
 //! `target/s182_in_link -> s182_in`). A relative path, no `..`,
 //! resolving inside: every machine must serve it, including a

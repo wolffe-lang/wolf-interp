@@ -2,8 +2,8 @@
 //! phase: run
 //! conforms: mem.region.edge.elem, mem.tier0.mode.read
 //!
-//! s182 (wolf-lang#438, ruled "align" 2026-09-24; RULED, NOT YET BUILT —
-//! parked for s180/is55) — a `read` parameter stored PLAINLY through an
+//! Case (wolf-lang#438, ruled "align" 2026-09-24; RULED, NOT YET BUILT —
+//! parked for each side) — a `read` parameter stored PLAINLY through an
 //! index: the twin of `push_copies_element.lu`'s `put` line. The store
 //! copies, so nothing of the caller's is lent past the call and #366's
 //! E1002 does not apply; `m[k] = take v` on this `v` would be E1014.

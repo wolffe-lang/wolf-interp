@@ -1,7 +1,7 @@
 //! check: run(exit=0)
 //! phase: resolve
 //! conforms: mem.region.freeze.4, mem.region.edge.imm
-//! The issue #20 regression (the book's ch10 ledger shape): a read-only
+//! The issue #20 regression (the book's chapter 10 ledger): a read-only
 //! method call through a frozen container is an ordinary read —
 //! `[mem.region.freeze.4]` rules that writing back an UNMODIFIED receiver
 //! must not count as a write. Through 0.1.5 `eval_method`'s unconditional

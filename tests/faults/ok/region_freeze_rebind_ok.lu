@@ -4,7 +4,7 @@
 //! The legal twin of `region_freeze_value_write.lu`: rebinding the *binding*
 //! replaces which value it holds and mutates no frozen storage, and reads of
 //! the frozen data stay legal forever. Only writes through the frozen value
-//! fault. is79 (wolf-interp#271): `Config` holds a `List`, as its twin's
+//! fault. #276 (wolf-interp#271): `Config` holds a `List`, as its twin's
 //! does, so the frozen data is the region's (`[mem.region.scalar]`).
 
 struct Config { limit: int, names: List[int] }

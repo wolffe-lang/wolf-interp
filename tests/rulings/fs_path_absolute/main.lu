@@ -2,7 +2,7 @@
 //! phase: run
 //! conforms: os.fs.path.domain
 //!
-//! s182 (wolf-lang#386, ruled "the draft as written" 2026-09-24) — an
+//! Case (wolf-lang#386, ruled "the draft as written" 2026-09-24) — an
 //! absolute path. The domain is every path the host lets the process
 //! reach: wolf serves it on both tiers (today and ruled). lupin may
 //! serve it or decline it BY NAME (`unsupported`, a scope statement);
