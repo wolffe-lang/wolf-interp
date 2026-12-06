@@ -2,24 +2,24 @@
 # Existing release labels, nightly tiers and every test command are preserved.
 name: CI
 
-# THE SLOT BUDGET (is75, is78, tl29). The org was on GitHub's free plan
+# THE SLOT BUDGET (#207, #265, #270). The org was on GitHub's free plan
 # until 2026-10-20 (20 concurrent jobs org-wide, 5 of them macOS) and is on
 # Team since (60, still 5 macOS), public repos included, shared by every
-# repo. Before is75 every run was the whole matrix (17 jobs, 12 of them
-# long, about 21 slot-hours; ci/is75/before.tsv); before is78 every merge
+# repo. Before #207 every run was the whole matrix (17 jobs, 12 of them
+# long, about 21 slot-hours; ci/is75/before.tsv); before #265 every merge
 # still was: 20 jobs and 1,438 job-minutes a run (the median of 17), 690 of
 # them the four windows heavy jobs at 159-196 minutes each
-# (ci/is78/before.tsv); before tl29 the merge held four of the org's five
+# (ci/is78/before.tsv); before #270 the merge held four of the org's five
 # macOS slots for 76-124 minutes (346 macOS-minutes of 743, ci/tl29.md),
 # and every macOS slot was in use a quarter of the time. So the EVENT picks
-# the matrix (ruling #92 R2, tl29):
+# the matrix (ruling #92 R2, #270):
 #
 #   the nightly `schedule`; `workflow_dispatch -f tier=release`; a pull
 #   request carrying the `release-matrix` label (a release lane, before
 #   its tag)
 #       -> tier RELEASE: ubuntu, macOS and windows, three test shards and
 #          the ladder each, and the windows smoke. Every test on every OS.
-#   EVERY CODE PULL REQUEST'S PUSH (tl30b, ruling #101 C); a push to
+#   EVERY CODE PULL REQUEST'S PUSH (#281, ruling #101 C); a push to
 #   trunk; `workflow_dispatch`
 #       -> tier FULL, THE MERGE GATE: ubuntu's three shards and ladder in
 #          full, plus ONE windows and ONE macOS `smoke` job (the build, fmt,
@@ -27,7 +27,7 @@ name: CI
 #          names, and the fast ladder rungs), each capped at 30 minutes.
 #          The macOS and windows heavy shards and ladders, and the bundle
 #          compared across OSes, are the nightly's and the release tier's.
-#          Since tl29 this was the pull request's own run job for job, and
+#          Since #270 this was the pull request's own run job for job, and
 #          the `full-matrix` label only ran it again: the label is no
 #          longer needed (adding it is a noop), and lane-audit reads
 #          wolf-interp as a verdict-only repository.
@@ -40,17 +40,17 @@ name: CI
 # (label `nightly-red`; the `tier` job's last step) that the next lane on
 # wolf-interp owes before its own merge.
 #
-# THE TIERS (tl21, is78, tl29). The plan is `ci/tiers.py plan`, proven by
+# THE TIERS (#247, #265, #270). The plan is `ci/tiers.py plan`, proven by
 # `ci/tiers-test.py` (the `plan-test` job), and the run's LAST job says
 # which tier it was and whether it held:
 #
-#   tier release  every job, every entry: the whole matrix of before is75,
+#   tier release  every job, every entry: the whole matrix of before #207,
 #                 and the windows smoke.
 #   tier full     every job but the bundle comparison (one ladder has
 #                 nothing to compare); ubuntu's entries and the two smokes.
 #                 A code pull request's every push (the merge gate), a
 #                 trunk push, a dispatch. (`tier pr`, the same jobs and
-#                 entries since tl29, is no tier since tl30b.)
+#                 entries since #270, is no tier since #281.)
 #   tier noop     the plan and the verdict, nothing else: a pull request
 #                 whose changed paths are ALL prose (the CHANGELOG,
 #                 CONTRIBUTING, the lane notes under ci/, the documents no
@@ -60,7 +60,7 @@ name: CI
 #   tier partial  a `workflow_dispatch` naming jobs (`-f jobs=plan-test`):
 #                 a planted break needs one job, not three hours. Naming
 #                 `test`, `-f entries="windows/2 ubuntu/ladder"` keeps only
-#                 those entries (is78; empty: tier release's).
+#                 those entries (#265; empty: tier release's).
 #
 # A pull request with a changed path no rule of `ci/tiers.py` names, or
 # whose change cannot be read, runs tier full: what is not understood never
@@ -72,7 +72,7 @@ name: CI
 #
 # THE MERGE RULE: a lane's PR merges only with a green `tier full` (or
 # `tier release`, which runs everything `tier full` does) at its head: the
-# pull request's own run at its final head, no label (tl30b, ruling #101
+# pull request's own run at its final head, no label (#281, ruling #101
 # C); a release lane adds `release-matrix` at the head it tags and tags only
 # a head with a green `tier release`. `lane-audit.sh` reads the job's name.
 on:
@@ -99,7 +99,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   schedule:
-    # Nightly, tier release, on trunk (is78: the windows heavy shards and
+    # Nightly, tier release, on trunk (#265: the windows heavy shards and
     # ladder run here and at the release tier, not at the merge).
     - cron: "23 4 * * *"
   workflow_dispatch:
@@ -128,9 +128,9 @@ permissions:
 # live in SEPARATE groups: adding `release-matrix` must not cancel the gate
 # run at the same head (lane-audit.sh reads a cancelled run at the head as
 # a FAIL), and a no-op run (any other label, `full-matrix` included) gets a
-# group of its own so it cancels nothing (tl30b).
+# group of its own so it cancels nothing (#281).
 # Every other run (a trunk push, the nightly, a dispatch) gets a group of
-# its OWN run id (tl21): never cancelled, and never replaced while it
+# its OWN run id (#247): never cancelled, and never replaced while it
 # waits. In the one group per ref they shared before, GitHub keeps
 # a single pending run: a trunk push queued behind a running one is dropped
 # when the next arrives, and each trunk push's full run is the coverage that
@@ -242,7 +242,7 @@ jobs:
   # windows-latest is 29,267 s — 8 h 08 m, measured at 552786e — against
   # GitHub's 6 h job cap, which `timeout-minutes` can lower but never raise,
   # so the leg was *cancelled* and wolf-interp had no windows coverage at all.
-  # Then linux and macOS (wolf-interp#123, is57): at 0cfc0cf the unsharded
+  # Then linux and macOS (wolf-interp#123, #148): at 0cfc0cf the unsharded
   # linux job was cancelled at its 355-minute timeout on BOTH attempts of the
   # trunk push (jobs 108652393221, 108714531246, 355.3 min each), and macOS
   # took 341.3 of 355 minutes on the PR run of the same tree (job
@@ -262,15 +262,15 @@ jobs:
   # EVERY JOB HAS `timeout-minutes`. A cancelled job reads as infrastructure;
   # a failed one reads as "this leg does not fit", which is the thing a
   # reader needs to know. 330 is under the 6 h ceiling and about three times
-  # the widest shard. A smoke's 30 is its budget: is75 set 20, and the
+  # the widest shard. A smoke's 30 is its budget: #207 set 20, and the
   # windows smoke grew to 19 m 40 s and was cancelled at it twice with
   # nothing failed (wolf-interp#215, #226), so r32 raised it.
   #
-  # The entries come from `plan` (is75, is78): on a release run, os × {1,
+  # The entries come from `plan` (#207, #265): on a release run, os × {1,
   # 2, 3, ladder} for ubuntu, macOS and windows — the twelve entries and job
   # names of before — and the windows smoke; on a full run and a PR run
-  # ubuntu's four plus `smoke` on macOS and windows (tl29: macOS's four
-  # left the merge as windows's did in is78).
+  # ubuntu's four plus `smoke` on macOS and windows (#270: macOS's four
+  # left the merge as windows's did in #265).
   #
   # Measured whole-job times, kept from before the matrix moved into `plan`:
   # linux at 0cfc0cf (job 108596027245): 5,691 / 5,654 / 5,137 s of
@@ -295,7 +295,7 @@ jobs:
     if: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-matrix') || contains(github.event.pull_request.labels.*.name, 'ci') || contains(github.event.pull_request.labels.*.name, 'release-matrix')) && (contains(fromJSON(needs.plan.outputs.jobs || '[]'), 'test')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.shard == 'smoke' && 30 || 330 }}
-    # is85: THE HEAVY ENTRIES BUILD OPTIMIZED, WITH EVERY DEBUG CHECK ON. The
+    # #357 and #359: THE HEAVY ENTRIES BUILD OPTIMIZED, WITH EVERY DEBUG CHECK ON. The
     # three shards and the ladder, on every OS, build `cargo test` and `cargo
     # run` at opt-level 2 with debug assertions and overflow checks on, as an
     # unoptimized build has them: every `debug_assert!`, the debug build's
@@ -363,15 +363,15 @@ jobs:
       # coverage job compares; the per-test count is reconciled against
       # cargo's `test result:` totals before it is uploaded.
       #
-      # A smoke (is75) passes every target except SMOKE_OMITS, through the
+      # A smoke (#207) passes every target except SMOKE_OMITS, through the
       # same script, and runs the doc-tests unless `doc` is omitted.
-      # is77 (wolf-interp#263): `tests/core_is77.rs`'s cores-on row needs a
+      # #264 (wolf-interp#263): `tests/core_is77.rs`'s cores-on row needs a
       # FILE core pattern, so a core is written in the container's working
       # directory, the test's own, and removed there (the runner's default
       # pipes to a program). Set on this throwaway runner only; the runner's
       # own `ulimit -c` is left as it is, and every linux job sets
       # LUPIN_CORE_REQUIRE below, so the row's skip is a failure here.
-      - name: a file core pattern for is77's core witness (#263)
+      - name: a file core pattern for the core witness of wolf-interp#264 (wolf-interp#263)
         if: matrix.osid == 'ubuntu' && matrix.shard != 'ladder'
         run: |
           echo "core_pattern was: $(cat /proc/sys/kernel/core_pattern)"
@@ -430,11 +430,11 @@ jobs:
       # `conform-run` is a *process* contract ([proto.invoke.exit]). Each check
       # below pins one rung of the mapping documented in `src/frontend.rs`:
       #
-      #   lex / parse      is01's frontend
-      #   resolve          is02's sema-lite (module graph, visibility)
+      #   lex / parse      `4d9ed236`'s frontend
+      #   resolve          `2db56b73`'s sema-lite (module graph, visibility)
       #   typecheck/mem/wir  NOT performed — `unsupported` at `resolve`
-      #   run              is02's tree-walk evaluator, is03's region machine,
-      #                    is04's provenance machine and UB oracle
+      #   run              `2db56b73`'s tree-walk evaluator, `ad995d98`'s region machine,
+      #                    `b8e33ab5`'s provenance machine and UB oracle
       #
       # A record that claims a rung this implementation did not complete is the
       # exact failure [proto.record.phase] exists to prevent, so the assertions
@@ -524,7 +524,7 @@ jobs:
           out=$(cargo run --quiet -- conform-run vendor/upstream/corpus/memory/div_zero.lu --json)
           echo "$out" | grep -q '"verdict":"trap(div-zero)"'
 
-          # is03's Tier-1/2 rungs: the region litmuses run, and the generational
+          # `ad995d98`'s Tier-1/2 rungs: the region litmuses run, and the generational
           # handle fault is `stale-handle` in every profile ([mem.shared.handle.2]).
           for f in region_ambient_ok region_multiopen_ok region_multiopen_swap \
                    region_iso_edge_ok shared_ok; do
@@ -535,7 +535,7 @@ jobs:
           out=$(cargo run --quiet -- conform-run vendor/upstream/corpus/memory/handle_stale.lu --json)
           echo "$out" | grep -q '"verdict":"trap(stale-handle)"'
 
-          # is04's Tier-3 rungs. The unsafe litmuses became runnable when the
+          # `b8e33ab5`'s Tier-3 rungs. The unsafe litmuses became runnable when the
           # provenance machine landed: a *true* `assume noalias` is defined
           # ([mem.unsafe.raw.2]), and the use-after-free one is the oracle's
           # verdict rather than a trap ([proto.record.verdict]).
@@ -618,7 +618,7 @@ jobs:
           out=$(cargo run --quiet -- conform-run vendor/upstream/corpus/procs.lu --json)
           echo "$out" | grep -q '"verdict":"exit(0)"'
 
-          # is06's spec/03 rungs: the conc litmus tier runs under the sim
+          # `859df403`'s spec/03 rungs: the conc litmus tier runs under the sim
           # scheduler. Unseeded records declare seeded:false and run FIFO.
           for f in conc/cancel_sibling conc/message_passing conc/select_seeded; do
             out=$(cargo run --quiet -- conform-run "vendor/upstream/corpus/$f.lu" --json)
@@ -638,7 +638,7 @@ jobs:
           # `ffi.lu` now *executes* its unsafe block — the C intrinsics are
           # modelled (docs/approximation-contract.md §8) — and stops at the
           # inline `asm`, which no pinned document gives a meaning. Since
-          # is70 (wolf-interp#174, `[gram.item.attr.cfg]`) that asm is read
+          # #189 (wolf-interp#174, `[gram.item.attr.cfg]`) that asm is read
           # through its `#[cfg(target = …)]`; at the 8e36bc1a pin (r28,
           # wolf-lang e951afbb) the row carries an x86_64 and an aarch64
           # variant, so every host keeps exactly one and declines it by name.
@@ -647,12 +647,12 @@ jobs:
             || { echo "::error::ffi.lu keeps one asm variant on every host and declines it by name: $out"; exit 1; }
           # `regions.lu` RUNS at pin 8b04edf: the tail now uses only specified
           # semantics (frozen data readable forever, [mem.region.freeze.1]),
-          # closing the rest of is03's §5.5 finding. The seed corpus's flagship
+          # closing the rest of `ad995d98`'s §5.5 finding. The seed corpus's flagship
           # memory program reaching `run` was two pins in the making — keep it.
           out=$(cargo run --quiet -- conform-run vendor/upstream/corpus/regions.lu --json)
           echo "$out" | grep -Eq '"phase_reached":"run","seeded":false,"diagnostics":\[\],("warnings":\[\],)?"verdict":"exit\(0\)"'
 
-      # is07: the schedule explorer, bounded, over the whole conc litmus tier
+      # `7a0de96a`: the schedule explorer, bounded, over the whole conc litmus tier
       # — verdict stability (the DRF-SC promise, D14) as a process assertion
       # on all three OSes. The budgets close the frontier on this corpus (the
       # library tests pin the exact schedule counts); here the process-level
@@ -683,7 +683,7 @@ jobs:
             echo "$out" | grep -q 'frontier closed' \
               || { echo "::error::conc/$f.lu: the budget must close the frontier"; exit 1; }
           done
-          # The multiopen model check: the file its own header flags for is07.
+          # The multiopen model check: the file its own header flags for `7a0de96a`.
           out=$(cargo run --quiet -- conform-run vendor/upstream/corpus/memory/region_multiopen_ok.lu --explore=100)
           echo "$out" | grep -q 'observably deterministic'
           # The explicit decision-stream replay door is byte-deterministic and
@@ -705,7 +705,7 @@ jobs:
         run: |
           cargo run -- protocol validate vendor/upstream/corpus/protocol/valid.json vendor/upstream/corpus/protocol/with-extensions.json
 
-      # The is05 differential lane. CI has no counterparty by construction —
+      # The `069d5e0f` differential lane. CI has no counterparty by construction —
       # the vendored snapshot ships no crates/ and the private submodule
       # cannot clone — so the lane must SKIP *loudly*: structured detection,
       # `notice:` lines naming what was tried and why that is expected, exit
@@ -738,7 +738,7 @@ jobs:
           out=$(cargo run --quiet -- fuzz --count 100 --seed 5381 --compiler does/not/exist 2>&1)
           echo "$out" | grep -q '0 finding(s)'
 
-      # is72: the place trace never changes a program. Every vendored corpus
+      # #195: the place trace never changes a program. Every vendored corpus
       # file runs through the RELEASE binary with `--trace-places` off and
       # on, and stdout, stderr and the exit code must be byte-identical
       # (a debug build took 25 minutes for memory/ alone in process). The
@@ -753,7 +753,7 @@ jobs:
           [ -f "$bin.exe" ] && bin="$bin.exe"
           ci/place-trace-identity.sh "$bin"
 
-      # is09: the conformance bundle. Determinism is the artifact's whole
+      # `d540cab2`: the conformance bundle. Determinism is the artifact's whole
       # warranty (docs/conformance-bundle.md), so it is asserted three ways:
       # export twice and byte-compare; run the consumption dry-run (the full
       # pull → verify → diff path, with the bundle's own recorded reference
@@ -767,7 +767,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          # is85: the two exports run at once, from one build; the
+          # #357 and #359: the two exports run at once, from one build; the
           # comparison and the dry run below are as they were.
           cargo build --quiet
           bin=target/debug/lupin
@@ -824,9 +824,9 @@ jobs:
   # double in a copy of the artifacts and passes only if both are refused by
   # name, so this gate is seen red on every run.
   #
-  # On a PR run and a full run only ubuntu is sharded (is75, tl29), so the
+  # On a PR run and a full run only ubuntu is sharded (#207, #270), so the
   # plan names the OSes to check; on a release run it is all three, as
-  # every full run was before is78.
+  # every full run was before #265.
   shard-coverage:
     name: shards cover the suite
     runs-on: ubuntu-24.04
@@ -850,13 +850,13 @@ jobs:
       - name: the assertion refuses a planted hole and a planted double
         run: ci/assert-shard-coverage.sh self-test artifacts
 
-  # is09: the three OSes must export the SAME bundle — every normalization
+  # `d540cab2`: the three OSes must export the SAME bundle — every normalization
   # lesson (LF-before-observation, slash paths, sorted walks) cashed in as
   # one assertion. The manifests carry a sha256 per file, so on mismatch the
   # diff below names the exact files that differ, and the per-OS job logs
   # above carry the full hash listings.
   #
-  # Release runs only (is75, tl29): a PR run and a full run export the
+  # Release runs only (#207, #270): a PR run and a full run export the
   # bundle on ubuntu alone, and one manifest has nothing to be identical
   # to. Skipped by design there. The plan names the OSes whose ladder ran
   # (all three on a release run); read with a default of all three, so an
@@ -1023,7 +1023,7 @@ jobs:
           path: target/dist/*.tar.gz
           retention-days: 14
 
-  # The verdict (tl21), last: named for the tier the plan chose, and red
+  # The verdict (#247), last: named for the tier the plan chose, and red
   # unless the plan succeeded, the jobs it chose are that tier's, every one
   # of them succeeded and every other job was skipped (`ci/tiers.py
   # verdict`). `!cancelled()`, never `always()`: under `always()` a
@@ -1031,7 +1031,7 @@ jobs:
   # which holds the concurrency group and leaves the newer run pending
   # behind it (pax run 38275354849).
   #
-  # A red NIGHTLY opens an issue (is78, ruling #92 R2): the windows heavy
+  # A red NIGHTLY opens an issue (#265, ruling #92 R2): the windows heavy
   # shards and ladder run only there and at tier release, so the nightly's
   # red must reach a lane, not wait in the Actions tab. `ci/nightly-red.py`
   # names the red jobs and opens `nightly red: tier release on trunk`

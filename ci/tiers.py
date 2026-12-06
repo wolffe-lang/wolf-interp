@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""ci/tiers.py — which jobs a CI run runs, and whether it ran them (tl21, is78, tl29,
-tl30b: ruling #101 C).
+"""ci/tiers.py — which jobs a CI run runs, and whether it ran them (#247, #265, #270,
+#281: ruling #101 C).
 
     ci/tiers.py plan [--event E] [--action A] [--label L] [--labels L1,L2]
                      [--merge [--head-sha SHA] | --paths-from FILE]
@@ -18,25 +18,25 @@ workflow's `plan` job passes the event in, and ci/covered.py's answer.
 
 THE TIERS. A job is a job of .github/workflows/ci.yml other than `plan`
 and `tier`. The `test` job's entries are an OS and a shard: `1`, `2`, `3`
-(the test shards), `ladder` (the ladder and the bundle) or `smoke` (is75).
+(the test shards), `ladder` (the ladder and the bundle) or `smoke` (#207).
 
   release  every job, and every entry: three test shards and the ladder on
            ubuntu, macOS and windows, and the windows smoke; shard
            coverage and the bundle compared across all three OSes. The
            nightly `schedule`, a `workflow_dispatch` with `-f tier=release`,
-           and a pull request carrying the `release-matrix` label (is78,
+           and a pull request carrying the `release-matrix` label (#265,
            ruling #92 R2: the release lane's tier, before any tag).
   full     THE MERGE GATE: every job but `bundle-identical`; the entries
            are ubuntu's three shards and ladder, the macOS smoke and the
-           windows smoke. The windows heavy shards and ladder (is78) and the
-           macOS ones (tl29) are the nightly's and release's, not the
+           windows smoke. The windows heavy shards and ladder (#265) and the
+           macOS ones (#270) are the nightly's and release's, not the
            merge's; with one ladder there is no bundle to compare, so the
-           comparison goes with them. EVERY CODE PULL REQUEST'S PUSH (tl30b,
+           comparison goes with them. EVERY CODE PULL REQUEST'S PUSH (#281,
            ruling #101 C: a pull request whose changed paths are not all
            prose, labelled or not), a push to trunk, a `workflow_dispatch`
            with no `jobs` input (or `-f tier=full`); and a pull request with
            a changed path no rule below names, or whose changed paths cannot
-           be read: what is not understood never shrinks a run. Since tl29
+           be read: what is not understood never shrinks a run. Since #270
            the pr tier ran these jobs and entries already (ci/tl29.md,
            R-tl29-2), so a lane's `full-matrix` run repeated its pull
            request's run job for job; the pull request's own run is the
@@ -50,7 +50,7 @@ and `tier`. The `test` job's entries are an OS and a shard: `1`, `2`, `3`
   partial  a `workflow_dispatch` that names jobs (`-f jobs="plan-test"`):
            those jobs alone, and, when they include `test`, tier release's
            entries, or only those `-f entries="windows/2 ubuntu/ladder"`
-           names (is78: a plant on one shard needs one runner, not
+           names (#265: a plant on one shard needs one runner, not
            thirteen). It is never `full` or `release`, whatever it names:
            a green `tier full` says every job ran.
   skipped  the nightly at a commit already green in full: ci/covered.py
@@ -99,9 +99,9 @@ FULL_LABEL = "full-matrix"
 RELEASE_LABEL = "release-matrix"
 NOT_SELECTABLE = ("plan", "tier", "nightly-red")
 # The jobs the merge gate leaves to the release matrix: one ladder
-# (ubuntu's) has no bundle to compare (tl29).
+# (ubuntu's) has no bundle to compare (#270).
 FULL_SKIPS = ("bundle-identical",)
-# tl30b (ruling #101 C): no `pr` tier; a code pull request's run is `full`.
+# #281 (ruling #101 C): no `pr` tier; a code pull request's run is `full`.
 TIERS = ("release", "full", "noop", "partial", "skipped")
 # The nightly's own tier, and how long a green one at the same commit covers a night (ci/covered.py).
 NIGHTLY = "release"
@@ -206,12 +206,12 @@ def matrix_of(tier, entries=None):
     OSes whose ladder ran). By tier:
 
       release, partial  os x {1, 2, 3, ladder} for ubuntu, macOS and
-                        windows (is75's twelve, in its order), then the
+                        windows (#207's twelve, in its order), then the
                         windows smoke;
       full, noop        ubuntu's four, then a smoke on macOS and windows
-                        (is75's six; full since tl29: macOS's heavy shards
+                        (#207's six; full since #270: macOS's heavy shards
                         and ladder join windows's in the nightly and
-                        release, as is78 moved windows's).
+                        release, as #265 moved windows's).
 
     `entries` (a partial run's `--entries`) keeps only those, in this
     order; `ci/tiers.py plan` has refused a name that is no entry."""

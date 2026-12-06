@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""ci/tiers-test.py — the planner's own proof (tl21, is78, tl29, tl30b). python3 and git only.
+"""ci/tiers-test.py — the planner's own proof (#247, #265, #270, #281). python3 and git only.
 
     ci/tiers-test.py
 
   T1  the tiers by event: the nightly, `-f tier=release` and the
-      `release-matrix` label are release (is78); a trunk push, a dispatch
+      `release-matrix` label are release (#265); a trunk push, a dispatch
       and every code pull request's push are full, every job but the bundle
-      comparison (tl29: one ladder; tl30b, ruling #101 C: the pull request's
+      comparison (#270: one ladder; #281, ruling #101 C: the pull request's
       own run is the merge gate); every label's `labeled` event but
       `release-matrix`'s is a noop, `full-matrix`'s included, and the
       label changes no push's tier; a dispatch that names jobs is partial, keeps only
@@ -27,9 +27,9 @@
       requests only and every other run has a concurrency group of its own
       run id; the trunk push, the nightly, the label and the dispatch's
       `jobs`, `tier` and `entries` inputs are there; the `test` matrix is,
-      entry for entry, is75's twelve and the windows smoke on a release
-      run, is75's six on a full run, a code PR's own (tl29: no macOS or
-      windows heavy entry at the merge; tl30b: a code PR's plan is a trunk
+      entry for entry, #207's twelve and the windows smoke on a release
+      run, #207's six on a full run, a code PR's own (#270: no macOS or
+      windows heavy entry at the merge; #281: a code PR's plan is a trunk
       push's), and the release matrix keeps every OS's four; a pull
       request's runs are a `gate` and a `release` group, and every label
       but `release-matrix` a noop's; the
@@ -39,16 +39,16 @@
       (the tier job reads); every heavy test entry (three
       shards and the ladder, every OS) builds at opt-level 2 with debug
       assertions and overflow checks on, and the smoke unoptimized
-      (is85).
+      (#357 and #359).
   T5  the tripwire: no tracked path the planner calls prose is named by a
       line of src/, tests/, build.rs or ci/*.sh that reads a file. The
       search is shown to fire on the three it must find. (A WARN, not a
       failure: a tracked path no rule names; its pull request runs full.)
   T6  the verdict: green for a release, a full, a noop and a partial
-      run; red for a `pr` run (no tier since tl30b), a chosen job failed, skipped or cancelled, a
+      run; red for a `pr` run (no tier since #281), a chosen job failed, skipped or cancelled, a
       job that ran unasked, a failed plan, a plan with no tier, a tier
       whose jobs are not that tier's (a `full` or a `release` that chose
-      less, a `full` that ran the bundle comparison: is78's full), and
+      less, a `full` that ran the bundle comparison: #265's full), and
       green when GitHub drops an output that would have been empty.
   T7  the change read from git: a real merge commit against its first
       parent, with the base moved on meanwhile; red-to-full when HEAD is no
@@ -135,7 +135,7 @@ def plan(paths=None, **kw):
 wf = open(WORKFLOW, encoding="utf-8").read()
 JOBS = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", wf[wf.index("\njobs:\n"):], re.M)
 EVERY = [j for j in JOBS if j not in ("plan", "tier", "nightly-red")]
-FULL_JOBS = [j for j in EVERY if j != "bundle-identical"]  # tl29: one ladder, no bundle to compare
+FULL_JOBS = [j for j in EVERY if j != "bundle-identical"]  # #270: one ladder, no bundle to compare
 
 
 def names(r):
@@ -144,7 +144,7 @@ def names(r):
 
 HEAVY = [o + "/" + s for o in ("ubuntu", "macos", "windows") for s in ("1", "2", "3", "ladder")]
 RELEASE_M = HEAVY + ["windows/smoke"]
-FULL_M = HEAVY[:4] + ["macos/smoke", "windows/smoke"]  # tl29
+FULL_M = HEAVY[:4] + ["macos/smoke", "windows/smoke"]  # #270
 
 
 def expect(name, got, tier, jobs):
@@ -399,7 +399,7 @@ say(perms is not None and sorted(perms.group(1).split()) == sorted(["contents:",
     and tperms is not None and tperms.group(1).split() == ["contents:", "read"] and wf.count("issues: write") == 1,
     "T4 the nightly's issue job may read the code and the run and write issues; the tier job reads; no other job may write issues")
 
-# is85: the heavy entries build optimized with every debug check on; the smoke
+# #357 and #359: the heavy entries build optimized with every debug check on; the smoke
 # does not. One recipe for every OS, so the env is the test job's own.
 OPT = "2"
 tenv = re.search(r"^    env:\n((?:      [A-Z_]+: .*\n)+)", blocks["test"], re.M)

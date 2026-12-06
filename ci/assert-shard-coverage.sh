@@ -5,8 +5,8 @@
 # lands in no shard. Three green shards do not rule that out — three greens
 # are what a hole looks like. r20's probe (wolf-interp#121) closed it by
 # hand, summing 1 + 2 + 47 to the 50 binaries the green macOS job ran on the
-# same head; is52 made that automatic for windows against the unsharded
-# linux and macOS jobs. Since is57 (wolf-interp#123) no OS runs an unsharded
+# same head; #124 made that automatic for windows against the unsharded
+# linux and macOS jobs. Since #148 (wolf-interp#123) no OS runs an unsharded
 # job, so the reference is the repository's own target list, and every OS
 # is held to it separately.
 #
@@ -29,7 +29,7 @@ set -euo pipefail
 
 # The OSes whose shards this run carries. Every trunk push, nightly and
 # dispatch run, and a PR labelled `full-matrix`, shards all three; a plain PR
-# run shards ubuntu alone (is75: windows and macOS run a smoke there, which
+# run shards ubuntu alone (#207: windows and macOS run a smoke there, which
 # is not a partition and is not checked here). The workflow says which with
 # SHARD_OSES; unset means all three, so a local run checks everything.
 OSES="${SHARD_OSES:-ubuntu macos windows}"

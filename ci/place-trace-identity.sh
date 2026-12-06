@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ci/place-trace-identity.sh — the place trace never changes a program (is72).
+# ci/place-trace-identity.sh — the place trace never changes a program (#195).
 #
 # `lupin --trace-places` is a side channel: stdout, the exit code and every
 # stderr byte the program (or lupin, for a trap) writes must be the same with

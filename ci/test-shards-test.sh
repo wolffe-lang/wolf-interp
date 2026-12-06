@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ci/test-shards-test.sh — the shard key's own test (is85). bash and coreutils.
+# ci/test-shards-test.sh — the shard key's own test (#357 and #359). bash and coreutils.
 #
 #   S1  each heavy target sits in the shard its measurement pins it to
 #       (ci/test-shards.sh's table; ci/is85.md for the windows numbers that

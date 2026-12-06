@@ -3,7 +3,7 @@
 #
 # Every OS runs `cargo test` as three shards plus a ladder job. Windows was
 # sharded first (wolf-interp#121); linux and macOS followed (wolf-interp#123,
-# is57) when the unsharded linux job was cancelled at the 355-minute timeout
+# #148) when the unsharded linux job was cancelled at the 355-minute timeout
 # twice on the trunk push of 0cfc0cf (jobs 108652393221, 108714531246) and
 # macOS ran 341.3 of 355 on the PR run of the same tree (job 108596027284).
 # The same key serves all three: at 0cfc0cf it gives linux 5,691 / 5,654 /
@@ -12,7 +12,7 @@
 # WHY THIS EXISTS (wolf-interp#121). `cargo test` on `windows-latest` is
 # 29,267 s — 8 h 08 m, measured at 552786e — against GitHub's 6 h job cap,
 # which `timeout-minutes` can lower but never raise. The leg was therefore
-# *cancelled*, not failed, on every head carrying is50's and is51's corpus
+# *cancelled*, not failed, on every head carrying #116's and #120's corpus
 # growth, and wolf-interp had no windows coverage at all. Three shards fit,
 # the widest at 2 h 49 m.
 #
@@ -43,7 +43,7 @@
 #   tests LOGFILE      every test that log says ran: binary, test, outcome
 #   tests-check LOGFILE  the per-test count reconciled with cargo's totals
 #   smoke-args OMIT...   the `cargo test` arguments for every target EXCEPT the
-#                      named ones (the PR smoke on windows and macOS, is75)
+#                      named ones (the PR smoke on windows and macOS, #207)
 set -euo pipefail
 
 SHARDS=3
@@ -66,7 +66,7 @@ SHARDS=3
 # against a 330-minute timeout. Splitting *inside* a target is the next move,
 # and it is a different mechanism.
 #
-# Re-measured at 725d86da (is85, ci/is85.md): one corpus file made every
+# Re-measured at 725d86da (#357 and #359, ci/is85.md): one corpus file made every
 # walk 1.47 times dearer on 11-01, and the windows fleet's slow machines run
 # 1.7-1.9 times its fast ones. On the slowest, unoptimized, in seconds:
 #
@@ -74,7 +74,7 @@ SHARDS=3
 #   shard 2  doc_truth 11,969 + region_machine 4,353 + rule_registry 3,635
 #   shard 3  export 9,444 + cli 8,240 + fuzz_smoke 577
 #
-# is85 cut the work: `run_corpus` evaluates the corpus once and shares it
+# #357 and #359 cut the work: `run_corpus` evaluates the corpus once and shares it
 # (twelve walks became two, at once), the other corpus walks run on four
 # threads, `lupin corpus` evaluates each entry once, and the heavy entries
 # build at opt-level 2 with every debug check on, which the workflow's `test`
@@ -88,7 +88,7 @@ shard_of() {
   case "$1" in
     run_corpus)     echo 1 ;;
     divergence)     echo 1 ;;
-    # is85: beside run_corpus, off doc_truth's shard (ci/is85.md).
+    # #357 and #359: beside run_corpus, off doc_truth's shard (ci/is85.md).
     region_machine) echo 1 ;;
     doc_truth)      echo 2 ;;
     rule_registry)  echo 2 ;;
@@ -98,7 +98,7 @@ shard_of() {
     # The doc-tests. `cargo test` with no target flag runs them; a shard's
     # `--lib --test …` never does, and `--doc` cannot share an invocation
     # with any other target flag, so the shard that owns `doc` runs a second
-    # `cargo test --doc`. Before is57 no shard ran them at all (0 doc-tests
+    # `cargo test --doc`. Before #148 no shard ran them at all (0 doc-tests
     # at 0cfc0cf, so nothing was lost yet — a hole with nothing in it).
     doc)            echo 3 ;;
     # `cksum` is POSIX and its CRC is the same number on every host we run
@@ -146,7 +146,7 @@ args() {
   printf '%s\n' "${out# }"
 }
 
-# is75: the PR smoke on windows and macOS. Every target the crate has, minus
+# #207: the PR smoke on windows and macOS. Every target the crate has, minus
 # the heavy ones the workflow NAMES (its `SMOKE_OMITS`), so a target a later
 # lane adds is in the smoke by default and the omissions are written in one
 # place, in the workflow, where a reader of a smoke job looks. An omitted
@@ -212,7 +212,7 @@ ran() {
 
 # Every TEST a `cargo test` log says ran, as `binary<TAB>test<TAB>outcome`,
 # sorted. The binary is the last `Running`/`Doc-tests` line above the test.
-# This is the per-test list is57 diffed against the unsharded job, and what
+# This is the per-test list #148 diffed against the unsharded job, and what
 # the coverage job checks for a test counted by two shards. The count is
 # reconciled against cargo's own `test result:` totals by `tests-check`.
 tests() {
