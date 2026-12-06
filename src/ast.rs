@@ -710,6 +710,49 @@ pub struct Expr {
 }
 
 impl Expr {
+    /// Parentheses do not change a declaration-backed callee's identity.
+    pub(crate) fn ungrouped(&self) -> &Expr {
+        match &*self.kind {
+            ExprKind::Group(inner) => inner.ungrouped(),
+            _ => self,
+        }
+    }
+
+    /// Classify the source if-chain through its normative header block,
+    /// without treating an ordinary author's block as another chain arm.
+    pub(crate) fn if_chain_branch(&self) -> &Expr {
+        if self.anchor == "gram.expr.if.head"
+            && let ExprKind::Block(block) = &*self.kind
+            && let Some(tail) = block.tail.as_deref()
+        {
+            return tail.if_chain_branch();
+        }
+        self
+    }
+
+    /// The written condition retained in a source-backed while desugaring.
+    pub(crate) fn while_header_condition(&self) -> Option<&Expr> {
+        if self.anchor != "gram.expr.if.head" {
+            return None;
+        }
+        let ExprKind::Loop { body } = &*self.kind else {
+            return None;
+        };
+        let StmtKind::Expr(test) = &body.stmts.get(1)?.kind else {
+            return None;
+        };
+        let ExprKind::If { cond, .. } = &*test.kind else {
+            return None;
+        };
+        match &*cond.kind {
+            ExprKind::Unary {
+                op: UnOp::Not,
+                operand,
+            } => Some(operand),
+            _ => None,
+        }
+    }
+
     /// `index_place ::= expr '[' expr ']'` (`[gram.expr.assign]`): a
     /// container element named by one plain subscript — the only place a
     /// store may spell `take` at, and the place a plain store COPIES into

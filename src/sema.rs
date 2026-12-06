@@ -4297,6 +4297,17 @@ impl TierWalk<'_> {
             }
         }
         let tail = block.tail.as_deref();
+        // A header's normative block is transparent to its surrounding
+        // value context. Judge its tail while its own binding is in scope.
+        if self.late.is_some()
+            && let Some(tail) = tail
+            && tail.anchor == "gram.expr.if.head"
+            && let ExprKind::Block(inner) = &*tail.kind
+        {
+            let out = self.block_tail(inner, unit);
+            self.scopes.pop();
+            return out;
+        }
         let mut out = tail.and_then(|tail| self.expr(tail));
         let typed = tail.is_some_and(|tail| self.typed_value(tail));
         if out.is_none()
@@ -4308,6 +4319,29 @@ impl TierWalk<'_> {
         }
         self.scopes.pop();
         (out, typed)
+    }
+
+    /// Preserve the original while body's unit context inside the
+    /// normative iteration block, with the header local still in scope.
+    fn header_loop_tail(&mut self, body: &Block) -> Option<Diag> {
+        self.scopes.push(Vec::new());
+        let mut out = None;
+        for stmt in &body.stmts {
+            out = match &stmt.kind {
+                StmtKind::Expr(original) if original.anchor == "gram.expr.block" => {
+                    match &*original.kind {
+                        ExprKind::Block(block) => self.block_tail(block, true).0,
+                        _ => self.stmt(stmt),
+                    }
+                }
+                _ => self.stmt(stmt),
+            };
+            if out.is_some() {
+                break;
+            }
+        }
+        self.scopes.pop();
+        out
     }
 
     /// Whether `expr` is a non-`()` value whose type this rung can see from
@@ -4545,7 +4579,7 @@ impl TierWalk<'_> {
                 // and the compiler reports there first.
                 if typed
                     && matches!(
-                        &*other.kind,
+                        &*other.if_chain_branch().kind,
                         ExprKind::If {
                             otherwise: None,
                             ..
@@ -4556,7 +4590,13 @@ impl TierWalk<'_> {
                 }
                 self.expr(other)
             }
-            ExprKind::Loop { body } if self.late.is_some() => self.block_tail(body, true).0,
+            ExprKind::Loop { body } if self.late.is_some() => {
+                if expr.anchor == "gram.expr.if.head" {
+                    self.header_loop_tail(body)
+                } else {
+                    self.block_tail(body, true).0
+                }
+            }
             ExprKind::While { cond, body } if self.late.is_some() => {
                 self.expr(cond).or_else(|| self.block_tail(body, true).0)
             }
@@ -5349,6 +5389,7 @@ fn body_walk(
                     bound,
                     known: None,
                     ty: binding.ty.clone(),
+                    header_declaration: None,
                 });
             }
         }
@@ -5468,6 +5509,7 @@ struct Scoped {
     /// The type the binding declared, when it declared one: a parameter's,
     /// an annotation's.
     ty: Option<Type>,
+    header_declaration: Option<Span>,
 }
 
 /// What the walk asks of the module a body lives in: which bare arm names
@@ -5586,6 +5628,7 @@ impl Env<'_> {
                 bound,
                 known,
                 ty,
+                header_declaration: None,
             });
         }
         // A fresh binding is a fresh thing: shadowing (or any pattern
@@ -5882,6 +5925,22 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                 }
                 _ => declare_pattern(&binding.pattern, bound, env),
             }
+            if stmt.anchor == "gram.expr.if.head" {
+                let mut names = Vec::new();
+                crate::binder::names(&binding.pattern, &mut names);
+                if let Some(scope) = env.scopes.last_mut() {
+                    for ident in names {
+                        if let Some(local) = scope
+                            .iter_mut()
+                            .rev()
+                            .find(|local| local.name == ident.name)
+                        {
+                            local.header_declaration =
+                                Some(Span::new(binding.span.start, binding.pattern.span.end));
+                        }
+                    }
+                }
+            }
             None
         }
         StmtKind::Assign { place, value, .. } => {
@@ -5908,13 +5967,22 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                 && !local.bound.assignable()
             {
                 let tested = env.tested.contains(&head.name);
-                return Some(e0410(
+                let mut diag = e0410(
                     &head.name,
                     place.span,
                     local.bound,
                     path.is_single(),
                     tested,
-                ));
+                );
+                if let Some(declaration) = local.header_declaration {
+                    diag.message
+                        .push_str(&format!(" (header declaration at {declaration})"));
+                    diag = diag.with_help(crate::diag::Help::insert(
+                        declaration.start,
+                        "this header declaration is immutable; use `var` to update it",
+                    ));
+                }
+                return Some(diag);
             }
             if let ExprKind::Path(path) = &*place.kind
                 && let Some(head) = path.segments.first()
@@ -8477,6 +8545,10 @@ fn unit_expr(expr: &Expr, unit_fns: &BTreeSet<String>) -> Option<Span> {
             (!matches!(&*cond.kind, ExprKind::Bool(true))).then_some(expr.span)
         }
         ExprKind::For { .. } => Some(expr.span),
+        ExprKind::Loop { .. } if expr.anchor == "gram.expr.if.head" => expr
+            .while_header_condition()
+            .filter(|cond| !matches!(&*cond.kind, ExprKind::Bool(true)))
+            .map(|_| expr.span),
         ExprKind::Block(inner) => unit_tail(inner, unit_fns),
         ExprKind::Group(inner) => unit_expr(inner, unit_fns),
         ExprKind::Call { callee, .. } => match &*callee.kind {
@@ -9745,7 +9817,7 @@ impl RowWalk<'_> {
                 self.lookup(&path.segments[0].name).map(ToOwned::to_owned)
             }
             ExprKind::Group(inner) => self.row_of(inner),
-            ExprKind::Call { callee, .. } => match &*callee.kind {
+            ExprKind::Call { callee, .. } => match &*callee.ungrouped().kind {
                 ExprKind::Path(path) if path.is_single() => {
                     // A local binding of the same name shadows the item, and
                     // a shadowed name is not a call to the item.
@@ -9763,7 +9835,7 @@ impl RowWalk<'_> {
     /// A qualified call with an unshadowed, imported module head. No method
     /// receiver or inferred function value is guessed at by this mirror.
     fn qualified_call(&self, callee: &Expr) -> Option<&FnDecl> {
-        let ExprKind::Path(path) = &*callee.kind else {
+        let ExprKind::Path(path) = &*callee.ungrouped().kind else {
             return None;
         };
         let [module, name] = path.segments.as_slice() else {
@@ -9803,7 +9875,7 @@ impl RowWalk<'_> {
             ExprKind::Group(inner) => self.known_unit_operand(inner),
             ExprKind::Tuple(parts) => parts.is_empty(),
             ExprKind::Block(block) => block.stmts.is_empty() && block.tail.is_none(),
-            ExprKind::Call { callee, .. } => match &*callee.kind {
+            ExprKind::Call { callee, .. } => match &*callee.ungrouped().kind {
                 ExprKind::Path(path) if path.is_single() => {
                     let name = &path.segments[0].name;
                     !self.shadows(name) && self.unit_calls.contains(name)

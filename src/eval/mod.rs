@@ -12008,7 +12008,7 @@ fn returns_unit(decl: &FnDecl) -> bool {
 fn ends_without_else(otherwise: Option<&Expr>) -> bool {
     match otherwise {
         None => true,
-        Some(other) => match &*other.kind {
+        Some(other) => match &*other.if_chain_branch().kind {
             ExprKind::If { otherwise, .. } => ends_without_else(otherwise.as_ref()),
             _ => false,
         },
