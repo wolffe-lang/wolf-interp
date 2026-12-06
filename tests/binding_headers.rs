@@ -129,3 +129,8 @@ fn header_duplicate_pattern() {
 fn header_cleanup_paths() {
     runs("header_cleanup_paths", "then\nouter\n7\nelse\nouter\n7\nelse\nouter\n9\nturn1\nturn2\n");
 }
+
+#[test]
+fn header_move_and_lend() {
+    runs("header_move_and_lend", "abc\n3:3\n");
+}

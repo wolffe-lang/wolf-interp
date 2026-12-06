@@ -1,0 +1,8 @@
+fn size(reading: str) -> int { reading.len }
+fn main() -> !int {
+    let text = "abc"
+    if let owned = move text; size(owned) > 0 { print("{owned}") }
+    let number = 3
+    if let copied = number; copied > 0 { print("{number}:{copied}") }
+    0
+}
