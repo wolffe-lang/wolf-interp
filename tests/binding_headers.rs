@@ -430,3 +430,8 @@ fn header_ast_spans() {
     };
     assert_eq!(&source[original.span.start..original.span.end], "{ break }");
 }
+
+#[test]
+fn header_else_chain_unit() {
+    runs("header_else_chain_unit", "()\n");
+}
