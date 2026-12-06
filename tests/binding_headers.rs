@@ -154,3 +154,16 @@ fn logic_short_circuit_order() {
 fn guard_then_effects() {
     runs("guard_then_effects", "action\naction\n2\n");
 }
+
+#[test]
+fn logic_unit_operand() {
+    for expr in ["true && action()", "false && action()", "false || action()", "true || action()", "action() && true", "action() || false"] {
+        let source = format!("fn action() {{ print("effect") }}\nfn main() -> !int {{ let _ = {expr}; 0 }}");
+        let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
+        assert_eq!(seen.verdict.to_string(), "fail(E0409)", "FAIL logic_unit_operand: {expr}: {seen:?}");
+        assert!(seen.stdout.is_empty(), "FAIL logic_unit_operand: side effect");
+        assert_eq!(seen.phase_reached, Phase::Parse);
+        let parsed = wolf_interp::frontend::observe(source.as_bytes(), Some(Phase::Parse));
+        assert_eq!(parsed.verdict.to_string(), "pass");
+    }
+}
