@@ -114,3 +114,8 @@ fn header_let_field_write() {
 fn header_var_field_write() {
     runs("header_var_field_write", "2\n");
 }
+
+#[test]
+fn header_refutable_pattern() {
+    refuses("header_refutable_pattern", "E0806", "1", "irrefutable");
+}
