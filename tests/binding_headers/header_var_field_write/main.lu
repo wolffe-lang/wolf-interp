@@ -1,0 +1,2 @@
+type Point = struct { x: int }
+fn main() -> !int { if var p = Point { x: 1 }; true { p.x = 2; print("{p.x}") }; 0 }

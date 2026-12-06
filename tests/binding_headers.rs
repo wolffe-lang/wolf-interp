@@ -109,3 +109,8 @@ fn header_nested_shadow() {
 fn header_let_field_write() {
     refuses("header_let_field_write", "E0410", "p.x", "immutable");
 }
+
+#[test]
+fn header_var_field_write() {
+    runs("header_var_field_write", "2\n");
+}
