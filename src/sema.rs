@@ -9834,8 +9834,16 @@ impl RowWalk<'_> {
 
     /// A qualified call with an unshadowed, imported module head. No method
     /// receiver or inferred function value is guessed at by this mirror.
+    fn signature_callee(callee: &Expr) -> &Expr {
+        let callee = callee.ungrouped();
+        match &*callee.kind {
+            ExprKind::BracketApply { base, .. } => Self::signature_callee(base),
+            _ => callee,
+        }
+    }
+
     fn qualified_call(&self, callee: &Expr) -> Option<&FnDecl> {
-        let ExprKind::Path(path) = &*callee.ungrouped().kind else {
+        let ExprKind::Path(path) = &*Self::signature_callee(callee).kind else {
             return None;
         };
         let [module, name] = path.segments.as_slice() else {
@@ -9862,9 +9870,20 @@ impl RowWalk<'_> {
         }
         self.row_of(expr)
             .or_else(|| match &*expr.kind {
-                ExprKind::Call { callee, .. } => self
-                    .qualified_call(callee)
-                    .and_then(|decl| decl.ret.as_ref().and_then(render_row_type)),
+                ExprKind::Call { callee, .. } => {
+                    let callee = Self::signature_callee(callee);
+                    match &*callee.kind {
+                        ExprKind::Path(path) if path.is_single() => {
+                            let name = &path.segments[0].name;
+                            (!self.shadows(name))
+                                .then(|| self.fallible.get(name).cloned())
+                                .flatten()
+                        }
+                        _ => self
+                            .qualified_call(callee)
+                            .and_then(|decl| decl.ret.as_ref().and_then(render_row_type)),
+                    }
+                }
                 _ => None,
             })
             .or_else(|| self.known_unit_operand(expr).then(|| "()".to_owned()))
@@ -9875,7 +9894,7 @@ impl RowWalk<'_> {
             ExprKind::Group(inner) => self.known_unit_operand(inner),
             ExprKind::Tuple(parts) => parts.is_empty(),
             ExprKind::Block(block) => block.stmts.is_empty() && block.tail.is_none(),
-            ExprKind::Call { callee, .. } => match &*callee.ungrouped().kind {
+            ExprKind::Call { callee, .. } => match &*Self::signature_callee(callee).kind {
                 ExprKind::Path(path) if path.is_single() => {
                     let name = &path.segments[0].name;
                     !self.shadows(name) && self.unit_calls.contains(name)
