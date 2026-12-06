@@ -435,3 +435,8 @@ fn header_ast_spans() {
 fn header_else_chain_unit() {
     runs("header_else_chain_unit", "()\n");
 }
+
+#[test]
+fn header_while_typed_tail() {
+    refuses("header_while_typed_tail", "E0401", "5", "unit context");
+}
