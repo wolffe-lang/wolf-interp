@@ -1,7 +1,6 @@
 //! check: run(exit=0, stdout="6\n90\n6\n70\n")
 //! phase: run
 //! conforms: gram.expr.if.head
-//! Pending (sp01): expected to fail until binding headers are implemented.
 
 fn read_value(ok: bool) -> int ! {missing} {
     if ok { 5 } else { return missing }

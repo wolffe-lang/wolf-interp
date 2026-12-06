@@ -1,7 +1,6 @@
 //! check: run(exit=0, stdout="3:2\n77\n")
 //! phase: run
 //! conforms: gram.expr.if.head
-//! Pending (sp01): expected to fail until binding headers are implemented.
 
 fn next_value(turn: int) -> int ! {missing} {
     if turn == 2 { turn } else { return missing }

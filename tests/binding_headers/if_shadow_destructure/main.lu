@@ -1,7 +1,6 @@
 //! check: run(exit=0, stdout="10:7\n7\n")
 //! phase: run
 //! conforms: gram.expr.if.head, mem.region.create.3
-//! Pending (sp01): expected to fail until binding headers are implemented.
 
 fn main() -> !int {
     let n = 7

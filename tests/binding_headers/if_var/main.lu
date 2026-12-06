@@ -1,7 +1,6 @@
 //! check: run(exit=0, stdout="8\n3\n")
 //! phase: run
 //! conforms: gram.expr.if.head
-//! Pending (sp01): expected to fail until binding headers are implemented.
 
 fn adjust(value: int) -> int {
     if var n: int = value; n > 0 {

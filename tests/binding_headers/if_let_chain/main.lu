@@ -1,7 +1,6 @@
 //! check: run(exit=0, stdout="3\n10\n22\n")
 //! phase: run
 //! conforms: gram.expr.if.head
-//! Pending (sp01): expected to fail until binding headers are implemented.
 
 fn choose(value: int) -> int {
     if let n = value; n < 0 {

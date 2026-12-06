@@ -1,7 +1,6 @@
 //! check: fail(E0201)
 //! phase: lex
 //! conforms: gram.expr.if.head
-//! Pending (sp01): intended refusal after binding headers are implemented.
 //! Reject at the second binder, not at the initial supported `let`.
 
 fn main() -> !int {

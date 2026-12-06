@@ -1,5 +1,5 @@
 //! Scoped declarations use the ordinary binding, scope and loop machinery.
-//! Test-owned copies of pending spec witnesses are not corpus promotions.
+//! Test-owned copies of staged spec witnesses omit staging prose; they are not corpus promotions.
 use std::path::Path;
 
 use wolf_interp::Observed;

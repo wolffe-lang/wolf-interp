@@ -1,7 +1,6 @@
 //! check: fail(E0201)
 //! phase: lex
 //! conforms: gram.expr.if.head
-//! Pending (sp01): intended refusal after binding headers are implemented.
 //! A header-bearing conditional requires braced branches.
 
 fn main() -> !int {
