@@ -89,3 +89,8 @@ fn refuse_missing_semicolon() {
 fn refuse_bare_then() {
     refuses("refuse_bare_then", "E0201", "x", "braced");
 }
+
+#[test]
+fn refuse_after_chain() {
+    refuses("refuse_after_chain", "E0301", "scoped", "scoped");
+}
