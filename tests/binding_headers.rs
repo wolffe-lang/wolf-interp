@@ -134,3 +134,8 @@ fn header_cleanup_paths() {
 fn header_move_and_lend() {
     runs("header_move_and_lend", "abc\n3:3\n");
 }
+
+#[test]
+fn header_struct_and_handler_init() {
+    runs("header_struct_and_handler_init", "3\n7\n");
+}

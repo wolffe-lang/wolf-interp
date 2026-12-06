@@ -1,0 +1,7 @@
+type Point = struct { x: int }
+fn next(ok: bool) -> Point ! {missing} { if ok { Point { x: 5 } } else { return missing } }
+fn main() -> !int {
+    if let p = Point { x: 3 }; p.x > 0 { print("{p.x}") }
+    if let p = next(false) else Point { x: 7 }; p.x == 7 { print("{p.x}") } else { print("bad") }
+    0
+}
