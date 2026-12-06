@@ -9,7 +9,7 @@
 //! Two invariants make that cheap:
 //!
 //! - **every node carries its byte-exact span**, so a fault can point at source
-//!   without a side table (D25, `[proto.record.diag]`);
+//!   without a side table (`[proto.record.diag]`);
 //! - **every node carries the clause anchor of the production that built it**,
 //!   so the tree is self-citing and `2db56b73`'s "every rule cites a clause"
 //!   discipline costs a field read rather than a lookup table.
@@ -103,7 +103,7 @@ pub enum FmtPart {
 /// A compilation unit: `unit ::= inner_doc* item*` (`[gram.item.unit]`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unit {
-    /// File-wide `#![…]` attributes (`[gram.attr.index]`, D61) — legal only
+    /// File-wide `#![…]` attributes (`[gram.attr.index]`) — legal only
     /// as the file's first non-trivia construct, so at most one group sits
     /// here; a later `#![` is E0211 and never reaches the tree.
     pub inner_attrs: Vec<Attribute>,
@@ -233,7 +233,7 @@ pub struct GenericParam {
 pub enum Bound {
     /// `bound ::= path ('+' path)*`
     Paths(Vec<Path>),
-    /// `IDENT ':' 'type'` — a comptime type parameter (D29).
+    /// `IDENT ':' 'type'` — a comptime type parameter.
     TypeOfTypes(Span),
 }
 
@@ -516,7 +516,7 @@ pub enum TypeKind {
         path: Path,
         args: Vec<TypeArg>,
     },
-    /// `'!' type` — the error-union constructor (D30, `[gram.amb.bang]`).
+    /// `'!' type` — the error-union constructor (`[gram.amb.bang]`).
     ErrorUnion(Type),
     /// `type '!' error_row` — the postfix row, first-class in **every** type
     /// position since the s27 grammar (`[gram.type]`, adopted from wolf-std
@@ -538,7 +538,7 @@ pub enum TypeKind {
         params: Vec<Type>,
         ret: Option<RetType>,
     },
-    /// `type`, the type of types (comptime, D29).
+    /// `type`, the type of types (comptime).
     TypeOfTypes,
     /// `region`, the type of first-class regions (X4).
     Region,
@@ -777,7 +777,7 @@ pub struct Arg {
 /// `index_arg ::= call_arg | prefix_type_kw type | 'region'`.
 ///
 /// `e[…]` is **one** postfix form (`[gram.amb.brackets]`): index or generic
-/// application is sema's call (D29), so the tree records the shape and nothing
+/// application is sema's call, so the tree records the shape and nothing
 /// more. The `Type` arm exists only for the two forms no expression can spell.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IndexArg {
@@ -930,7 +930,7 @@ pub enum ExprKind {
         base: Expr,
         args: Vec<IndexArg>,
         /// The subscript origin in lexical force at this site — 0 or 1
-        /// (`[gram.expr.index.origin]`, D61). Stamped by the parser, which
+        /// (`[gram.expr.index.origin]`). Stamped by the parser, which
         /// is the only tier that knows the marker scopes; 0 is today's
         /// language and the absent-marker default.
         origin: u8,
@@ -948,7 +948,7 @@ pub enum ExprKind {
         mode: ParamMode,
         place: Expr,
     },
-    /// Postfix `?` — error propagation (D30).
+    /// Postfix `?` — error propagation.
     Try(Expr),
 
     /// `[e, …]` — a list literal (`[gram.expr.list]`, wolf-lang#357). A `[` that
@@ -961,7 +961,7 @@ pub enum ExprKind {
         end: Option<Expr>,
         inclusive: bool,
     },
-    /// `^n` — a from-end endpoint (D25): `s[^1]`, `s[..^1]`. There is no `..^`
+    /// `^n` — a from-end endpoint: `s[^1]`, `s[..^1]`. There is no `..^`
     /// operator.
     FromEnd(Expr),
 

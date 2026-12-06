@@ -607,7 +607,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("memory/list_mutate_while_iter.lu", "trap(exclusivity)"),
     // #161: ruling #17 (`[mem.tier0.excl.4]`, wolf-lang#485) makes the `Copy` read of
     // `p.x` beside `mut p` two-phase — it runs, `p.x - 2` is 0. The pinned
-    // header still says `fail(E1002)` (D39) until the re-pin carries wolf-lang#485's
+    // header still says `fail(E1002)` until the re-pin carries wolf-lang#485's
     // re-spelled row; the census counts it static-conservatism meanwhile.
     // The cdde128a pin (r26) carries it: `check:` is `run(exit=0)`, a match.
     ("memory/mut_read_overlap.lu", "exit(0)"),
@@ -1222,7 +1222,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // hold in it by construction.
     // The other five answer at first sight against work already in this
     // tree: `lints/region_call_allocates.lu` (a callee allocating into its
-    // caller's ambient region — D12, never not implemented here),
+    // caller's ambient region, never not implemented here),
     // `memory/region_unit_tail_call.lu` (a unit-returning tail call across
     // a region boundary, with the `else` row), `grammar/defer_loop_turn.lu`
     // (D66's scope-exit order per loop turn), and the two c06 or-pattern
@@ -1284,7 +1284,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // more reach `run`, and nothing left — the check the assertion below
     // actually cares about.
     //
-    // Six are the `byte` scalar arriving (D72, wolf-lang#229) and the producers that
+    // Six are the `byte` scalar arriving (wolf-lang#229) and the producers that
     // speak it (wolf-lang#231). `typecheck/byte_shapes.lu` and
     // `byte_casts.lu` are the type's own shapes and its two casts;
     // `strings/bytes_roundtrip.lu` is the producer/consumer agreement —

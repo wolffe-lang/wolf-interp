@@ -124,7 +124,7 @@ impl<'de> Deserialize<'de> for Verdict {
 
 /// A protocol diagnostic: `{code, span, severity}` and nothing else.
 ///
-/// Messages are deliberately absent — `[proto.record.diag]` (D22): wording is a
+/// Messages are deliberately absent — `[proto.record.diag]`: wording is a
 /// per-implementation quality concern and is never compared.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Diagnostic {

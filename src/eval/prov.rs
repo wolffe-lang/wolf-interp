@@ -93,7 +93,7 @@ pub enum UbRow {
     /// address that is not a multiple of the pointee's size
     /// (`[mem.unsafe.volatile.3]`).
     L3,
-    /// #193 (ruling #36 = A, wolf-lang#574): an ordinary raw access
+    /// #193 (wolf-lang#574): an ordinary raw access
     /// through an address not aligned to its pointee
     /// (`[mem.unsafe.raw.4]`).
     L4,

@@ -2504,7 +2504,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // wolf-lang#804 (`[os.fs.sync]`, wolf-lang#796; ruling #93; wolf-interp#268):
+            // wolf-lang#804 (`[os.fs.sync]`, wolf-lang#796; wolf-interp#268):
             // the atomic save's two syncs. `fs_sync` on a handle
             // ([`FsTable::sync`]); `fs_sync_dir` answers windows
             // `unsupported` before the path is read (its directories are not

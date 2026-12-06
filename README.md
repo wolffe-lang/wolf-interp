@@ -58,7 +58,7 @@ lupin 0.1.63… (wolf-interp, reference interpreter at pin …)
 A build made at its release tag prints the bare version. Any other
 build, including the one above unless you checked out the tag, carries
 a `+dev.<commit>` suffix, so an off-tag build cannot be mistaken for the
-release (D57).
+release.
 
 ## Running a program
 

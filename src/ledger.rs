@@ -276,7 +276,7 @@ pub fn dynamic_meaning(code: &str) -> Option<TrapKind> {
         // The wolf-lang `26fa98e` mode teeth. **E1013** (D40 iteration exclusivity):
         // `[conf.trap.map]` names it in the `exclusivity` row and
         // `[mem.iter.excl.2]` states the dynamic meaning outright.
-        // **E1014** (D39, a callee-side write through a read binding): at
+        // **E1014** (a callee-side write through a read binding): at
         // pin `26fa98e` the map text did not enumerate it (0.1.8 filed the
         // gap as an upstream-worthy nit); pin `0b4e79c` closes it — the
         // `[conf.trap.map]` exclusivity row now names "E1014's read-mode

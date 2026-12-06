@@ -894,7 +894,7 @@ fn peek_is_ready(peeked: std::io::Result<usize>) -> bool {
 }
 
 thread_local! {
-    /// #255 (wolf-interp#250, `[os.net.error]`, ruling #80): the host's
+    /// #255 (wolf-interp#250, `[os.net.error]`): the host's
     /// number for the net call in flight — `fs.rs`'s `HOST_ERROR`, one
     /// family over. [`Machine::net_call`] clears it on entry and copies it
     /// into the task's word on the way out; [`host`] sets it where the host
@@ -937,7 +937,7 @@ impl Machine {
     /// arguments no typed program produces); everything else is a row
     /// VALUE, never a trap.
     pub(crate) fn net_call(&mut self, name: &str, args: &[Value], span: Span) -> EvalOut {
-        // `[os.net.error]` (wolf-lang#760, ruling #80; #255, wolf-interp#250): every
+        // `[os.net.error]` (wolf-lang#760; #255, wolf-interp#250): every
         // net call leaves the task its host number, as the fs family does —
         // cleared on entry, the host's number when the host refused, 0
         // otherwise. Until #255 this family left the word alone (0 after a

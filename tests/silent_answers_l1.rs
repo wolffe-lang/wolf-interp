@@ -17,7 +17,7 @@ fn fixture_dir(name: &str) -> PathBuf {
 }
 
 /// `lupin ARGS… main.lu`, run in the fixture's own directory (a directory
-/// is a module, D32) with the null device for stdin.
+/// is a module) with the null device for stdin.
 fn lupin(name: &str, args: &[&str]) -> Output {
     let dir = fixture_dir(name);
     Command::new(env!("CARGO_BIN_EXE_lupin"))

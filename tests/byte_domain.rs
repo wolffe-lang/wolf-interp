@@ -1,4 +1,4 @@
-//! lupin 0.1.26 — the byte's DOMAIN (`[type.byte]`, D72; wolf-interp#62).
+//! lupin 0.1.26 — the byte's DOMAIN (`[type.byte]`; wolf-interp#62).
 //!
 //! lupin 0.1.25 shipped the byte TYPE. sc35 re-measured wolf-std against it and found
 //! what was missing: `var b = List[byte]()` followed by `(mut b).push(256)`

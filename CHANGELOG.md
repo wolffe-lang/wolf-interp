@@ -628,7 +628,7 @@ THE FIFTY-FIFTH, the lupin half of wolf 0.2.34. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Twenty-six commits since 0.1.54: #264
 (lupin learns wolf 0.2.33's calls and resolves the three signal calls
 it left unresolved; 16 commits, its prediction `a629e09` among them;
-#259, #261, #262, #263) and #265 (the matrix diet, ruling #92 R2; 10
+#259, #261, #262, #263) and #265 (the matrix diet; 10
 commits, CI only). Both were merged before the release lane (r39)
 began; r39 adds the version.
 
@@ -682,7 +682,7 @@ began; r39 adds the version.
   the two one-meaning dispositions; R2 A, the end by a signal; R3 D, the
   core read by the sibling calls only, the released wait and poll
   keeping `-N`).
-- **CI: the matrix diet** (#265, ruling #92 R2). The merge gate, `tier
+- **CI: the matrix diet** (#265). The merge gate, `tier
   full` (the `full-matrix` label and a push to trunk), is ubuntu's and
   macOS's three shards and ladder and one windows smoke: 17 jobs and
   about 740 job-minutes, where it was 20 jobs and 1,438. Windows's
@@ -700,7 +700,7 @@ began; r39 adds the version.
 ### wolf 0.2.33's calls and the three signal calls left unresolved (#264)
 
 #264 — lupin learns wolf 0.2.33's calls (wolf-lang#789, #783, #784,
-#785, #787; ruling #88 R1 A, R2 A, R3 D) and resolves the three signal
+#785, #787) and resolves the three signal
 calls it left unresolved. **Pin unchanged: `294d626d`.** Every answer
 below was measured first on the checked machine of wolf-lang `98d0d16b`
 (the 0.2.33 candidate) in a throwaway container; lupin 0.1.54's answers
@@ -728,11 +728,11 @@ are its archive's.
   `tests/group_s241.rs` carries wolf-lang#789's `group_rows.lu`, with `text_zero`
   moved out of the shape rows.
 - **The core siblings** (wolf-interp#263; `[os.proc.status]`,
-  `[os.proc.poll]`, ruling #88 R3 D). `os_wait_status_core(h)` is the
+  `[os.proc.poll]`). `os_wait_status_core(h)` is the
   released wait with an end that dumped core answered `-(256 + N)` (std's
   `ExitStatusExt::core_dumped()`); `os_wait_status` keeps `-N`.
-  `os_wait_poll_core()` answers and refuses as `os_wait_poll` does
-  (ruling #84 R9). `tests/core_is77.rs` runs wolf-lang#789's `core.lu` in a
+  `os_wait_poll_core()` answers and refuses as `os_wait_poll` does.
+  `tests/core_is77.rs` runs wolf-lang#789's `core.lu` in a
   container: CI's linux runner sets a file core pattern for the cores-on
   row (`LUPIN_CORE_REQUIRE`).
 - **The listen, the wait and the raise** (wolf-interp#259;
@@ -788,7 +788,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
 ### The mirrors
 
 - **The job wait — the mirror** (wolf-lang#771, #680; `[os.proc.poll]`,
-  `[os.proc.wait.note]` R9, ruling #84). `os_wait_poll` resolves with
+  `[os.proc.wait.note]` R9). `os_wait_poll` resolves with
   its declared row (`{io}`). With no child left — none spawned, or every
   one reaped — it answers `(-1, 0)`, as every compiler machine does,
   decided without the host; with a child not yet reaped it is **refused
@@ -799,7 +799,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
   (3 tests) holds the compiler's corpus row and three fixtures byte for
   byte.
 - **The group send, the move, host numbers and a signal's words — the
-  mirror** (wolf-lang#768, #739, #740, #741, #762; ruling #79 R8). The
+  mirror** (wolf-lang#768, #739, #740, #741, #762). The
   six names resolve with their declared rows: `os_signal_send_group` and
   `os_signal_send_all` (`{denied, invalid, io, not_found,
   unsupported}`), `os_set_pgid` (`{denied, invalid, io, unsupported}`),
@@ -817,7 +817,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
   compiler's corpus row byte for byte and its fixtures' refusals.
 
 - **lupin catches up** (#255; wolf-interp#251, #250, #249, #245).
-  - **Shifts, `[type.int.shift]`** (wolf-lang#748, ruling #77 A; #251).
+  - **Shifts, `[type.int.shift]`** (wolf-lang#748; #251).
     A count of 128 or more on a plain integer is the value's shift, not
     a trap (`255 >> 200` at `u8` is 0; 0.1.53 ran out of `i128` shift
     range), and a set bit shifted past every bit this machine holds
@@ -839,7 +839,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
     verdict, phase and stdout digest, release builds, the Linux build host).
     `tests/shift_is76.rs` holds wolf-lang's six shift rows byte for byte.
   - **The net family sets `os_error()`, `[os.net.error]`** (wolf-lang
-    wolf-lang#760, #751; ruling #80; #250): cleared on entry, the host's number
+    wolf-lang#760, #751; #250): cleared on entry, the host's number
     where the host refused (ECONNREFUSED, EADDRINUSE, ENOENT, EPIPE,
     EMFILE at the descriptor limit), 0 after a success, a failure
     decided before the host, a fired budget and an end of stream. A
@@ -896,7 +896,7 @@ adds the version.
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.30 `wolf` reads the `std/` wolf ships.
 
-### The terminal: the mirror (wolf-lang#725, #719; ruling #73)
+### The terminal: the mirror (wolf-lang#725, #719)
 
 wolf-lang#725 adds what a line editor asks of the terminal:
 `os_term_size` (the window's rows and columns), `os_term_chars` (the
@@ -917,7 +917,7 @@ links no libc, and std has no `ioctl`, `tcgetattr` or `poll` (ruling
 - `tests/term_editor_s234.rs` runs wolf-lang#725's corpus row and its
   three pseudo-terminal fixtures, byte for byte.
 
-### Who a process runs as, a file's owner, and the drop: the mirror (wolf-lang#747, #633, #701, #742; ruling #78)
+### Who a process runs as, a file's owner, and the drop: the mirror (wolf-lang#747, #633, #701, #742)
 
 wolf-lang#747 adds eight builtins: `os_uid`, `os_euid`, `os_gid`,
 `os_egid` and `os_groups` (who the process runs as), `fs_set_owner` and
@@ -970,13 +970,13 @@ merged before the release lane (r34) began; r34 adds the version.
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.29 `wolf` reads the `std/` wolf ships.
 
-### The shell's signals: the mirror (wolf-lang#715, #679, #681, #141; ruling #70)
+### The shell's signals: the mirror (wolf-lang#715, #679, #681, #141)
 
 wolf-lang#715 gives every signal POSIX names a bit (twenty a program may
 catch, eight it may only send), one shape rule for every set, a read of
 the ignored set, a send to any pid, a meaning's number and this
 process's id and its parent's. This machine mirrors what std reaches
-without `unsafe` (ruling #70, R9, wolf-lang `[os.signal.shell.note]`):
+without `unsafe` (wolf-lang `[os.signal.shell.note]`):
 
 - **Served:** `os_pid` (std's `process::id`), `os_ppid` (unix
   `parent_id`; windows its `unsupported` row) and `os_signal_number`
@@ -1110,7 +1110,7 @@ published archive and drops what it answers.
   #225; wolf-interp#215, #226). The cap is a budget, not a fix: trimming
   the smoke's targets stays open in #215.
 
-### The std beside the binary is the last std root (wolf-lang#647, ruling #29)
+### The std beside the binary is the last std root (wolf-lang#647)
 
 wolf-lang ruling #29 makes the compiler's default std root a `std`
 directory beside the `wolf` binary, where its release archive now ships
@@ -1349,12 +1349,12 @@ ruled on 2026-10-07 as implemented (rulings #50 and
   reading first. Row L4 is asked of the element at `align_of(S)` (1 when
   packed). A whole `#[repr(c)]` element through `p[i]` is refused by name
   (it read one byte).
-- **#575, `!` on an integer** (`[type.int.not]`, ruling #51 = A). The bitwise
+- **#575, `!` on an integer** (`[type.int.not]`). The bitwise
   complement at the operand's width — `-x - 1` signed, `max - x` unsigned —
   never a trap; a byte widens to `int`; a complemented literal adopts an
   unsigned binding's type first (`const M: u32 = !0xfff`). `!` on a float or
   a `str` is **E0409** at the operand.
-- **#572, `-> never`** (`[type.fn.never]`, ruling #50 = A). `never` resolves as
+- **#572, `-> never`** (`[type.fn.never]`). `never` resolves as
   a type; a call to a `never` fn needs nothing at run time. A `-> never`
   body holding a `return`, or whose tail is `()` by shape, is **E0401** at
   the `return` or the tail.
@@ -1561,7 +1561,7 @@ Every other new row matched or was out of scope; wolf-lang#564's volatile rows
 v0.2.23 either: it lands at wolf-lang `a3465f87`, after the tag, so a
 re-pin on v0.2.23 still would not carry it.
 
-### Row L4: a misaligned ordinary raw access (#193, ruling #36 = A, #192)
+### Row L4: a misaligned ordinary raw access (#193)
 
 - **lupin defined what the compiled tiers assume away.** A `*u16`,
   `*u32` or `*u64` read or write at an address that is not a multiple of
@@ -1614,9 +1614,9 @@ two rows. wolf-lang#546's `first_*` rows pin E0107 and E0207, so both numbers
 leave `UNPINNED_CODES` (`0cc24c1`; the not-UTF-8 and nesting-rail sites
 ride them); E0817 and E0818 are resolve-rung codes in
 `tests/conformance.rs`; and a `phase: lex` row may carry a lexical fault
-after the parse refusal it pins (ruling #28; `0f2e540`, `fa60f85`).
+after the parse refusal it pins (`0f2e540`, `fa60f85`).
 
-**An else-less `if` is `()`** (#186, ruling #34 = A; #179's `if` half;
+**An else-less `if` is `()`** (#186; #179's `if` half;
 `3ec58bc`). Whatever its taken block answered, a raise included, the
 value of an `if` with no `else` is `()`: `rows/unit_discard_if_value.lu`
 prints `() ()`. #186 left no changelog text; this paragraph is written
@@ -1673,7 +1673,7 @@ re-pin carries their re-spelling (below).
   architecture: a node another target gates is dropped after parsing,
   and a `cfg` this machine cannot read keeps its node and is E0817.
   `extern "S"` with `S` other than `"c"` is E0818.
-- **The first diagnostic** (#175, `[proto.record.first]`, ruling #28).
+- **The first diagnostic** (#175, `[proto.record.first]`).
   The parser runs over the lexer's recovered stream, and the earliest
   diagnostic of the two tiers is the record's (the lexer's when they
   tie). A group that a later closer of another kind leaves open is E0202
@@ -1819,7 +1819,7 @@ forward of 0.1.43's `c2401f05` (v0.2.19). Twenty-three commits since
 0.2.21's gates pin 0.1.43's answers on by version: a `match` over a
 fallible value has two halves (the ruling #21,
 `[type.row.match]`; wolffe-lang/wolf-lang#497) and a `?` under a `defer`
-or `errdefer` is refused, E0611 (ruling #19, `[type.row.defer]`;
+or `errdefer` is refused, E0611 (`[type.row.defer]`;
 wolffe-lang/wolf-lang#498); with a flow out of an argument list
 withdrawing the call's claims and protectors (#163).
 
@@ -1919,7 +1919,7 @@ wolf 0.2.20. **Pin: `c2401f05` (wolf-lang v0.2.19 — the TAG)**, one release
 forward of 0.1.42's `ec56a08f` (v0.2.18). Forty-nine commits since 0.1.42
 in three lanes, then the re-pin. It carries every lupin mirror wolf
 0.2.20's gates pin 0.1.42's answers on by version: two-phase arguments
-(the ruling #17, `[mem.tier0.excl.4]`; wolffe-lang/wolf-lang#476),
+(`[mem.tier0.excl.4]`; wolffe-lang/wolf-lang#476),
 the closure lent into its own call (#160), each operand once under a slice
 or a receiver (#157, #162), the field shorthand as its longhand (#159,
 wolffe-lang/wolf-lang#486), a `mut` receiver claimed while its own
@@ -2258,7 +2258,7 @@ print(xs[0])` printed `1 1`. Now each of those reads traps
 (`9bc2f89`); `get`, `first`, `last`, `pop`, `par`, `Map.remove` and
 `Map.pairs` (`39782fe`); a slice covering the element (`08105f4`); and a
 `for` over a list or map, at the iteration that reaches it (`3ce773b`).
-The slice and `par` trap lines name no element number (`bda3ed7`, D61):
+The slice and `par` trap lines name no element number (`bda3ed7`):
 a 0-based position is not the number an origin-1 writer reads, and the
 move site already says which element it was. Reads of no element are
 untouched — `xs.len`, a push, a store, another
@@ -3174,7 +3174,7 @@ the compiler's spans, `[786,801]` and `[648,653]`.
 
 **The operator bridge (wolf-interp#92, wolf-lang#328).** `a + b` IS `Add.add(a, b)`
 when `a` is a struct; `==` is `Eq.eq` and `!=` its negation — an inverting
-impl is consulted, nothing synthesized (D49), so a struct's `==` no longer
+impl is consulted, nothing synthesized, so a struct's `==` no longer
 compares structurally; the ordering family reads `Ord.cmp` against
 `Less`/`Greater` and `<=>` is the `Ordering` itself; prefix `-` is
 `Neg.neg`. Never two primitives, which is also what `[T: Num]` at `int`
@@ -3262,8 +3262,7 @@ ruled one code for every operator with a `!T` operand. The pin's one new
 mismatch, `rows/negative/row_operand_compare.lu`, matches. The second half:
 `s[a..b] = v` on a `str` is **E0416** at the place (`[mem.str.imm]`), decided
 from the declaration that made `s` a `str`; `typecheck/str_slice_assign.lu`
-leaves the out-of-scope ledger for a match. `s[i] = v` stays E0411 first
-(D25).
+leaves the out-of-scope ledger for a match. `s[i] = v` stays E0411 first.
 
 **One type parameter, one type per call (wolf-interp#84).** `fn
 sum_areas[T: Area](a: T, b: T)` called with a `Rect` and a `Square` ran here
@@ -3428,7 +3427,7 @@ implied by a clause about string holes.
 **`[type.str.concat]` — a char joins a str by `+` in either order
 (wolf-lang#278, wolf-interp#78).** `s + c` is `"{s}{c}"` and `c + s` is
 `"{c}{s}"`, the char contributing its scalar's UTF-8 bytes, and `s += c` is
-`s = s + c` in every place shape an assignment admits. A char is text (D58)
+`s = s + c` in every place shape an assignment admits. A char is text
 with exactly one rendering, which is the deciding difference from an `int`:
 `[type.str.concat.mix]` drops the two char rows and keeps `str + int` /
 `int + str` at E0409, because `+` is not a formatter and an int has a sign, a
@@ -4221,7 +4220,7 @@ and not one stopped.
   finding the pin produced is bigger than the lexer: the corpus DIRECTIVE
   reader did not strip it either, so `grammar/bom_at_start.lu` (the first
   corpus file whose first three bytes are `EF BB BF`), lost its whole `//!`
-  header, was therefore not a standalone entry (D59), joined its directory's
+  header, was therefore not a standalone entry, joined its directory's
   module, and collided its `main` with every sibling's. Thirty-two
   `grammar/` files answered E0302 `[mod.dup]` at the raw pin.
   `[gram.lex.source]` governs how the FILE is read, and the header is a run
@@ -4512,7 +4511,7 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
   before the terminator run is skipped. The note is not a blanket suffix: an
   empty list, a list that ended at its closer, and end-of-input (E0203) get
   none, because "add the comma" would be teaching a lie there. Wording is
-  outside the differential protocol (D22), so no record moved.
+  outside the differential protocol, so no record moved.
 - #198's string half answered at first sight. `\u{…}` inside a string
   literal at every width the bound admits:
   `strings/str_uni_leading_zeros.lu` runs (`\u{41}`, `\u{0041}`,
@@ -4551,7 +4550,7 @@ last thing lupin 0.1.21 deferred by name: `region r(cap: n)` bounds a
 region's ledger, a charge past the budget is `trap(alloc-contract)` at the
 allocating site, and inside a proc that trap is contained at the boundary
 and reaches the join as `fault(alloc-contract)`, wolf-lang#204's ruled shape for
-`[mem.region.cap.1-3]` and `[conc.proc.exit]` (D68, wolf-lang#187, now
+`[mem.region.cap.1-3]` and `[conc.proc.exit]` (wolf-lang#187, now
 closed). All three of the wave's cap witnesses flip from parse-refusal to
 running, and they compare relations rather than byte counts for the reason
 the account witnesses did: the clause denominates the budget in each tier's
@@ -4630,7 +4629,7 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
   missing comma should PRECEDE, byte-for-byte where wolf-lang#204 measured wolfc
   pointing. This parser's letter was the measured one, as it was for D67's
   trio at the previous pin.
-- The dist lane exists (D57). wolf-interp had no release workflow;
+- The dist lane exists. wolf-interp had no release workflow;
   every lupin release since 0.1.8 was a tag with no binary behind it.
   `.github/workflows/release.yml` mirrors wolf-lang's r03 dist matrix
   at all four tier-1 hosts and adds what that stub leaves to each repo:
@@ -5004,7 +5003,7 @@ verdict-identical before and after: the judge counts moved 304→310 run /
 nothing else.
 
 - The four standalone spellings, in module formation
-  (`[conf.directive.standalone]`, D59, #49). A file opts out of its
+  (`[conf.directive.standalone]`, #49). A file opts out of its
   directory's module by an explicit `member: false`, the `check:`+`phase:`
   entry pair (0.1.16's only exclusion), a script announcement (`#!` line or
   `pkg { … }` frontmatter), or a `_test.lu` name; an explicit `member:` key
@@ -5017,7 +5016,7 @@ nothing else.
   the marker, and the fix; an import whose files all opted out lists
   them; a directory with no `.lu` files gets a formation note instead
   of a layout assertion.
-- `#![` and `#[index(…)]` lex, parse, scope (D61, wolf-lang#169). `#![` is
+- `#![` and `#[index(…)]` lex, parse, scope (wolf-lang#169). `#![` is
   one token and the shebang narrows around it (`#!` not followed by `[`; the
   script witness stays green); the file-wide form is legal only as the
   file's first non-trivia construct (E0211 anywhere else, by position); the
@@ -5034,7 +5033,7 @@ nothing else.
   (X3, D56's kind). The human trap line renders the WRITER's numbers inside
   a 1-origin scope (`index 0 is outside…`, `2..9 (origin 1)`), the
   writer's-mode duty D61 puts on the machine whose report prints numbers.
-- `char` assignment copies (#50, D58). `d = c` then `{c}` printed
+- `char` assignment copies (#50). `d = c` then `{c}` printed
   `xx` under wolf and trapped use-after-move here; a `char` is now a
   copy value in the tier-0 move discipline exactly as `int` is.
 - Comma-grouped binders (D63 rider). `let`/`var` admit
@@ -5066,7 +5065,7 @@ doctrine).
 
 Released against pin `e561c6f` (the wolf-lang `e7abf03` to wolf-lang `e561c6f` wave; one bump, `a900b8c` →
 `e561c6f`). Corpus 403 → 422 files (389 entries + 33 members, including the
-corpus's FIRST four bare members, D59); coverage ratchets 153 → 157; anchors
+corpus's FIRST four bare members); coverage ratchets 153 → 157; anchors
 393 → 396; twelve of the thirteen new run-reaching entries match at first
 sight.
 
@@ -5086,7 +5085,7 @@ sight.
   wolf-lang `e561c6f` witness shape: the trap expression sits at 6:5; the compiled tier
   reports `  at ./trap_site.lu:6:5` (`[conf.trap.report]`, exit 134) and
   this machine `[mem.ub.defined] at 6:5` (exit 3); the KIND is the contract,
-  the statuses are per-machine documented facts (`[conf.trap.exit]`, D60;
+  the statuses are per-machine documented facts (`[conf.trap.exit]`;
   exit 3 does not move). The differential runner's trap-map site column
   stays a named follow-on.
 - A module sibling's fault names its file. A diagnostic raised in a `use`d
@@ -5134,7 +5133,7 @@ here BEFORE the bump; coverage ratchets 144 → 153. The seven char witnesses
 `faults/char_cast_*` twins), compare for the first time: 0 → 7, and the walk
 holds 0 mismatches.
 
-- Char literals lex (`[gram.lex.char]`, D58.5). `'a'` at every UTF-8 width,
+- Char literals lex (`[gram.lex.char]`). `'a'` at every UTF-8 width,
   with the string escape set plus `\'` (`\n \t \r \\ \' \" \0 \xNN \u{1–6
   hex}`). The malformed shapes are E0110 named refusals, one report per
   literal: empty, multi-scalar (a base-plus-combining-accent pair is two
@@ -5152,14 +5151,14 @@ holds 0 mismatches.
   loudest. `match` over char rides scalar identity; CHAR_LIT parses in
   primary, pattern, attr and const-argument positions.
 
-- The casts, with the trap (`[type.char.cast]`, D58.4). `char as int` is
+- The casts, with the trap (`[type.char.cast]`). `char as int` is
   total; `int as char` traps `overflow` (D56's closed family) on negative,
   on the surrogate gap `0xD800..=0xDFFF`, and above `0x10FFFF`, with the gap
   edges `0xD7FF`/`0xE000` and the last scalar `0x10FFFF` legal and
   witnessed. Everything else is refused by name: only `int` bridges into
   `char`.
 
-- `chars()` yields `List[char]` (`[mem.str.chars]`, D58.7). The scalars in
+- `chars()` yields `List[char]` (`[mem.str.chars]`). The scalars in
   string order; the width identity holds, the byte extent of a scalar is a
   function of its value, and a cursor advanced that way lands exactly on the
   boundaries `get` accepts (`chars_walk` witnesses it over 1/2/3/4-byte
@@ -5198,7 +5197,7 @@ sprint's merge in the log, and each registered what its wave demanded (the
 `90c90df`). Corpus 294 → 385 files, the walk green at the pin (385
 file(s), 0 failure(s)), and the run-ledger holds 0 mismatches throughout.
 
-- The version now tells the truth (D57, this release's own change).
+- The version now tells the truth (this release's own change).
   `--version` distinguishes a release build from everything else: built
   exactly at its `v{version}` tag, lupin prints the bare version; built
   anywhere else (trunk, a branch, no git at all), it prints
@@ -5225,8 +5224,8 @@ file(s), 0 failure(s)), and the run-ledger holds 0 mismatches throughout.
   nested named `fn` binds like a `let` (#38) and module identity is the full
   path, so same-leaf modules coexist (#39).
 
-- The literal tier and the width rules (`1f425c53`, `b682bcf3`, D52/D54). Int literals
-  adopt a float expectation and the operator bridge propagates it (D54); a
+- The literal tier and the width rules (`1f425c53`, `b682bcf3`). Int literals
+  adopt a float expectation and the operator bridge propagates it; a
   declared row resolves its tags one position wider, the D52 mirror;
   wrapping shift counts mask to the type's bit width (#42); the
   expected-type flow reaches container-argument position, so a full-range
@@ -5511,7 +5510,7 @@ programs / 295 records.
   new divergence at any tier.
 - Probe 1, region-scoped container lifetime (wolf-lang `fa1ede7`): agree on every defined
   shape, one gap declared. A container freed with its region, a callee
-  allocating into its *caller's* region (D12), growth across region chunks,
+  allocating into its *caller's* region, growth across region chunks,
   `freeze` outliving the building block, nested regions: identical on
   `lupin`, `--native` and `--release`. wolf-lang `fa1ede7` moved *toward* this machine's
   dynamic reading. The escape is the gap:
@@ -5532,7 +5531,7 @@ programs / 295 records.
   past-end, degenerate-empty, open-ended, inclusive, `^n` from-end): 28 of
   29 agree exactly. `bytes()` is unsigned 0..=255 on both, byte-length on
   both.
-- Probe 3, line-atomic print (D43): agree, and this machine was the prior
+- Probe 3, line-atomic print: agree, and this machine was the prior
   art. The interpreter renders a whole line and hands it to one `out()`
   call, with no yield point inside a `print`, so it was line-atomic by
   construction before D43 was ruled. Measured rather than asserted: eight
@@ -6194,7 +6193,7 @@ fail-files and the unsafe/checked memory tier: 164 → 175 files).
   identifier that names an in-scope enum variant is a *variant pattern*
   (matching the tag spelled bare or enum-qualified, payload half
   included); a capitalized identifier over a tag-shaped scrutinee is a
-  structural row-tag pattern (D30); everything else binds, including a
+  structural row-tag pattern; everything else binds, including a
   capitalized name over a non-error scrutinee, which is the
   counterparty's reading too. First-arm-always is dead:
   `match Ordering.Greater { Less => 1, Equal => 2, Greater => 3 }`

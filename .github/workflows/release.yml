@@ -1,4 +1,4 @@
-# The dist lane (lupin 0.1.22, D57). Mirrors wolf-lang's r03 dist matrix — the four
+# The dist lane (lupin 0.1.22). Mirrors wolf-lang's r03 dist matrix — the four
 # tier-1 hosts — and adds what that stub leaves to each repo: the D57 stamp is
 # ASSERTED on every host, and every archive is unpacked and smoke-run on the
 # runner that built it before it is allowed near the release page.

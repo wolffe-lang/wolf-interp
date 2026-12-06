@@ -144,7 +144,7 @@ pub enum Tok {
     /// bookkeeping in the lexer where it belongs.
     HashBracket,
     /// `#![` — the file-wide attribute opener, one dedicated token
-    /// (`[gram.attr.index]`, D61). The shebang rule is narrowed around it:
+    /// (`[gram.attr.index]`). The shebang rule is narrowed around it:
     /// a byte-0 `#!` is trivia only when the byte after it is not `[`
     /// (`[gram.lex.shebang]` — real interpreter lines start `#!/`).
     HashBangBracket,
@@ -429,7 +429,7 @@ struct StrFrame {
     /// first content line (when the opener's newline was dropped) and every
     /// line begun by a `\n` scanned as body TEXT. Never a line begun inside
     /// an interpolation, and never the opening delimiter's own remainder:
-    /// neither has a column the margin rule can measure (D74).
+    /// neither has a column the margin rule can measure.
     ///
     /// The layout rules are stated over SOURCE offsets rather than over the
     /// stripped text because their spans are source spans — the short line's
@@ -575,7 +575,7 @@ pub fn lex_bytes(bytes: &[u8]) -> Lexed {
 
 impl<'a> Lexer<'a> {
     fn run(&mut self) {
-        // `[gram.lex.source]` (D74): a byte order mark at the very START of a
+        // `[gram.lex.source]`: a byte order mark at the very START of a
         // file is STRIPPED — tolerated, never a diagnostic, and kept in place
         // by the formatter. Anywhere else the same three bytes are a stray
         // character, E0107, which `scan_token` reports where it finds one.
@@ -595,7 +595,7 @@ impl<'a> Lexer<'a> {
         // as a `//` line comment leaves it, so `[gram.lex.newline]`'s
         // terminator machinery is untouched — and since no token precedes it,
         // no terminator is inserted.
-        // …narrowed (D61, `[gram.attr.index]`): `#![` is the file-wide
+        // …narrowed (`[gram.attr.index]`): `#![` is the file-wide
         // attribute opener, one dedicated token, never a shebang — real
         // interpreter lines start `#!/`.
         if self.pos == 0 && self.src.starts_with("#!") && !self.src.starts_with("#![") {
@@ -988,7 +988,7 @@ impl<'a> Lexer<'a> {
             ',' => Tok::Comma,
             '@' => Tok::At,
             ';' => Tok::Term { explicit: true },
-            // `[gram.lex.source]` (D74): a byte order mark is stripped only at
+            // `[gram.lex.source]`: a byte order mark is stripped only at
             // offset 0. Reaching one HERE means it sits somewhere else in the
             // file, where the clause calls it a stray character and names
             // E0107 — its own code, because "a zero-width byte you cannot see"
@@ -1200,7 +1200,7 @@ impl<'a> Lexer<'a> {
 
     // -- char literals -----------------------------------------------------
 
-    /// `[gram.lex.char]` (wolf-lang `a900b8c`, D58): one Unicode scalar value between single
+    /// `[gram.lex.char]` (wolf-lang `a900b8c`): one Unicode scalar value between single
     /// quotes, with the string escape set plus `\'`. Malformed shapes are
     /// **E0110** with an [`Tok::Error`] token, one report each: an empty `''`;
     /// more than one scalar (a base-plus-combining-accent pair included — a
@@ -1692,7 +1692,7 @@ impl<'a> Lexer<'a> {
                         '\n' => {
                             // A multiline's body newline: the next byte begins
                             // a physical content line, which the margin rules
-                            // judge at the close (D74). Recorded here because
+                            // judge at the close. Recorded here because
                             // this is the only place a body line start is
                             // known — a `\n` ESCAPE puts a newline in the
                             // VALUE and none in the source, and a newline

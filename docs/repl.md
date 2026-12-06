@@ -28,7 +28,7 @@ this binary, and drift fails.
   line numbering (each entry restarts at offset 0, and an ownership
   fault's second span may point into an *earlier* entry), so the
   coordinate is entry-relative. The Elm-grade catalog
-  stays the compiler's (D22); the clause id is what the book cites.
+  stays the compiler's; the clause id is what the book cites.
 
 ## 2. Incremental definitions: the `[repl.*]` notes
 
@@ -57,7 +57,7 @@ exports them with the rest of the doc surface.
   and `:mem` shows that immediately.
 - `[repl.module]`. D31/D32 do not apply at the prompt. `use` is
   refused with this note. `:load file.lu` is textual inclusion into the
-  implicit module. (`import c "…"` is the C membrane, D17,
+  implicit module. (`import c "…"` is the C membrane,
   and not a module rule. It works at the prompt, so the `b8e33ab5` provenance
   machine is reachable from a `:trace` session.)
 - `[repl.trap.alive]`. A trap, UB finding, or diagnostic prints and

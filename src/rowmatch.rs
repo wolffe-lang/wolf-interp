@@ -2,7 +2,7 @@
 //! readings of the rulings #21 and #19 of 2026-10-02 (#168;
 //! wolffe-lang/wolf-lang#497 and #498).
 //!
-//! **`[type.row.match]`** (ruling #21, the clause wolf-lang#510 writes): the scrutinee
+//! **`[type.row.match]`** (the clause wolf-lang#510 writes): the scrutinee
 //! has type `T ! {row}`; an arm is a *row arm* (a tag of the row by name,
 //! binding its payload when it has one: `none => …`, `Io(e) => …`) or a
 //! *value arm* (any pattern over `T`); an identifier that names a tag of the
@@ -15,7 +15,7 @@
 //! a row arm with a value pattern, or an `@`-binding at the top of an arm,
 //! is refused by name.
 //!
-//! **`[type.row.defer]`** (ruling #19, wolf-lang#509 — wolf-lang PR #509): a `?`
+//! **`[type.row.defer]`** (wolf-lang#509 — wolf-lang PR #509): a `?`
 //! inside a `defer` or `errdefer` expression is **E0611** at compile time on
 //! every machine; the refusal reads the whole deferred expression (a call
 //! argument, an interpolation hole, a binding, a block), and a `?` inside a

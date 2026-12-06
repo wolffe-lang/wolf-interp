@@ -672,7 +672,7 @@ impl Session {
                 );
             }
             ItemKind::ImportC(header) => {
-                // `import c "…"` is the C membrane (D17), not a module rule:
+                // `import c "…"` is the C membrane, not a module rule:
                 // it works at the prompt so the `b8e33ab5` provenance machine is
                 // reachable from a `:trace` session.
                 let name: String = header.parts.iter().fold(String::new(), |acc, part| {

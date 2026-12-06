@@ -2050,7 +2050,7 @@ impl Machine {
     /// [`check_access`](Machine::check_access) for an access that reaches
     /// as `reach` — a read lend into the call being evaluated, or a local
     /// borrow — which a pending `mut` claim meets where an ordinary read
-    /// does not (ruling #17, [`Reach`]).
+    /// does not ([`Reach`]).
     fn check_access_as(
         &mut self,
         path: &Path,
@@ -4314,7 +4314,7 @@ impl Machine {
                     // Default mode: immutable for the whole call, caller retains
                     // (`[mem.tier0.mode.read]`).
                     let value: Value = match self.live_place(&arg.expr)? {
-                        // `[mem.tier0.excl.4]` (ruling #17): a `Copy` value
+                        // `[mem.tier0.excl.4]`: a `Copy` value
                         // passed `read` beside this call's own pending claim
                         // on it (`bump(mut a, a)`, `bump(mut p, p.x)`) is a
                         // read that ends before the call, not a lend: it is
@@ -4400,7 +4400,7 @@ impl Machine {
     /// An argument list a signal left before its call was entered
     /// (wolffe-lang/wolf-interp#163).
     ///
-    /// `[mem.tier0.excl.4]` (ruling #17): a `mut` argument's claim "takes
+    /// `[mem.tier0.excl.4]`: a `mut` argument's claim "takes
     /// effect when the call is entered"; `[mem.prov.tag]`: parameter entry's
     /// tag "is protected for the whole call". The call is never made, so
     /// there is no extent for the claim to take effect for and nothing for
@@ -5186,7 +5186,7 @@ impl Machine {
         self.bind_pattern(&binding.pattern, value)
     }
 
-    /// Evaluates an initializer under a float expectation (D54.1/D54.2). The
+    /// Evaluates an initializer under a float expectation. The
     /// expectation reaches down through the arithmetic/comparison operators that
     /// form one term (`[type.numlit.propagate]`), so an integer LITERAL at any
     /// leaf adopts float and the operator runs as float arithmetic. The reach is
@@ -5305,7 +5305,7 @@ impl Machine {
     }
 
     /// A cast's operand. #276 (wolf-interp#274; `[mem.tier0.move.3]`): an
-    /// adapter cast is a value conversion (D28: free, both ways), so a PLACE
+    /// adapter cast is a value conversion (free, both ways), so a PLACE
     /// cast by value is consumed as an initializer consumes it — a
     /// `Copy`-shaped value copied, anything else moved. Every cast of a
     /// non-`Copy` value the cast set admits is an adapter cast (into or out
@@ -6472,7 +6472,7 @@ impl Machine {
                 // is `()` whatever the tail's type". Through 0.1.43 this
                 // handed back the taken block's value, so `let mark = if c
                 // { "*" }` bound `"*"`. A raised row is no exception
-                // (ruling #34 = A, #186, wolf-interp#179): it is the
+                // (wolf-interp#179): it is the
                 // discard `[type.unit.discard]` says, wherever the `if`
                 // sits — bound by a `let`, or the tail of a fallible fn.
                 // Through 0.1.45 a raise out of the taken block left as the
@@ -6501,7 +6501,7 @@ impl Machine {
                 // would forge — an all-`Copy` arm leaves the scrutinee live,
                 // exactly as `consume_place` copies rather than moves.
                 //
-                // `[type.row.match]` (#168, ruling #21): when the
+                // `[type.row.match]` (#168): when the
                 // scrutinee is statically a `T ! {row}`, the match has two
                 // halves. A row value (a tag, not an enum variant) is tried
                 // against the ROW ARMS only — a tag of the row named bare or
@@ -6790,7 +6790,7 @@ impl Machine {
         let fmt_value = match &value {
             Value::Str(s) => Some(crate::fmtspec::FmtValue::Str(s)),
             // `[type.char.interp]`: a spec on a char hole takes the `str`
-            // spec surface — fill/align/width, width in BYTES (D25) — and a
+            // spec surface — fill/align/width, width in BYTES — and a
             // numeric spec (`{c:x}`) is the E0413 mismatch it looks like,
             // which `apply`'s class check reports below.
             Value::Char(c) => {
@@ -6912,7 +6912,7 @@ impl Machine {
             // eager half lives in sema's `raise_check` — by the time this
             // runs, an unresolvable raise has already been refused.
             //
-            // Re-derived against `[gram.expr.tagident]` (D52, `67f58acf`): the
+            // Re-derived against `[gram.expr.tagident]` (`67f58acf`): the
             // clause's return-position rule — the `return` operand and a
             // fallible function's TAIL check against the declared return
             // row, locals shadowing, module items losing — is implemented
@@ -7100,7 +7100,7 @@ impl Machine {
     /// The map is sema's `Module::variants` (variant name → the enums that
     /// declare it), the same table the variant-pattern rule reads, so a name
     /// is a variant here exactly when it is a variant there. A module is a
-    /// directory (D32), which is why one module's map is the whole question.
+    /// directory, which is why one module's map is the whole question.
     fn declares_variant(&self, owner: Option<&str>, variant: &str) -> bool {
         let module = self
             .frames
@@ -7272,7 +7272,7 @@ impl Machine {
             }
             UnOp::Not => match self.eval(operand)? {
                 Value::Bool(b) => Ok(Value::Bool(!b)),
-                // `[type.int.not]` (#212, wolf-lang#575, ruling #51 = A): `!` on
+                // `[type.int.not]` (#212, wolf-lang#575): `!` on
                 // an integer flips every bit at its own width — total, so
                 // it never traps. A byte widens to `int` first
                 // (`[type.byte.op]`).
@@ -7317,7 +7317,7 @@ impl Machine {
                     Access::Shared
                 };
                 // A borrow outlives the argument it is taken in, so a pending
-                // `mut` claim meets it as it would a lend (ruling #17).
+                // `mut` claim meets it as it would a lend.
                 self.check_access_as(&path, access, Reach::Borrow, span)?;
                 let value = self.read_path(&path, span)?;
                 self.fire(
@@ -7419,7 +7419,7 @@ impl Machine {
     /// at a primitive runs, the clause's "the instance calls the impl, and
     /// the impl is the builtin". A struct with no impl of the trait is
     /// refused in the checker's voice (E0301/E0502 — sema answers them
-    /// first where it can name the operand); nothing is synthesized (D49),
+    /// first where it can name the operand); nothing is synthesized,
     /// so a struct's `==` no longer compares structurally. An enum value
     /// with an impl dispatches; one without keeps this machine's structural
     /// tag comparison — the conservative side of the clause's "refused by
@@ -7546,7 +7546,7 @@ impl Machine {
             Add, BitAnd, BitOr, BitXor, Cmp, Div, Eq, Ge, Gt, Le, Lt, Mul, Ne, Rem, Shl, Shr, Sub,
         };
 
-        // `[type.byte.op]` (D72, wolf-lang#229): **every arithmetic and bitwise
+        // `[type.byte.op]` (wolf-lang#229): **every arithmetic and bitwise
         // operator widens a `byte` operand to `int` first, and the result is
         // `int`.** `b + 1`, `b * 2`, `b & 0x0F`, `b >> 4` and `b1 + b2` are
         // `int`-typed, so `200 as byte + 200 as byte` is 400 (the term is
@@ -7673,7 +7673,7 @@ impl Machine {
         // `[type.str.concat]` (wolf-lang#278, wolf-lang#279): **a `char` joins a `str`
         // by `+` in either order** — `s + c` is `"{s}{c}"` and `c + s` is
         // `"{c}{s}"`, the char contributing its scalar's UTF-8 bytes. A char
-        // is text (D58) with exactly one rendering, so the conversion is not
+        // is text with exactly one rendering, so the conversion is not
         // a formatter's choice the way an `int`'s is (sign, radix, width),
         // which is why `[type.str.concat.mix]` keeps `str + int` /
         // `int + str` at E0409 and drops only the two char rows. `{c}` here
@@ -7718,7 +7718,7 @@ impl Machine {
         // A float operand carries its float type onto an integer LITERAL in the
         // same term — `c * 1.8 + 32` and `c <= 200` with `c: f64` adopt the bare
         // `32`/`200` as f64 before the operator runs. Adoption is literal-only
-        // (D54.3): a concrete int VALUE never adopts, so the mixed-operand
+        //: a concrete int VALUE never adopts, so the mixed-operand
         // `unsupported` refusal below still fires for it. A bare `{float}`
         // literal meeting a bare `{integer}` literal with no concrete float
         // context (`1 + 2.0`) is the static ambiguity `[type.numlit.ambig]`
@@ -7830,7 +7830,7 @@ impl Machine {
             BitXor => Some(a ^ b),
             Shl if ty.mode == ArithMode::Wrapping => shift_count().and_then(|s| a.checked_shl(s)),
             Shr if ty.mode == ArithMode::Wrapping => shift_count().and_then(|s| a.checked_shr(s)),
-            // `[type.int.shift]` (ruling #77 A; #255, wolf-interp#251): on a
+            // `[type.int.shift]` (#255, wolf-interp#251): on a
             // plain integer a shift is arithmetic on the VALUE — `x << n` is
             // `x * 2^n`, `x >> n` the floor of `x / 2^n`, a negative count
             // traps. A count at or past the width is no case of its own, and
@@ -9906,7 +9906,7 @@ impl Machine {
         // arguments' literal-term contexts, as a free function's are (the
         // `self` parameter is the receiver, so the rest line up with the
         // arguments). Only the numeric context: the declared-row argument
-        // position (D52) keeps the reach it had here. A lent receiver is a
+        // position keeps the reach it had here. A lent receiver is a
         // builtin container, whose methods have no declaration.
         let sites: Option<Vec<ParamSite>> = value
             .as_ref()
@@ -10482,7 +10482,7 @@ impl Machine {
         let index = match last {
             // `project_index` lowered an origin-1 position by one; the
             // writer's number goes back to `builtin::index`, which lowers it
-            // again and renders it in the trap line (D61).
+            // again and renders it in the trap line.
             Proj::Index(i) if ordinal && *origin == 1 => Value::Int(i + 1, IntTy::INT),
             Proj::Index(i) if ordinal => Value::Int(i, IntTy::INT),
             Proj::Key(key) => key.to_value(),
@@ -10655,7 +10655,7 @@ impl Machine {
         Ok(element)
     }
 
-    /// The origin-1 checked shift (`[gram.expr.index.origin]`, D61): a
+    /// The origin-1 checked shift (`[gram.expr.index.origin]`): a
     /// spelled ordinal position lowers by one CHECKED subtraction — the one
     /// index value with no representable predecessor, `int.min`, traps
     /// `overflow` BEFORE the bounds question is asked (X3, D56's kind).
@@ -10672,11 +10672,11 @@ impl Machine {
     }
 
     /// A slice endpoint, resolved: the value, and whether it was spelled
-    /// end-relative (`^n` — already `len - n` here, D25). The flag is what
+    /// end-relative (`^n` — already `len - n` here). The flag is what
     /// lets the origin-1 lowering leave `^` endpoints exactly as origin 0
     /// resolves them.
     fn eval_index_endpoint(&mut self, expr: &Expr, len: Option<i128>) -> EResult<(i128, bool)> {
-        // `^n` counts from the end (D25): it resolves to `len - n` BEFORE
+        // `^n` counts from the end: it resolves to `len - n` BEFORE
         // the bounds/boundary question is asked, exactly as `[mem.str.get]`
         // words it for the recoverable twin.
         if let ExprKind::FromEnd(inner) = &*expr.kind {
@@ -11044,12 +11044,12 @@ impl Machine {
             );
         }
 
-        // `[type.char.cast]` (wolf-lang `a900b8c`, D58) — the char type's two numeric
+        // `[type.char.cast]` (wolf-lang `a900b8c`) — the char type's two numeric
         // bridges, and the only ones. `char as int` is total: every scalar
         // names its code point. `int as char` traps on a non-scalar —
         // negative, above 0x10FFFF, or the surrogate gap 0xD800..=0xDFFF —
         // as D56's trapping family, `trap(overflow)`: an admitted surrogate
-        // would mint a `char` no `str` could ever encode (D24). The gap
+        // would mint a `char` no `str` could ever encode. The gap
         // EDGES 0xD7FF and 0xE000 are legal and convert. Other widths cast
         // through `int`; everything else is refused by name.
         if target == "char" {
@@ -11094,7 +11094,7 @@ impl Machine {
                 )),
             };
         }
-        // `[type.byte.cast]` (D72, wolf-lang#229) — the byte type's two numeric
+        // `[type.byte.cast]` (wolf-lang#229) — the byte type's two numeric
         // bridges, and the only ones.
         //
         // `int as byte` TRUNCATES: it keeps the value's low eight bits and
@@ -11299,7 +11299,7 @@ impl Machine {
         Ok(coerce(value, Some(ty)))
     }
 
-    /// `[mem.unsafe.raw.4]` (ruling #36 = A, wolf-lang#574; #193): an
+    /// `[mem.unsafe.raw.4]` (wolf-lang#574; #193): an
     /// ordinary raw access of an integer pointee wider than a byte sits at a
     /// multiple of its width — its alignment — or it is §7 row L4. Asked
     /// before the provenance check and only of a pointer with an
@@ -11807,7 +11807,7 @@ impl Machine {
 /// The first `depth` projections of a path, rendered — the place that actually
 /// moved when a read of a deeper place traps.
 /// The byte/element length a `^n` endpoint counts back from, when the
-/// slicing target has one (D25: `str` counts bytes, collections count
+/// slicing target has one (`str` counts bytes, collections count
 /// elements).
 fn slice_len_of(target: &Value) -> Option<i128> {
     match target {
@@ -12054,7 +12054,7 @@ fn prim_type_names(value: &Value) -> Vec<String> {
 /// only")?
 ///
 /// Scalars and `str` are; aggregates are not. `str` is the judgement call: it
-/// owns bytes, but wolf strings are immutable views (D25) and treating them as
+/// owns bytes, but wolf strings are immutable views and treating them as
 /// non-`Copy` would make the dynamic machine *stricter* than the compiler,
 /// which is the one direction the sprint forbids.
 ///
@@ -12101,7 +12101,7 @@ fn moved_part(value: &Value) -> Option<(Vec<Proj>, Span)> {
 /// `[mem.region.scalar]` (wolf-lang#824, wolf-lang#816, #801, #822; #276,
 /// wolf-interp#271): a value that reaches no storage — a scalar, unit, and a
 /// tuple, struct or enum value made only of them, at any depth. An adapter
-/// of a scalar is that scalar here (D28: the cast retypes nothing). A `str`
+/// of a scalar is that scalar here (the cast retypes nothing). A `str`
 /// (its bytes live in the region that built them, `[mem.region.escape]`), a
 /// container, and anything reference-shaped is storage. Read off the value:
 /// a variant without a payload reaches nothing whatever its enum's other
@@ -12204,7 +12204,7 @@ fn is_copy(value: &Value) -> bool {
             // whole of D11's "simpler than safe".
             | Value::Raw(_)
             // The concurrency granules are reference-shaped ids into the
-            // scheduler: scope handles are passable capabilities (D16),
+            // scheduler: scope handles are passable capabilities,
             // channels and Mutexes are `sync`-shaped and share, proc handles
             // name a failure domain, durations are plain data (spec/03).
             | Value::Scope(_)
@@ -12399,7 +12399,7 @@ fn int_of_type(ty: &Type) -> Option<IntTy> {
 
 /// [`int_of_type`]'s value-position twin: the integer type a value-position
 /// type SPELLING names. `e[…]` is one production and type-vs-value is
-/// sema's call (D29), so `List[i32]`'s element annotation arrives as a
+/// sema's call, so `List[i32]`'s element annotation arrives as a
 /// value-position path and `List[wrapping[u64]]`'s as a value-position
 /// bracket apply (#43); the prefix-keyword forms arrive as real types.
 fn int_of_type_spelling(expr: &Expr) -> Option<IntTy> {
@@ -12471,7 +12471,7 @@ fn list_elem_of(callee: &Expr) -> Option<ElemTy> {
 /// integer LITERAL meeting a float operand adopts that float's type, so the
 /// operator runs as float arithmetic. Adoption is literal-only — a concrete int
 /// VALUE (`ty.literal == false`) is left untouched so the mixed-operand refusal
-/// still fires (D54.3, `[type.numlit.value]`).
+/// still fires (`[type.numlit.value]`).
 /// Is this expression syntactically `<receiver>.bytes()` — a zero-argument
 /// `bytes` method call, the one shape `[mem.str.view]` speaks about?
 ///

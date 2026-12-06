@@ -213,7 +213,7 @@ impl Report {
     /// The verdict-stability oracle: every explored schedule produced the
     /// same verdict, stdout and cleanup profile, and no decision escaped the
     /// stream. On a `sched-ev/0` machine this is the DRF-SC promise, checked
-    /// rather than claimed (`[proto.seed.equal]`, D14).
+    /// rather than claimed (`[proto.seed.equal]`).
     #[must_use]
     pub fn stable(&self) -> bool {
         self.outcomes.len() <= 1 && self.divergence.is_none()

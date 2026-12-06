@@ -116,7 +116,7 @@ pub enum SpecError {
     ZeroWithAlign,
     /// `'.'` with no digits after it.
     MissingPrecision,
-    /// A multi-byte fill cannot hit an exact byte width (D25).
+    /// A multi-byte fill cannot hit an exact byte width.
     MultiByteFill(char),
     /// An alignment character used as the fill (`{x:>>8}`) — it reads
     /// as a typo, never as intent.
@@ -554,7 +554,7 @@ pub fn f64_shortest(x: f64) -> String {
 }
 
 /// Width/fill/alignment (and the zero-pad path) around a rendered core.
-/// Width counts BYTES (D25) and never truncates.
+/// Width counts BYTES and never truncates.
 fn pad(core: String, v: FmtValue<'_>, spec: &FormatSpec) -> String {
     let width = spec.width.unwrap_or(0) as usize;
     if width <= core.len() {

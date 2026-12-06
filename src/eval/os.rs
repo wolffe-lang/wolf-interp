@@ -297,7 +297,7 @@ impl ChildTable {
     ///
     /// A refusal ends a program the compiler's machines would have carried
     /// on with: the program that started a job and then called
-    /// `os_signal_send` (refused by name, ruling #79 R8) would have signalled
+    /// `os_signal_send` (refused by name) would have signalled
     /// and waited its job there. Left alone, the job outlived the
     /// interpreter (wolf-lang#759 measured a `sh` and its `sleep` running in their
     /// group after lupin 0.1.52 exited). An exit or a trap is the program's
@@ -364,12 +364,12 @@ impl ChildTable {
 
     /// #217 (`[os.proc.status]`): `wait`, but a death by signal N answers
     /// `-N` (the platform's number) where `wait` raises `signal` — core or
-    /// not (ruling #88 R3 D).
+    /// not.
     pub(crate) fn wait_status(&mut self, handle: i128) -> Result<i128, Row> {
         self.wait_status_as(handle, false)
     }
 
-    /// wolf-lang#789 (`[os.proc.status]`, ruling #88 R3 D; wolf-interp#263): the
+    /// wolf-lang#789 (`[os.proc.status]`; wolf-interp#263): the
     /// same wait, every answer and row [`ChildTable::wait_status`]'s,
     /// except that a death by signal N that dumped core (std's
     /// `ExitStatusExt::core_dumped`, the host's `WCOREDUMP`) answers

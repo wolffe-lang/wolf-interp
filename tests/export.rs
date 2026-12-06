@@ -389,7 +389,7 @@ const RATCHET_FLOOR: usize = 395;
 // FILED_REGISTRY_HOLES notice until the registry re-gains the anchor.
 // 397 → 403 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave to v0.2.0 —
 // [gram.item.let] grows D63's grouped-binder clause, [mem.list.slice]
-// lands (#171), [type.str.concat] and its mix/cost children land (D62),
+// lands (#171), [type.str.concat] and its mix/cost children land,
 // and r03's spec-extract scanner fix RE-GAINS [gram.lex.ident]: the
 // wolf-lang#177 hole closes, the FILED_REGISTRY_HOLES waiver dies, and
 // the cross-check gates the token like any other again.
@@ -409,7 +409,7 @@ const RATCHET_FLOOR: usize = 395;
 // three children land with D68's ruling. Key sets diffed BOTH ways — four
 // added, NOTHING dropped (wolf-lang#177's lesson, still standing).
 // 411 -> 417 at v0.2.4 / 982f857 (lupin 0.1.25, the wolf-lang#236 merge): `[type.byte]` with
-// `.cast`/`.op`/`.interp` (D72) and `[os.net]` with `[os.net.unix]` (#227).
+// `.cast`/`.op`/`.interp` and `[os.net]` with `[os.net.unix]` (#227).
 // Key sets diffed BOTH ways — six added, NOTHING dropped (wolf-lang#177's
 // lesson, still standing).
 // 417 -> 422 at v0.2.5 / 6ade878 (`4d64d901`, wolf-lang v0.2.5): wolf-lang#240's spec/11
@@ -522,11 +522,11 @@ const RATCHET_FLOOR: usize = 395;
 // BOTH ways, the same set; spec/02 gains prose, no anchor.
 // 542 -> 544 at cdde128a (r26, wolf-lang v0.2.20 — the TAG): TWO. Key sets
 // diffed BOTH ways: two added, NOTHING dropped, no owner changed —
-// `mem.tier0.excl.4` (spec/02, ruling #17) and `type.row.else` (spec/10,
+// `mem.tier0.excl.4` (spec/02) and `type.row.else` (spec/10,
 // ruling #18). No new namespace.
 // 544 -> 546 at dfcc2f13 (r27, wolf-lang v0.2.21 — the TAG): TWO. Key sets
 // diffed BOTH ways: two added, NOTHING dropped, no owner changed —
-// `type.row.defer` (spec/10, ruling #19) and `type.row.match` (spec/10,
+// `type.row.defer` (spec/10) and `type.row.match` (spec/10,
 // ruling #21). No new namespace.
 // 546 -> 569 at 8e36bc1a (r28, wolf-lang v0.2.22 — the TAG): TWENTY-THREE.
 // Key sets diffed BOTH ways: twenty-three added, NOTHING dropped —
@@ -537,7 +537,7 @@ const RATCHET_FLOOR: usize = 395;
 // `abi.target.none.hooks` (spec/04, wolf-lang#543 to wolf-lang#557), `gram.item.attr.cfg`,
 // `gram.item.attr.set` (spec/01, wolf-lang#543), `mem.unsafe.sig` (spec/02, wolf-lang#549),
 // `os.fs.read_at`, `os.fs.seek`, `os.fs.std`, `os.fs.tell` (spec/11, #171),
-// `proto.record.first` (spec/06, ruling #28) and `type.numlit.cast.narrow`
+// `proto.record.first` (spec/06) and `type.numlit.cast.narrow`
 // (spec/10, wolf-lang#552). No new namespace.
 // 569 -> 595 at 294d626d (r30, wolf-lang v0.2.24 — the TAG, two releases
 // forward): TWENTY-SIX. Key sets diffed BOTH ways: twenty-six added,

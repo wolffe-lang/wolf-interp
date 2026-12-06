@@ -286,7 +286,7 @@ pub fn parse_header(source: &str) -> Result<Directives, DirectiveError> {
         }
     }
 
-    // `[conf.directive.standalone]` (D59): an explicit `member:` always
+    // `[conf.directive.standalone]`: an explicit `member:` always
     // decides; otherwise the entry pair decides — both `check:` and `phase:`
     // make an entry, a plain file is a member of its directory's module by
     // default. Half a pair names neither shape and is an error either way.
@@ -370,13 +370,13 @@ fn reject_duplicate<T>(
 /// [`parse_header`] performs, shared with the two lenient readers below.
 /// The source with a leading byte order mark stripped.
 ///
-/// `[gram.lex.source]` (D74): "A byte order mark at the very start of a file
+/// `[gram.lex.source]`: "A byte order mark at the very start of a file
 /// is stripped and is never a diagnostic." That governs how the FILE is read,
 /// and the directive block is a run of `//!` comments in that same file — so a
 /// header reader that does not strip it sees `\u{feff}//! check: …` as prose
 /// and the file loses its whole header. The consequence is not cosmetic:
 /// a corpus file with no `check:`/`phase:` pair is not a standalone entry
-/// (`[conf.directive.member]`, D59), so it joins its directory's module and
+/// (`[conf.directive.member]`), so it joins its directory's module and
 /// its `main` collides with every sibling's — which is exactly what
 /// `grammar/bom_at_start.lu` did to all 31 of its neighbours the moment the
 /// pin brought it (E0302, `[mod.dup]`).
@@ -396,7 +396,7 @@ fn header_lines(source: &str) -> impl Iterator<Item = &str> {
 }
 
 /// The `member:` key of a leading `//!` block, read leniently — the
-/// module-formation reading of `[conf.directive.standalone]` (D59): an
+/// module-formation reading of `[conf.directive.standalone]`: an
 /// explicit `member:` key always decides, whatever else the header carries
 /// or gets wrong. The strict corpus dialect ([`parse_header`]) refuses a
 /// `member: false` file with no entry pair; a build must not — the
@@ -719,7 +719,7 @@ mod tests {
         );
     }
 
-    // ---- the lenient module-formation readers (D59) -----------------------
+    // ---- the lenient module-formation readers -----------------------
 
     #[test]
     fn member_key_reads_the_key_alone_whatever_else_the_header_gets_wrong() {
@@ -1061,7 +1061,7 @@ mod tests {
 
     #[test]
     fn a_plain_file_is_a_member_by_default() {
-        // `[conf.directive.standalone]` (D59): no directives at all means
+        // `[conf.directive.standalone]`: no directives at all means
         // the file joins its directory's module — directory = module, and
         // plain files are members by default. `corpus/resolve/bare_sibling/`
         // is the pinned witness.

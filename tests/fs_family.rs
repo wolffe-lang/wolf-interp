@@ -84,7 +84,7 @@ fn the_file_a_program_writes_is_a_real_file_on_the_host() {
 
 #[test]
 fn a_missing_file_is_the_not_found_row_on_both_the_else_and_the_try_paths() {
-    // `corpus/fs/error_row.lu`: io errors are ROWS, not traps (D30) —
+    // `corpus/fs/error_row.lu`: io errors are ROWS, not traps —
     // handleable with `else`, or propagated with `?` to the documented
     // process outcome (the tag on stdout, exit 1).
     let dir = scratch("fs-not-found");

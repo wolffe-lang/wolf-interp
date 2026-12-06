@@ -564,7 +564,7 @@ struct Walk<'a> {
     /// function — the one scrutinee shape whose type sema-lite knows for
     /// certain (E0802's shape-degradation evidence).
     literal_lets: Vec<String>,
-    /// The subscript origin in lexical force (`[gram.attr.index]`, D61):
+    /// The subscript origin in lexical force (`[gram.attr.index]`):
     /// the file-wide `#![index(n)]` and the node markers, innermost wins —
     /// the same replay the parser performs to stamp `BracketApply`, here
     /// for W0317 (`.get` is origin-free; a literal fed to it inside a
@@ -811,7 +811,7 @@ impl Walk<'_> {
 
     fn unit(&mut self, unit: &crate::ast::Unit) {
         self.inner_attributes(&unit.inner_attrs);
-        // The file-wide origin (`#![index(n)]`, D61) — exactly the parser's
+        // The file-wide origin (`#![index(n)]`) — exactly the parser's
         // reading: only an exactly well-formed marker decides anything.
         if let Some(origin) = crate::parse::index_origin_of(&unit.inner_attrs) {
             self.origin = origin;
@@ -821,7 +821,7 @@ impl Walk<'_> {
         }
     }
 
-    /// The file-wide `#![…]` group (`[gram.attr.index]`, D61): strict from
+    /// The file-wide `#![…]` group (`[gram.attr.index]`): strict from
     /// birth. At v1 `index` is the only file-wide attribute — an inner
     /// attribute naming anything else is E0813, never ignored (a file-wide
     /// marker an implementation silently skipped would silently change how
@@ -855,7 +855,7 @@ impl Walk<'_> {
         self.index_markers(attrs);
     }
 
-    /// The origin marker's shape (`[gram.attr.index]`, D61): exactly one
+    /// The origin marker's shape (`[gram.attr.index]`): exactly one
     /// argument, the integer literal `0` or `1`, at most one `index` item
     /// per node. E0813 at the offending attr; the faulty marker took no
     /// effect (the parser stamps origins only from exactly well-formed
@@ -1036,7 +1036,7 @@ impl Walk<'_> {
         }
     }
 
-    /// W0305's fire-at-use (D52, `[gram.expr.tagident]`): a bare lowercase
+    /// W0305's fire-at-use (`[gram.expr.tagident]`): a bare lowercase
     /// identifier in a *checked position* whose expected declared row spells
     /// the name resolves LOCAL-first — the tightest scopes shadow, as
     /// everywhere — and the shadow warns where it happens, at the use. The
@@ -1405,7 +1405,7 @@ impl Walk<'_> {
     fn binding(&mut self, binding: &Binding) {
         self.shadow_binding_pattern(&binding.pattern);
         self.binder_variants(&binding.pattern);
-        // W0305's annotated-`let`/`var` position (D52): the annotation's row
+        // W0305's annotated-`let`/`var` position: the annotation's row
         // is the expected row of the initializer.
         if let Some(ty) = &binding.ty {
             let row = crate::sema::type_tags(ty);
@@ -1521,7 +1521,7 @@ impl Walk<'_> {
         self.capture_write(name, path.segments[0].span, true);
     }
 
-    /// The capture law (`[conc.task.spawn]`, D14), one door for all three
+    /// The capture law (`[conc.task.spawn]`), one door for all three
     /// spellings of a write to captured state.
     ///
     /// Inside a task closure, a write to a name the closure did not declare
@@ -1750,7 +1750,7 @@ impl Walk<'_> {
             ExprKind::Loop { body } => self.block(body),
             ExprKind::Return(value) => {
                 if let Some(value) = value {
-                    // W0305's return position (D52): the enclosing declared
+                    // W0305's return position: the enclosing declared
                     // return row is the expected row of the operand.
                     let row = std::mem::take(&mut self.ret_row);
                     self.tag_shadow_use(value, &row);
@@ -2136,7 +2136,7 @@ impl Walk<'_> {
             ));
         }
 
-        // W0305's argument position (D52): a call to a module-level fn whose
+        // W0305's argument position: a call to a module-level fn whose
         // parameter's declared row spells a bare-identifier argument that a
         // local also binds — the local wins, and the shadow warns at the use.
         if let ExprKind::Path(path) = &*callee.kind
@@ -4648,7 +4648,7 @@ mod tests {
         assert!(builtin.is_empty(), "{builtin:?}");
     }
 
-    // ---- W0305's fire-at-use (D52, [gram.expr.tagident]) ------------------
+    // ---- W0305's fire-at-use ([gram.expr.tagident]) ------------------
     //
     // A local named like a tag the expected declared row spells SHADOWS the
     // tag — locals win, matching resolution everywhere else — and the hazard
@@ -5417,7 +5417,7 @@ mod tests {
         assert!(found.is_empty(), "the wsm01 shape is clean: {found:?}");
     }
 
-    // ---- W0317: `.get(literal)` inside a 1-origin scope (D61, #167) -------
+    // ---- W0317: `.get(literal)` inside a 1-origin scope (#167) -------
 
     /// Every W0317 over one program, with its span's byte range.
     fn w0317_spans(source: &str) -> Vec<(usize, usize)> {

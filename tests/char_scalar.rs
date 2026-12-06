@@ -1,5 +1,5 @@
 //! lupin 0.1.15 — the scalar arrives: `char` per `[gram.lex.char]` and the
-//! `[type.char]` family (wolf-lang `a900b8c`, D58), reimplemented from the spec.
+//! `[type.char]` family (wolf-lang `a900b8c`), reimplemented from the spec.
 //!
 //! The lexical tier first: `'a'` with the string escape set plus `\'`, and
 //! the named refusals — E0110, spec-pinned, one report per malformed
@@ -525,7 +525,7 @@ fn a_char_prints_the_character() {
     // [type.char.interp]: `{c}` renders the scalar's UTF-8 encoding, in
     // interpolation and in `print` alike; the number is spelled, not
     // ambient. A spec on a char hole takes the str surface — width in
-    // BYTES (D25), so `é` at `<4` pads with two spaces.
+    // BYTES, so `é` at `<4` pads with two spaces.
     let src = "fn main() -> !int {\n    let w = '🐺'\n    let e = 'é'\n    print(\"wolf: {w}{e}\")\n    print(\"{w as int}/{w}\")\n    print(\"[{e:<4}]\")\n    0\n}\n";
     let observation = frontend::observe(src.as_bytes(), None);
     assert_eq!(
@@ -559,7 +559,7 @@ fn char_dispatches_through_match_by_scalar_identity() {
 #[test]
 fn char_assignment_copies_exactly_as_int_does() {
     // wolf-interp#50 (lupin 0.1.17): `char` is a copy value in the tier-0 move
-    // discipline exactly as `int` is (D58: a scalar, i32-shaped at every
+    // discipline exactly as `int` is (a scalar, i32-shaped at every
     // tier). Measured at 0.1.16, `d = c` MOVED `c` and the re-read trapped
     // use-after-move while the compiler printed `xx` — the human's live
     // reproducer, pinned here read-after-assign on both spellings.

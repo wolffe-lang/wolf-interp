@@ -408,7 +408,7 @@ impl<'a> Walk<'a> {
 
     /// A bare name nothing resolves — a local, an item, an import, a
     /// variant — spelled capitalized: at a checked position against the
-    /// function's own row it is a tag (`[gram.expr.tagident]`, D30).
+    /// function's own row it is a tag (`[gram.expr.tagident]`).
     fn is_tag(&self, name: &str) -> bool {
         if !name.starts_with(char::is_uppercase) || self.local(name).is_some() {
             return false;

@@ -111,7 +111,7 @@ fn exercise(source: &[u8]) {
             _ => {}
         }
         // Whatever happened, the record must be well-formed. A `fail` carries
-        // one or more error diagnostics (`[proto.record.first]`, ruling #28):
+        // one or more error diagnostics (`[proto.record.first]`):
         // a rung that lists every refusal — #189's attributes, the compiler's
         // E0705/E0820/E1301 rows — lists them by start, and the verdict is the
         // first one's code (wolf-interp#197; the one-diagnostic contract this

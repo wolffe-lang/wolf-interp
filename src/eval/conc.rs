@@ -715,7 +715,7 @@ impl Machine {
     }
 
     /// `w.monitor()` (`[conc.proc.2]`): the exit reason will arrive on this
-    /// channel as `exit(reason)` — a typed value, never unwinding (D30).
+    /// channel as `exit(reason)` — a typed value, never unwinding.
     pub(crate) fn proc_monitor(&mut self, proc: ProcId, span: Span) -> EResult<Value> {
         let chan = self.shared.sched.monitor(proc);
         self.drain_sched();

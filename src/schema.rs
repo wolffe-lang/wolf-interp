@@ -300,7 +300,7 @@ fn validate_diagnostics(checker: &mut Checker, entry: Option<&Value>, files: Opt
             continue;
         };
         // `[proto.record.diag]`: exactly {code, span, severity}. A `message`
-        // key here is the classic mistake (D22) and is caught by this loop.
+        // key here is the classic mistake and is caught by this loop.
         for key in fields.keys() {
             if !matches!(key.as_str(), "code" | "span" | "severity" | "file") {
                 checker.err(

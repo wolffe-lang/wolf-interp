@@ -54,7 +54,7 @@ fn lexes_clean(src: &str) {
 
 // ---------------------------------------------------------------------------
 // E0103 — a `"""` delimiter shares its line with text. One rule, one code,
-// both delimiters: the spec's closing sentence folds into it (D74).
+// both delimiters: the spec's closing sentence folds into it.
 // ---------------------------------------------------------------------------
 
 #[test]

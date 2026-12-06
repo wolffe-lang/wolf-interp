@@ -294,7 +294,7 @@ does not move is still tested in full at least every seventh night.
 
 **A PR merges only with a green `tier full` (or `tier release`) at its
 head**, and that is **the pull request's own run** at its final head
-(ruling #101 C): no label is needed, and `wolf/tools/lane-audit.sh` reads
+: no label is needed, and `wolf/tools/lane-audit.sh` reads
 wolf-interp as a verdict-only repository. Until #281 the pull request's
 push ran `tier pr`, the same jobs and entries since #270, and the
 `full-matrix` label ran them again for the merge; adding the label now

@@ -86,11 +86,11 @@ pub enum Rule {
     /// checking context supplies a type.
     LiteralDefault,
     /// `char as int` is total; `int as char` traps `overflow` on a non-scalar
-    /// — negative, above `0x10FFFF`, or the surrogate gap (wolf-lang `a900b8c`, D58).
+    /// — negative, above `0x10FFFF`, or the surrogate gap (wolf-lang `a900b8c`).
     CharCast,
     /// `byte as int` widens by zero-extension; `int as byte` truncates to the
     /// low eight bits and never traps — the only narrowing `as` in the
-    /// language that does not (wolf-lang#229, D72).
+    /// language that does not (wolf-lang#229).
     ByteCast,
 
     // -- §3 Tier 1: regions (`ad995d98`) ----------------------------------------
@@ -205,7 +205,7 @@ pub enum Rule {
     /// A closure captures its free variables by value at construction.
     Closure,
 
-    // -- errors as values (D30) -------------------------------------------
+    // -- errors as values -------------------------------------------
     /// `!T` values are ok-or-tagged; there is no unwinding.
     ErrUnion,
     /// Error tags are structural: a row entry needs no declaration.

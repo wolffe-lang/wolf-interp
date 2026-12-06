@@ -79,7 +79,7 @@ fn default_spec_root() -> PathBuf {
 /// spec/corpus pin, the sha every observation is made against.
 ///
 /// The version carries `+dev.<commit>` unless the build was made exactly at
-/// its own release tag (D57, decided in build.rs): a trunk build never
+/// its own release tag (decided in build.rs): a trunk build never
 /// claims to be the release, so the bare version names exactly one
 /// interpreter state and the wolf-side pairing can trust what it reads.
 fn version_string() -> &'static str {

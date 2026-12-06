@@ -431,7 +431,7 @@ verbatim:
 - **#129 item 2** `cli::a_failing_assert_s_message_rides_the_record_and_nothing_else_carries_one`
   — `left: Null right: "one is not two"` on a record whose verdict is
   `trap(assert)`. **Its first red was for the wrong reason**: the five
-  programs shared one directory, which is one module (D32), so every one
+  programs shared one directory, which is one module, so every one
   was `fail(E0302)` and the missing key was incidental. Caught when the
   same test stayed red on the FIXED tree; rewritten one directory per
   program (`c57415b`) and re-run red on the unfixed tree for the right
@@ -2211,8 +2211,8 @@ the corpus moves.
 ### DIV-2026-023 — `grammar/structlit_paren.lu` — **RESOLVED upstream at pin `a7f517e` (0.1.35): wolf-lang#341 re-pinned the header at wolf-lang#350 `2600f34`; the file matches at first sight**
 
 `if p == (Point { x: 0 }) { 0 } else { 1 }` under `check: pass`, `phase:
-resolve`. wolf-lang#328: `==` on a user type IS `Eq.eq`, nothing is synthesized
-(D49), and nothing named `Eq` in scope is E0301 — `traits/op_eq_no_trait.lu`
+resolve`. wolf-lang#328: `==` on a user type IS `Eq.eq`, nothing is synthesized,
+and nothing named `Eq` in scope is E0301 — `traits/op_eq_no_trait.lu`
 is the same program with a `let b` for the parenthesized literal.
 
 | | verdict |
@@ -2430,7 +2430,7 @@ is unusually explicit about this — "the parser refuses them in pattern
 position (E0201) **with a note that names the range form** — the diagnostic
 must say the word 'range', which is the papercut the book carried" — so the
 deliverable here is a *message*, which is precisely the axis
-`[proto.record.diag]` keeps off the wire (D22). A corpus directive cannot pin
+`[proto.record.diag]` keeps off the wire. A corpus directive cannot pin
 it and the differ cannot see it; the only thing that can is a test that reads
 the string, and `parse::tests::an_open_range_in_pattern_position_is_refused_by_name`
 is it. Same lesson as DIV-2026-021 one tier over: when the pinned surface is
@@ -2985,7 +2985,7 @@ The finding the pin produced, and it was not in the lexer.
 DIRECTIVE header is a run of `//!` comments in that same file, so a header
 reader that does not strip the mark sees `\u{feff}//! check: …` as prose and
 the file loses its entire header. A file with no `check:`/`phase:` pair is
-not a standalone entry (`[conf.directive.member]`, D59), so it joins its
+not a standalone entry (`[conf.directive.member]`), so it joins its
 directory's module, and its `main` collides with every sibling's:
 
 | | files answering `E0302` `[mod.dup]` |
@@ -3509,7 +3509,7 @@ The three probes the re-pin was run to answer:
 
 1. Region-scoped container lifetime (wolf-lang `fa1ede7`): AGREE on every defined shape,
    with one declared gap. A container built in a region and freed with it,
-   a callee allocating into its *caller's* region (D12, the reason the
+   a callee allocating into its *caller's* region (the reason the
    ambient region is dynamic rather than lexical), growth across several
    region chunks, `freeze` letting a container outlive the block that built
    it, and nested regions: all identical on `lupin`, `--native` and
@@ -3540,7 +3540,7 @@ The three probes the re-pin was run to answer:
    was swept over 29 ugly pairs (negative, inverted, mid-codepoint,
    past-end, degenerate-empty, open-ended, inclusive, and the `^n` from-end
    forms), and 28 of 29 agree exactly. The 29th is a new finding, below.
-3. Line-atomic print (D43): AGREE, and this machine was the prior
+3. Line-atomic print: AGREE, and this machine was the prior
    art. The interpreter renders a whole line, interpolation and all,
    and hands it to a single `out()` call; there has never been a yield
    point inside a `print`, so it was line-atomic by construction before
@@ -4361,7 +4361,7 @@ runs here (`exit(0)`, in the run ledger). Closed by the pin bump.
 ### DIV-2026-002 — `resolve/cycle/main.lu` — **resolved here, `859df403`**
 
 Interp suspected, confirmed. `sema::resolve_check` now enforces
-`[mod.cycle]` (D32): the module-use graph is walked depth-first and the
+`[mod.cycle]`: the module-use graph is walked depth-first and the
 back-edge that closes a cycle fails `E0303` at the closing `use` decl,
 span `[18,28]`, byte-identical to the counterparty's record. The corpus
 file is the regression test (it fails at `resolve` exactly as pinned).

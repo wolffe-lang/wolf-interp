@@ -306,7 +306,7 @@ enum TaskState {
 
 /// Exit reasons, closed set (`[conc.proc.exit]`).
 ///
-/// The fifth member is wolf-lang#204's ruled shape (D68, wolf-lang#187): a trap that
+/// The fifth member is wolf-lang#204's ruled shape (wolf-lang#187): a trap that
 /// fired on a task *inside* a proc is contained at the boundary and reaches
 /// the join as `fault(kind)`, where `kind` is one name from
 /// `[conf.trap.set]`'s closed vocabulary — containment adds no trap kind.
@@ -323,7 +323,7 @@ pub enum ExitReason {
 }
 
 impl ExitReason {
-    /// The reason as a value (D30: reasons are values, never unwinding):
+    /// The reason as a value (reasons are values, never unwinding):
     /// a structural tag `normal(v)` / `error(e)` / `killed` / `cancelled` /
     /// `fault(kind)`, which `reason.is_killed()`-style predicates and `match`
     /// both read.

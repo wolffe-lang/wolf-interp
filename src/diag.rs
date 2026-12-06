@@ -13,7 +13,7 @@
 //!
 //! - the eight `E000x` reservations (spec/01 §9),
 //! - `E0108`, named in `[gram.lex.str]` as the depth-32 lexer rail, and
-//! - `E0110`, named in `[gram.lex.char]` (wolf-lang `a900b8c`, D58) for malformed char
+//! - `E0110`, named in `[gram.lex.char]` (wolf-lang `a900b8c`) for malformed char
 //!   literals.
 //!
 //! Everything else in `E01xx`/`E02xx` is **this implementation's choice**. The
@@ -25,7 +25,7 @@ use std::fmt;
 
 use crate::protocol::Diagnostic;
 
-/// A byte-offset half-open span `[start, end)` (D25, `[gram.lex.source]`).
+/// A byte-offset half-open span `[start, end)` (`[gram.lex.source]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Span {
     pub start: usize,
@@ -124,7 +124,7 @@ impl Span {
 /// not rewrite source, so the note is not machine-applicable here — it is the
 /// same fact rendered for a human: a zero-width insertion point and the text
 /// that belongs at it. Like `message`, it is a quality concern and never
-/// reaches the wire (D22, `[proto.record.diag]`).
+/// reaches the wire (`[proto.record.diag]`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Help {
     /// Where the insertion goes — zero-width by construction for an
@@ -359,7 +359,7 @@ pub const E_UNTERMINATED_RAW: &str = "E0109";
 /// A malformed `char` literal — empty, multi-scalar, unterminated before the
 /// end of its line, or a `\x`/`\u` escape naming a non-scalar (the surrogate
 /// gap `0xD800..=0xDFFF`, or above `0x10FFFF`). **Spec-pinned by
-/// `[gram.lex.char]`** (wolf-lang `a900b8c`, D58): "Malformed shapes are E0110 with an
+/// `[gram.lex.char]`** (wolf-lang `a900b8c`): "Malformed shapes are E0110 with an
 /// `Error` token, one report each." This number was this implementation's
 /// unterminated-interpolation pick until the spec claimed it; that code moved
 /// to E0112 — see [`E_UNTERMINATED_INTERP`].
@@ -368,7 +368,7 @@ pub const E_BAD_CHAR_LITERAL: &str = "E0110";
 /// (`[gram.lex.str.escape]`). **Unpinned.**
 pub const E_BARE_BRACE_IN_STRING: &str = "E0111";
 /// An interpolation with no closing `}` (`[gram.lex.str]`). **Unpinned.**
-/// Sat at E0110 until `[gram.lex.char]` (wolf-lang `a900b8c`, D58) pinned that number for
+/// Sat at E0110 until `[gram.lex.char]` (wolf-lang `a900b8c`) pinned that number for
 /// malformed char literals; the unpinned code yielded to the spec-pinned one.
 pub const E_UNTERMINATED_INTERP: &str = "E0112";
 
@@ -447,12 +447,12 @@ pub const E_NESTING_RAIL: &str = "E0207";
 /// anywhere else it is a parse error (E0210)."
 pub const E_MODED_RECEIVER_DETACHED: &str = "E0210";
 /// A file-wide `#![…]` attribute anywhere but the file's first non-trivia
-/// construct. **Spec-pinned**: `[gram.attr.index]` (D61, wolf-lang `c1ca543`) — "Anywhere
+/// construct. **Spec-pinned**: `[gram.attr.index]` (wolf-lang `c1ca543`) — "Anywhere
 /// else it is refused (E0211), parsed but never in force."
 pub const E_INNER_ATTR_MISPLACED: &str = "E0211";
 /// An origin marker with bad arguments, a duplicated `index` item on one
 /// node, or an inner attribute naming anything this implementation does not
-/// know. **Spec-pinned**: `[gram.attr.index]` (D61, wolf-lang `c1ca543`) — refused by name,
+/// know. **Spec-pinned**: `[gram.attr.index]` (wolf-lang `c1ca543`) — refused by name,
 /// never ignored; the faulty marker takes no effect. Reported at this
 /// machine's resolve rung (wolfc's sema owns the same validation).
 pub const E_BAD_INNER_ATTR: &str = "E0813";
@@ -503,7 +503,7 @@ pub const UNPINNED_CODES: &[(&str, &str, &str)] = &[
     (E_BAD_NUMBER, "gram.lex.number", "malformed numeric literal"),
     // E_NOT_UTF8 (E0107) sat here until the 8e36bc1a pin (r28, wolf-lang
     // v0.2.22): wolf-lang#546's `rows/negative/first_stray_backtick.lu` pins
-    // `fail(E0107)` for a stray character (`[gram.lex]`, ruling #28), so the
+    // `fail(E0107)` for a stray character (`[gram.lex]`), so the
     // number is the corpus's to define and no longer this implementation's
     // to choose. Source that is not UTF-8 rides the same code, the way a
     // byte that began no token rode E0101, which the clause neither forbids
@@ -547,7 +547,7 @@ pub const UNPINNED_CODES: &[(&str, &str, &str)] = &[
     // E_NESTING_RAIL (E0207) sat here until the 8e36bc1a pin (r28,
     // wolf-lang v0.2.22): wolf-lang#546's `rows/negative/first_keyword_pattern.lu`,
     // `first_parse_before_lex.lu` and `first_parse_before_resolve.lu` pin
-    // `fail(E0207)` for "expected a pattern" (`[gram.pat]`, ruling #28;
+    // `fail(E0207)` for "expected a pattern" (`[gram.pat]`;
     // [`E_EXPECTED_PATTERN`], #189), so the number is the corpus's. The
     // rail still rides it here; the compiler answers the rail E0201
     // (measured by #189, 300 nested parens, one byte later than here).

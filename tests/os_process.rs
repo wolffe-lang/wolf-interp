@@ -73,7 +73,7 @@ fn kill_never_tombstones_and_the_wait_still_reaps() {
     // spent after it.
     let dir = scratch("process-kill");
     // The sleeper lives in its own directory: a sibling `.lu` would join
-    // the caller's module (D32) and collide on `main`.
+    // the caller's module and collide on `main`.
     let child_dir = scratch("process-kill-child");
     std::fs::write(
         child_dir.join("sleepy.lu"),

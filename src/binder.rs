@@ -15,7 +15,7 @@
 //! "In scope" is the compiler's set, which needs resolution alone: the enums
 //! the module declares (`Module::variants`), then the enums the FILE imports
 //! by item (`use m.Kind`, spelled by its alias when aliased; `use` is
-//! file-scoped, D32). Wolf has no builtin enum, so the prelude adds none.
+//! file-scoped). Wolf has no builtin enum, so the prelude adds none.
 //! Scope decides, not type, which is what lets this machine — which has no
 //! checker — answer it exactly as the compiler does. The std tree is not
 //! exempt: the compiler reports a W0801 wherever it arises.

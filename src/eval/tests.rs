@@ -172,7 +172,7 @@ fn a_whole_value_and_one_of_its_fields_conflict() {
 
 #[test]
 fn a_copy_read_argument_beside_a_mut_one_is_two_phase() {
-    // `[mem.tier0.excl.4]` (ruling #17, #161): a `mut` argument's claim takes
+    // `[mem.tier0.excl.4]`: a `mut` argument's claim takes
     // effect at call entry, and a bare `Copy` place passed `read` is a read
     // that ends before it — `f(mut p.x, p.x)` sees 1, and `a + b` is 2. Until
     // #161 this was D39's caller-side overlap trap.
@@ -1154,7 +1154,7 @@ fn division_by_zero_traps_rather_than_being_ub() {
 
 #[test]
 fn out_of_bounds_indexing_traps() {
-    // `[mem.ub.defined]`: "OOB index / split-code-point slice (D25) | trap
+    // `[mem.ub.defined]`: "OOB index / split-code-point slice | trap
     // `bounds`".
     let trap = trap_of(
         "fn main() -> int {\n\
@@ -1242,7 +1242,7 @@ fn debug_and_release_agree_because_there_is_only_one_semantics() {
     }
 }
 
-// -- errors as values (D30) -----------------------------------------------
+// -- errors as values -----------------------------------------------
 
 #[test]
 fn question_mark_propagates_an_error_without_unwinding() {

@@ -12,14 +12,14 @@ name: CI
 # (ci/is78/before.tsv); before #270 the merge held four of the org's five
 # macOS slots for 76-124 minutes (346 macOS-minutes of 743, ci/tl29.md),
 # and every macOS slot was in use a quarter of the time. So the EVENT picks
-# the matrix (ruling #92 R2, #270):
+# the matrix:
 #
 #   the nightly `schedule`; `workflow_dispatch -f tier=release`; a pull
 #   request carrying the `release-matrix` label (a release lane, before
 #   its tag)
 #       -> tier RELEASE: ubuntu, macOS and windows, three test shards and
 #          the ladder each, and the windows smoke. Every test on every OS.
-#   EVERY CODE PULL REQUEST'S PUSH (#281, ruling #101 C); a push to
+#   EVERY CODE PULL REQUEST'S PUSH (#281); a push to
 #   trunk; `workflow_dispatch`
 #       -> tier FULL, THE MERGE GATE: ubuntu's three shards and ladder in
 #          full, plus ONE windows and ONE macOS `smoke` job (the build, fmt,
@@ -653,7 +653,7 @@ jobs:
           echo "$out" | grep -Eq '"phase_reached":"run","seeded":false,"diagnostics":\[\],("warnings":\[\],)?"verdict":"exit\(0\)"'
 
       # `7a0de96a`: the schedule explorer, bounded, over the whole conc litmus tier
-      # — verdict stability (the DRF-SC promise, D14) as a process assertion
+      # — verdict stability (the DRF-SC promise) as a process assertion
       # on all three OSes. The budgets close the frontier on this corpus (the
       # library tests pin the exact schedule counts); here the process-level
       # half: green exit, a stable report, and the replay doors.
@@ -1031,7 +1031,7 @@ jobs:
   # which holds the concurrency group and leaves the newer run pending
   # behind it (pax run 38275354849).
   #
-  # A red NIGHTLY opens an issue (#265, ruling #92 R2): the windows heavy
+  # A red NIGHTLY opens an issue (#265): the windows heavy
   # shards and ladder run only there and at tier release, so the nightly's
   # red must reach a lane, not wait in the Actions tab. `ci/nightly-red.py`
   # names the red jobs and opens `nightly red: tier release on trunk`

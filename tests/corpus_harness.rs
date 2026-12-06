@@ -424,7 +424,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             char witnesses this sprint exists for —
     //             `strings/char_battery.lu`, `char_order.lu`,
     //             `char_interp.lu`, `chars_walk.lu` and the three
-    //             `faults/char_cast_*_trap.lu` twins (wolf-lang `a900b8c`, D58; wolfc-lane
+    //             `faults/char_cast_*_trap.lu` twins (wolf-lang `a900b8c`; wolfc-lane
     //             evidence only until this sprint's lexer/eval landed) —
     //             plus `strings/boundary_battery.lu`, the wolf-lang `dde12aa` and wolf-lang `53f6191` value
     //             witnesses `memory/carried_quotient_{pair,nested}.lu`,

@@ -101,7 +101,7 @@ NOT_SELECTABLE = ("plan", "tier", "nightly-red")
 # The jobs the merge gate leaves to the release matrix: one ladder
 # (ubuntu's) has no bundle to compare (#270).
 FULL_SKIPS = ("bundle-identical",)
-# #281 (ruling #101 C): no `pr` tier; a code pull request's run is `full`.
+# #281: no `pr` tier; a code pull request's run is `full`.
 TIERS = ("release", "full", "noop", "partial", "skipped")
 # The nightly's own tier, and how long a green one at the same commit covers a night (ci/covered.py).
 NIGHTLY = "release"

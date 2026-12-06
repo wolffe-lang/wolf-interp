@@ -68,7 +68,7 @@ before `main` and freed by the machine after `main` returns.
 no exception, and a machine with an empty ambient stack could not honour it.
 
 Function calls do not push. That is the whole implementation of "the default
-current region of a function body is its caller's current region" (D12).
+current region of a function body is its caller's current region".
 
 ## 3. The observable rules, and the trap each one raises
 
@@ -391,7 +391,7 @@ types to consult, so it approximates with what it has:
   same table lets a payload pattern `Rgb(r, g, b)` match a value built as
   `Color.Rgb(1, 2, 3)`;
 - otherwise, a capitalized identifier whose scrutinee is a tag-shaped
-  value (an error value) is a structural row-tag pattern (D30: rows need
+  value (an error value) is a structural row-tag pattern (rows need
   no declaration; the machine already reads unresolved capitalized names
   as tags in expression position). It matches on tag equality and never
   binds;
@@ -411,7 +411,7 @@ checker's (E0801 has no dynamic half): a match no arm of which applies is
 are outside `[gram.pat]` and rejected at parse with the counterparty's
 E0201 shape.
 
-### 6.8 `for` holds a read claim on the container it iterates (D40, 0.1.8)
+### 6.8 `for` holds a read claim on the container it iterates (0.1.8)
 
 Ruled, after two pins filed as S-11: `for x in xs` holds a read claim
 on the container for the loop's whole extent (ruling D40, 2026-08-12, the
@@ -554,7 +554,7 @@ The lupin v0.1.4 maintenance wave, three semantic repairs:
   `unsupported` instead of an invented block. `malloc`/`memset`/`memcpy`
   take one size or an explicit length and were audited correct.
 
-### 6.12 A write through a read-mode parameter traps (D39, 0.1.8)
+### 6.12 A write through a read-mode parameter traps (0.1.8)
 
 `[mem.tier0.mode.read]` always said the callee "reads a value that is
 immutable for the whole call". The gap was enforcement (ruling D39,
@@ -743,7 +743,7 @@ applied to the counter.
 
 ### 6.16 The cap is denominated in the model's units, and that is the clause's own answer (lupin 0.1.22)
 
-`[mem.region.cap.1]` (wolf-lang#204, D68, wolf-lang#187) puts a creation-time budget on
+`[mem.region.cap.1]` (wolf-lang#204, wolf-lang#187) puts a creation-time budget on
 §6.15's ledger, and because the ledger's units are a model, the budget is a
 budget in that model. The same source breaches here, on the native arena
 and under the checked machine at *different byte numbers* and, in general, at
@@ -1455,7 +1455,7 @@ with `text_zero` moved out of the one-truth shape rows.
 
 ### 6.21 wolf 0.2.34's calls and wolf-lang#824's rules, where this machine reaches them (#276, 0.1.56)
 
-wolf 0.2.34 (wolf-lang#803, wolf-lang#804; rulings #90, #93, #95, #97) added seven names
+wolf 0.2.34 (wolf-lang#803, wolf-lang#804) added seven names
 and two rules, and wolf-lang#824 (wolf-lang PR #824) three more rules; lupin 0.1.55
 resolved none of the names and answered none of the rules
 (wolf-interp#268, #269, #271–#275). Each is answered here as the compiled
@@ -1482,7 +1482,7 @@ standard library, and refused by name where it cannot. What it serves:
   is. Inside the tree the host decides every row, a loop of links included:
   the containment walk now tells a loop that stays inside the tree (the
   host's `ELOOP`, `io`) from a path that leaves it.
-- **`os_term_set_mode`'s bits 5–7** (`[os.term.mode]`, ruling #97): fields
+- **`os_term_set_mode`'s bits 5–7** (`[os.term.mode]`): fields
   of the mode now, so only bit 24 and above, or a negative mode, is
   `invalid`; past the shape the set is refused by name as before.
 

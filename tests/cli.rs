@@ -921,7 +921,7 @@ fn a_subcommand_name_wins_over_a_file_of_the_same_name() {
 
 #[test]
 fn a_scratch_directory_of_member_false_programs_runs_each_alone() {
-    // The wolf-interp#49 live reproducer (D59): three programs share one
+    // The wolf-interp#49 live reproducer: three programs share one
     // directory, each carrying exactly one `//! member: false` line, and
     // each builds and runs alone — no E0302 collision on `main`.
     let dir = std::env::temp_dir().join("lupin-d59-scratch-test");
@@ -1056,7 +1056,7 @@ fn version_names_the_binary_the_package_and_the_pairing() {
 /// not an agreement.
 #[test]
 fn a_failing_assert_s_message_rides_the_record_and_nothing_else_carries_one() {
-    // One directory per program: a directory is a module (D32), and two
+    // One directory per program: a directory is a module, and two
     // `main`s in one directory are E0302, not two programs.
     let program = |name: &str, source: &str| -> std::path::PathBuf {
         let dir = std::env::temp_dir()

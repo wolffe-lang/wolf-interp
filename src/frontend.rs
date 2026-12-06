@@ -532,7 +532,7 @@ fn observe_with_spans(
     }
 
     // -- parse -------------------------------------------------------------
-    // `[proto.record.first]` (ruling #28; wolf-interp#175): the parser runs
+    // `[proto.record.first]` (wolf-interp#175): the parser runs
     // over the lexer's recovered stream even when lexing failed, and the
     // earliest diagnostic of the two tiers is the record's — a lex error
     // only when nothing the parser finds starts before it. A deferred lex
@@ -593,7 +593,7 @@ fn observe_with_spans(
         observation
     };
     // The shared admission ladder (issue #22): the module laws the resolve
-    // rung owns (D32, E0302–E0305; DIV-2026-002..005), then the pin
+    // rung owns (E0302–E0305; DIV-2026-002..005), then the pin
     // statics (E0004; the E11xx capture law — issue #19's realignment) at
     // this machine's resolve rung with the counterparty's codes and spans,
     // first in source order, then the eager raise check (issue #12(c)).

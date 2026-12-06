@@ -18,7 +18,7 @@
 //! - `pub` / `pub(pkg)` gate cross-module access — cheap, and refusing to
 //!   honour it would make a private call silently succeed, which is worse than
 //!   declining to run it;
-//! - item signatures are taken at **face value** (D27): nothing here checks a
+//! - item signatures are taken at **face value**: nothing here checks a
 //!   type.
 //!
 //! The E03xx module-law family lives here too, since `859df403`. `2db56b73` deliberately
@@ -55,7 +55,7 @@ pub enum Def {
     /// A type alias, an enum, a trait, an impl — recorded so the name resolves,
     /// with no semantics attached at `2db56b73`.
     Opaque(&'static str),
-    /// Defined more than once in the same module (D32: file boundaries create
+    /// Defined more than once in the same module (file boundaries create
     /// no scopes). Dispatch is ambiguous, so using it is `unsupported`.
     Ambiguous,
 }
@@ -161,7 +161,7 @@ pub struct TagCtx {
     pub lenient: u32,
 }
 
-/// A second definition of a name in one module (D32: file boundaries create no
+/// A second definition of a name in one module (file boundaries create no
 /// scopes). E0302's primary span is the *second* definition site.
 #[derive(Debug, Clone)]
 pub struct DupDef {
@@ -209,7 +209,7 @@ pub struct Module {
     pub item_files: BTreeMap<String, String>,
     /// Duplicate definitions, in collection order.
     pub dups: Vec<DupDef>,
-    /// Headers this module pulled in with `import c "…"` (D17). The importer
+    /// Headers this module pulled in with `import c "…"`. The importer
     /// is c10's; what `resolve` needs is that the name `c` is bound, so
     /// `c.malloc` resolves to a namespace rather than to nothing.
     pub c_headers: Vec<String>,
@@ -284,7 +284,7 @@ pub struct Module {
     pub standalone: Vec<StandaloneSibling>,
 }
 
-/// One file that opted out of its directory's module (D59): the spelling it
+/// One file that opted out of its directory's module: the spelling it
 /// used, and the top-level names it defines (empty when the file does not
 /// parse — a standalone sibling's syntax is its own program's problem).
 #[derive(Debug, Clone)]
@@ -351,7 +351,7 @@ impl Program {
 
     /// Did `module` pull a C header in with `import c "…"`?
     ///
-    /// The name `c` is bound by the import (D17: "`import c` pulls a real
+    /// The name `c` is bound by the import ("`import c` pulls a real
     /// header through the importer"), and the interpreter needs exactly that
     /// much: whether `c.malloc` names the C namespace or nothing at all.
     #[must_use]
@@ -438,7 +438,7 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
     // stays E0301. An explicit `--std-root`/`LUPIN_STD` still wins, and the
     // search is exactly one directory: never an ancestor walk that could
     // adopt a stranger's `std/`. Last of all, the std beside the binary
-    // (ruling #29, [`default_std_root`]).
+    // ([`default_std_root`]).
     let beside = package_root.join("std");
     let default = default_std_root();
     let std_root: Option<&Path> = match std_root {
@@ -698,7 +698,7 @@ fn expand_foreign_aliases(program: &mut Program) {
         let mut changed = false;
         let mut diags = Vec::new();
         // Per file, the heads its spliced spellings reached through: `use`
-        // is file-scoped (D32), and so is its use.
+        // is file-scoped, and so is its use.
         let mut heads: Vec<(String, BTreeSet<String>)> = Vec::new();
         for unit in &mut module.units {
             let mut rewriter = RowRewriter {
@@ -958,7 +958,7 @@ fn load_module(
         parsed_units.push((display, source, parsed.unit));
     }
     // `[type.err.alias]`: an alias declared in any file of the module names
-    // tags in every file of it (D32: one directory, one module), so the rows
+    // tags in every file of it (one directory, one module), so the rows
     // are rewritten once every unit is parsed and before any is collected.
     let (names, mut units): (Vec<(String, String)>, Vec<Unit>) = parsed_units
         .into_iter()
@@ -978,7 +978,7 @@ fn load_module(
 }
 
 /// The standalone mark a `.lu` file carries, or `None` when the file is a
-/// member of its directory's module — `[conf.directive.standalone]` (D59).
+/// member of its directory's module — `[conf.directive.standalone]`.
 ///
 /// Membership is the default: a plain `.lu` file joins its directory's module
 /// with no marker. A file opts OUT by being a standalone entry, and the
@@ -1113,7 +1113,7 @@ fn type_head_name(ty: &Type) -> Option<String> {
 }
 
 /// The row tags a type spells — the *expected declared row* of a checked
-/// position (`[gram.expr.tagident]`, D52): a callee parameter's type at
+/// position (`[gram.expr.tagident]`): a callee parameter's type at
 /// argument position, a `let`/`var` annotation at initializer position.
 #[must_use]
 pub fn type_tags(ty: &Type) -> Vec<String> {
@@ -1359,7 +1359,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                 // `impl X { … }` is an inherent impl; `impl Iter for X { … }`
                 // implements the trait by name (`[gram.item.trait]`,
                 // `[mem.iter.impl]`). Methods land under the subject type's
-                // name; nothing here checks a type (D27 — face value).
+                // name; nothing here checks a type (face value).
                 let subject = def.subject.as_ref().unwrap_or(&def.trait_or_subject);
                 let trait_name = def
                     .subject
@@ -1522,7 +1522,7 @@ fn define(
 ///
 /// `Ordering.Less` names both, because the variant belongs to its enum. A
 /// BARE capitalized name in value position is an error row tag's spelling
-/// (D30, `[gram.expr.tagident]`), so a bare `Less` that no local, item,
+/// (`[gram.expr.tagident]`), so a bare `Less` that no local, item,
 /// import or declared row resolves is **E0301** — and when an enum this
 /// module declares carries a variant of that name, the diagnostic names the
 /// enum and offers `Ordering.` as the edit, machine-applicable when exactly
@@ -3037,7 +3037,7 @@ impl RowRewriter<'_> {
     }
 }
 
-/// `[mod.cycle]` (D32): imports form a DAG. E0303 at the `use` that closes
+/// `[mod.cycle]`: imports form a DAG. E0303 at the `use` that closes
 /// the cycle, found by depth-first walk from the root in declaration order.
 fn cycle_check(program: &Program) -> Option<Diag> {
     #[derive(Clone, Copy, PartialEq)]
@@ -3105,7 +3105,7 @@ fn cycle_check(program: &Program) -> Option<Diag> {
     walk(program, "", &mut marks, &mut path)
 }
 
-/// `[mod.dup]` (D32): every `.lu` file in a directory is one module, so a
+/// `[mod.dup]`: every `.lu` file in a directory is one module, so a
 /// second definition is a duplicate, not a shadow. E0302 at the second site.
 fn dup_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
@@ -3224,7 +3224,7 @@ fn member_dup_check(program: &Program) -> Vec<Diag> {
     out
 }
 
-/// `[mod.vis.private]` (D32): private is the default; only `pub`/`pub(pkg)`
+/// `[mod.vis.private]`: private is the default; only `pub`/`pub(pkg)`
 /// items are visible across modules. E0304 at the referencing member ident.
 fn private_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
@@ -3260,7 +3260,7 @@ fn private_check(program: &Program) -> Option<Diag> {
     None
 }
 
-/// `[mod.use.unused]` (D32): an unused import is a hard error, not a lint.
+/// `[mod.use.unused]`: an unused import is a hard error, not a lint.
 /// `use` is file-scoped, so usage is judged per file. E0305 at the bound name.
 fn unused_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
@@ -3476,7 +3476,7 @@ enum LitClass {
     /// #276 (wolf-interp#274): a value of an adapter (`type R = distinct
     /// bool`, `type N = distinct str`) — a parameter or binding declared
     /// with one, or a cast into one. The adapter casts its base both ways
-    /// (D28): `r as bool`, `true as R`, `n as str`, `"a" as N`.
+    ///: `r as bool`, `true as R`, `n as str`, `"a" as N`.
     AdapterBool,
     AdapterStr,
     Str,
@@ -3505,7 +3505,7 @@ struct TierWalk<'a> {
     /// The module's function items' declared closed rows, for E0809.
     rows: &'a BTreeMap<String, RowInfo>,
     /// Every top-level name this module declares, for [`unknown_cast_target`].
-    /// A module is a directory (D32), so this is the whole namespace a bare
+    /// A module is a directory, so this is the whole namespace a bare
     /// lower-case type name could resolve into.
     declared: &'a BTreeSet<String>,
     /// Present on [`tier_late_check`]'s walk only: the module's fn items
@@ -3932,7 +3932,7 @@ fn tier_check(program: &Program) -> Option<Diag> {
             }
         }
         // Every top-level name of the module, whatever it defines. A type
-        // name resolves into this namespace (D32: the directory is the
+        // name resolves into this namespace (the directory is the
         // module), and `Def` does not distinguish an alias from an enum —
         // both arrive as `Opaque` — so the set is names, not kinds. Used
         // only to decline judging a name that *does* resolve.
@@ -4574,7 +4574,7 @@ impl TierWalk<'_> {
             } if self.raw_local(operand) && !self.in_unsafe() => {
                 Some(ring_diag("a raw pointer read", expr.span))
             }
-            // `[type.int.not]` (#212, wolf-lang#575, ruling #51 = A): `!` reads
+            // `[type.int.not]` (#212, wolf-lang#575): `!` reads
             // `bool` and the integer types; on an operand this walk knows is
             // a float or a `str` it is E0409 at the operand, the compiler's
             // code and span.
@@ -4647,7 +4647,7 @@ impl TierWalk<'_> {
                 // the whole cast expression, `ty.cast.closed-set`).
                 //
                 // #276 (wolf-interp#274): save from an adapter of `bool`,
-                // which casts to its base (D28; `ready not ready` on every
+                // which casts to its base (`ready not ready` on every
                 // compiling machine) — an operand this walk classes as one,
                 // or one it cannot class where the program declares one.
                 let operand_class = self.classify(operand);
@@ -4794,7 +4794,7 @@ impl TierWalk<'_> {
                     if class == LitClass::Raw && !self.in_unsafe() {
                         return Some(ring_diag("a raw pointer read", expr.span));
                     }
-                    // E0411 — no `s[i]` character indexing exists (D25): a
+                    // E0411 — no `s[i]` character indexing exists: a
                     // single index cannot honestly name "a character".
                     if class == LitClass::Str
                         && let [crate::ast::IndexArg::Value(arg)] = args.as_slice()
@@ -5099,14 +5099,14 @@ impl TierWalk<'_> {
 }
 
 /// E1301's one shape: the operation named, the ring stated, no moralizing —
-/// the raw tier is simpler, not scarier (D11).
+/// the raw tier is simpler, not scarier.
 /// `x else 0 + 2..` — an `else` whose fallback is a range VALUE
 /// (`[gram.amb.else]`: the fallback takes a complete expression, so the
 /// range is the fallback's, wolf-lang#949 and wolf-lang#954, wolf-lang#932). Indexing a `str` with one
 /// is not a single index this rung can call E0411: the compiler declines
 /// the slice by name ("an open-ended or end-relative range as an `else`
 /// fallback"), and so does this machine, at run
-/// (`rows/else_fallback_range_refused.lu`, R-is82-2).
+/// (`rows/else_fallback_range_refused.lu`).
 pub(crate) fn else_falls_back_to_a_range(expr: &Expr) -> bool {
     let mut syntax = expr;
     while let ExprKind::Group(inner) = &*syntax.kind {
@@ -6959,7 +6959,7 @@ fn collect_pattern_refs(pattern: &Pattern, scope: &mut FileScope) {
             collect_expr_refs(hi, scope);
         }
         // Pattern paths mark their head *used* (E0305) but are not E0304
-        // candidates: a dotted error tag (`io.Error`) is structural (D30) and
+        // candidates: a dotted error tag (`io.Error`) is structural and
         // never a module member access.
         PatKind::Variant { path, fields } => {
             if let Some(head) = path.segments.first() {
@@ -8242,7 +8242,7 @@ fn tail_check(program: &Program) -> Option<Diag> {
     None
 }
 
-/// `[type.fn.never]` (#212, wolf-lang#572, ruling #50 = A): a fn declared
+/// `[type.fn.never]` (#212, wolf-lang#572): a fn declared
 /// `-> never` never returns. Its body holds no `return` — the first one is
 /// E0401 at the `return` — and its tail is not `()`: a tail [`unit_tail`]
 /// swears is unit is E0401 at the tail, the compiler's code and spans on its
@@ -9483,7 +9483,7 @@ impl RowWalk<'_> {
     /// from the declaration that made `s` a `str` (a literal, an annotation,
     /// a parameter). A `str` this walk cannot name stays on the dynamic path,
     /// and `s[i] = v` never reaches here: a single index on a `str` is E0411
-    /// first (D25, `strings/char_index_fail.lu`), read or written.
+    /// first (`strings/char_index_fail.lu`), read or written.
     fn str_place(&self, place: &Expr) -> Option<Diag> {
         let ExprKind::BracketApply { base, .. } = &*place.kind else {
             return None;
@@ -10785,7 +10785,7 @@ mod tests {
         assert_eq!(diag.code, crate::diag::E_LEADING_OPERATOR);
     }
 
-    // -- `[conf.directive.standalone]` (D59): the standalone set ------------
+    // -- `[conf.directive.standalone]`: the standalone set ------------
 
     #[test]
     fn the_standalone_set_is_the_four_d59_spellings() {
@@ -11589,7 +11589,7 @@ mod tests {
 
     #[test]
     fn str_char_indexing_is_e0411_and_slicing_is_not() {
-        // `corpus/strings/char_index_fail.lu`'s shape (D25).
+        // `corpus/strings/char_index_fail.lu`'s shape.
         let source = "fn main() -> !int {\n    let s = \"wolf\"\n    let i = 2\n    \
                       let c = s[i]\n    0\n}\n";
         let diag = resolve(source).expect("rejected");

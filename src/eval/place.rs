@@ -206,7 +206,7 @@ impl fmt::Display for Access {
 }
 
 /// One argument list's identity while it is being evaluated — what tells a
-/// `mut` claim's own call apart from a nested one (ruling #17).
+/// `mut` claim's own call apart from a nested one.
 pub type CallId = u64;
 
 /// Why an access is held open — the detail a conflict trap names.
@@ -230,7 +230,7 @@ pub enum HeldWhy {
 }
 
 /// An access held open for some extent: a call's, a borrow binding's, or a
-/// `for` loop's (D40).
+/// `for` loop's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Held {
     pub path: Path,
@@ -312,7 +312,7 @@ impl AccessSet {
     /// `[mem.tier0.mode.read]`.
     ///
     /// An ordinary access ([`Reach::Access`]): a pending `mut` claim meets it
-    /// only when it is exclusive (ruling #17).
+    /// only when it is exclusive.
     #[must_use]
     pub fn conflict(&self, path: &Path, access: Access) -> Option<&Held> {
         self.conflict_as(path, access, Reach::Access)
@@ -334,7 +334,7 @@ impl AccessSet {
     }
 
     /// Call entry: every claim `call`'s arguments hold pending takes effect,
-    /// and from here on meets every conflicting access (ruling #17).
+    /// and from here on meets every conflicting access.
     pub fn enter_call(&mut self, call: CallId) {
         for held in &mut self.held {
             if held.why == HeldWhy::Pending(call) {

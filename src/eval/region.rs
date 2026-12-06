@@ -211,7 +211,7 @@ impl fmt::Display for RegionState {
     }
 }
 
-/// Per-region strategy (D12, `[mem.region.create.1]`): "strategy changes cost
+/// Per-region strategy (`[mem.region.create.1]`): "strategy changes cost
 /// and §4 availability, never safety".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Strategy {

@@ -225,7 +225,7 @@ fn a_byte_order_mark_pushes_the_shebang_off_byte_zero() {
 
 #[test]
 fn a_byte_order_mark_is_stripped_at_offset_zero_and_stray_anywhere_else() {
-    // `[gram.lex.source]` (D74), both halves in one test. At the very start
+    // `[gram.lex.source]`, both halves in one test. At the very start
     // it is tolerated — the corpus runs `grammar/bom_at_start.lu` on every
     // lane — and anywhere else it is E0107, a stray character, spanning the
     // three bytes it occupies.

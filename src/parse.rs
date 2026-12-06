@@ -612,7 +612,7 @@ fn unclosed_delimiter(tokens: &[Token], error_at: Option<usize>) -> Option<Diag>
 /// The origin a node's attributes put in force, when the marker is exactly
 /// well-formed: a single-segment `index` attr whose input is one integer
 /// literal `0` or `1`, appearing once across the node's attributes
-/// (`[gram.attr.index]`, D61). Anything else decides NOTHING here — a faulty
+/// (`[gram.attr.index]`). Anything else decides NOTHING here — a faulty
 /// marker takes no effect (one mistake is one diagnostic, the resolve-rung
 /// E0813, never a scope of shifted subscripts). `pub(crate)` because the
 /// lint walk replays the same lexical scoping for W0317 (`.get` is
@@ -666,14 +666,14 @@ struct Parser<'a> {
     in_members: bool,
     /// Current syntactic nesting, against [`MAX_NESTING`].
     depth: usize,
-    /// The tail of a comma-grouped binding (`[gram.item.let]`, D63) parsed
+    /// The tail of a comma-grouped binding (`[gram.item.let]`) parsed
     /// at item position: the group is the SEQUENCE of single bindings, so
     /// `parse_item` returns the first and the unit/member loops drain the
     /// rest, in order, before parsing anything new.
     pending_items: std::collections::VecDeque<Item>,
     /// The same tail at statement position, drained by the block loop.
     pending_stmts: std::collections::VecDeque<Stmt>,
-    /// The subscript origin in lexical force (`[gram.attr.index]`, D61):
+    /// The subscript origin in lexical force (`[gram.attr.index]`):
     /// 0 — today's language — unless an `index` marker's scope encloses the
     /// current position. Purely lexical, so the PARSER is the tier that
     /// knows it; every `BracketApply` node is stamped with the value in
@@ -866,7 +866,7 @@ impl<'a> Parser<'a> {
     ///
     /// The primary span never moves: it stays on the offending token, byte
     /// for byte where the counterparty puts it. All that grows is the
-    /// sentence and the pointer, both of which `[proto.record.diag]` (D22)
+    /// sentence and the pointer, both of which `[proto.record.diag]`
     /// keeps off the wire.
     fn expect_list_close(
         &mut self,
@@ -996,7 +996,7 @@ impl<'a> Parser<'a> {
 
     fn parse_unit(&mut self) -> PResult<Unit> {
         let start = self.span().start;
-        // `inner_attribute` (`[gram.attr.index]`, D61): legal only as the
+        // `inner_attribute` (`[gram.attr.index]`): legal only as the
         // file's first non-trivia construct — after the shebang and any
         // `//!` header lines, before every declaration. Parsed here, once;
         // any later `#![` is E0211 (the item/stmt parsers refuse it).
@@ -1006,7 +1006,7 @@ impl<'a> Parser<'a> {
         }
         let mut items = Vec::new();
         loop {
-            // A comma-grouped binding's tail (D63) comes before anything new:
+            // A comma-grouped binding's tail comes before anything new:
             // the group IS the sequence of single bindings, in order.
             if let Some(item) = self.pending_items.pop_front() {
                 items.push(item);
@@ -1238,7 +1238,7 @@ impl<'a> Parser<'a> {
     fn parse_item(&mut self) -> PResult<Item> {
         let attrs = self.parse_attributes()?;
         // `#[index(n)]` on an item scopes the item's full lexical extent
-        // (`[gram.attr.index]`, D61) — same law as the statement form.
+        // (`[gram.attr.index]`) — same law as the statement form.
         let saved = self.origin;
         if let Some(origin) = index_origin_of(&attrs) {
             self.origin = origin;
@@ -1273,7 +1273,7 @@ impl<'a> Parser<'a> {
                 "gram.item.fn",
             ),
             Some(Tok::Kw("let" | "var" | "const")) => {
-                // A comma-grouped binding (D63) is the sequence of single
+                // A comma-grouped binding is the sequence of single
                 // bindings: the first is this item, the rest go to the
                 // pending queue the calling loop drains next.
                 let mut group = self.parse_binding_group()?.into_iter();
@@ -1648,7 +1648,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `let_item ::= 'let' binder (',' binder)* TERM` — comma-grouped binders
-    /// under one keyword (`[gram.item.let]`, D63), each binder a complete
+    /// under one keyword (`[gram.item.let]`), each binder a complete
     /// `pattern (':' type)? '=' expr`. Unambiguous by construction: every
     /// binder has its own `=`, call arguments are bracketed, and wolf has no
     /// unparenthesized tuple expressions, so a comma at statement depth can
@@ -1977,7 +1977,7 @@ impl<'a> Parser<'a> {
     fn parse_members_inner(&mut self) -> PResult<Vec<Item>> {
         let mut members = Vec::new();
         loop {
-            // The tail of a comma-grouped binding (D63), in order.
+            // The tail of a comma-grouped binding, in order.
             if let Some(item) = self.pending_items.pop_front() {
                 members.push(item);
                 continue;
@@ -2681,7 +2681,7 @@ impl<'a> Parser<'a> {
         let mut tail: Option<Box<Expr>> = None;
 
         loop {
-            // The tail of a comma-grouped binding (D63): the sequence of
+            // The tail of a comma-grouped binding: the sequence of
             // single bindings, drained in order before anything new.
             if let Some(stmt) = self.pending_stmts.pop_front() {
                 stmts.push(stmt);
@@ -2738,7 +2738,7 @@ impl<'a> Parser<'a> {
     fn parse_stmt(&mut self) -> PResult<Stmt> {
         let attrs = self.parse_attributes()?;
         // `#[index(n)]` scopes the annotated statement's FULL lexical extent
-        // (`[gram.attr.index]`, D61) — nested markers win innermost, so the
+        // (`[gram.attr.index]`) — nested markers win innermost, so the
         // outer origin is restored when this statement's parse ends.
         let saved = self.origin;
         if let Some(origin) = index_origin_of(&attrs) {
@@ -2799,7 +2799,7 @@ impl<'a> Parser<'a> {
         }
 
         if matches!(self.tok(), Some(Tok::Kw("let" | "var" | "const"))) {
-            // A comma-grouped binding (D63) is the sequence of single
+            // A comma-grouped binding is the sequence of single
             // bindings: the first is this statement, the rest go to the
             // pending queue the block loop drains next.
             let mut group = self.parse_binding_group()?.into_iter();
@@ -3001,8 +3001,8 @@ impl<'a> Parser<'a> {
     /// Tier 14: ranges, non-associative.
     ///
     /// `range_expr ::= r_end (('..' | '..=') r_end?)? | ('..' | '..=') r_end`
-    /// and `r_end ::= or_expr | '^' or_expr` — `^n` is a from-end endpoint
-    /// (D25), never an operator, which is why `..^1` needs no `..^` token.
+    /// and `r_end ::= or_expr | '^' or_expr` — `^n` is a from-end endpoint,
+    /// never an operator, which is why `..^1` needs no `..^` token.
     fn parse_range_expr(&mut self) -> PResult<Expr> {
         let anchor = "gram.expr.primary";
         let start = self.span().start;
@@ -5157,7 +5157,7 @@ mod tests {
         assert_eq!(rejects(&outside).code, diag::E_NESTING_RAIL);
     }
 
-    // -- `[gram.item.let]` (D63): comma-grouped binders ---------------------
+    // -- `[gram.item.let]`: comma-grouped binders ---------------------
 
     #[test]
     fn a_comma_grouped_binding_is_the_sequence_of_single_bindings() {

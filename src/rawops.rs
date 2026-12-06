@@ -139,7 +139,7 @@ pub fn raw_op_check(program: &Program) -> Option<Diag> {
 
 struct Walk<'a> {
     /// The module's top-level names: an item named `Order` or `fence`
-    /// shadows the builtin (D32: the directory is the module).
+    /// shadows the builtin (the directory is the module).
     items: &'a BTreeSet<String>,
     /// Locals in scope: `Some(p)` a raw pointer (with its pointee, when
     /// readable), `None` any other binding of the name.

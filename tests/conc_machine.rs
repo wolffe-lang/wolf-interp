@@ -936,7 +936,7 @@ fn main() -> !int {
 // (`[conc.proc.handle]`, `[conc.proc.join]` — wolf-lang#430, B21's rulings)
 // ---------------------------------------------------------------------------
 
-/// One program, one directory (D32: a directory is a module), observed the way
+/// One program, one directory (a directory is a module), observed the way
 /// `conform-run --json` observes it.
 fn record_of(name: &str, source: &str) -> wolf_interp::protocol::ObservationRecord {
     let dir = std::env::temp_dir().join(format!("lupin-is54-conc-{name}"));

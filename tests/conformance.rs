@@ -636,7 +636,7 @@ fn files_whose_ledger_stops_at_lex_fail_at_parse_with_their_pinned_code() {
     // is a match at first sight. It sorts between
     // `grammar/tuple_pattern_no_separator.lu` and `grammar/when_reserved.lu`.
     // wolf-lang#546's four `rows/negative/first_*` rows joined at 8e36bc1a (r28,
-    // wolf-lang v0.2.22; ruling #28, `[proto.record.first]`): E0202 at an
+    // wolf-lang v0.2.22, `[proto.record.first]`): E0202 at an
     // unclosed `(` one byte before a string's E0102
     // (`first_boundary_before_lex.lu`) and E0207 "expected a pattern" three
     // times (`first_keyword_pattern.lu`, `first_parse_before_lex.lu`,

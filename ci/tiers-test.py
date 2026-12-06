@@ -14,7 +14,7 @@
       of the workflow's or whose needs it leaves out, an entry that is
       none, entries without the test job, a tier beside jobs, and a tier
       a dispatch cannot ask for.
-  T2  the pull-request tiers by path: code is full (ruling #101 C);
+  T2  the pull-request tiers by path: code is full;
       prose alone is noop; prose beside code is full. What tests read is never prose: README.md,
       docs/manual/, docs/repl.md, and every tracked path under the vendored
       spec and corpus.

@@ -164,7 +164,7 @@ message, the clause it enforces, and where — `line:col`, 1-based, columns
 counted in characters (`[conf.trap.render]`; the raw byte span stays on
 `--json`'s `x-trap-span`). At the front door the diagnostic prints to
 stderr and the process exits `3`. That status is per-machine by
-`[conf.trap.exit]` (D60): the native tier exits 134 for the same fault, so
+`[conf.trap.exit]`: the native tier exits 134 for the same fault, so
 conforming tools compare the *kind* and leave the status number alone:
 
 ```console
@@ -219,7 +219,7 @@ member:   true | false
 
 The header matters even outside the corpus, because of the module rule:
 directory = module, so sibling `.lu` files are one module unless a file
-opts OUT as a standalone entry (`[conf.directive.standalone]`, D59).
+opts OUT as a standalone entry (`[conf.directive.standalone]`).
 The standalone set has four spellings: a `//! member: false` line
 (the ordinary opt-out — several programs sharing one scratch directory is
 one header line per program), the `check:` + `phase:` entry pair, a

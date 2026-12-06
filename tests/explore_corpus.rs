@@ -3,7 +3,7 @@
 //! spec/03 §5 (`sched-ev/0`) and spec/06 `[proto.seed]` promise that a
 //! conforming program's observable behavior is a function of its schedule
 //! *seed alone* — and a safe-tier program with no deliberate order dependence
-//! must be observably identical on **every** schedule (the DRF-SC claim, D14).
+//! must be observably identical on **every** schedule (the DRF-SC claim).
 //! This suite runs the explorer over the whole `conc/` litmus tier as proof:
 //! any file that is not schedule-independent would fail here as a
 //! top-severity finding, named rather than absorbed.
