@@ -494,3 +494,8 @@ fn header_borrow_escape_conservatism() {
 fn header_if_unit_tail() {
     refuses("header_if_unit_tail", "E0401", "if let n = 3; n > 0 { n } else { n }", "unit context");
 }
+
+#[test]
+fn header_while_unit_tail() {
+    refuses("header_while_unit_tail", "E0401", "while let n = 0; n > 0 {}", "must return");
+}
