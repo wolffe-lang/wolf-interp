@@ -104,3 +104,8 @@ fn header_after_while() {
 fn header_nested_shadow() {
     runs("header_nested_shadow", "3\n1\n");
 }
+
+#[test]
+fn header_let_field_write() {
+    refuses("header_let_field_write", "E0410", "p.x", "immutable");
+}
