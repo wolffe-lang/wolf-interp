@@ -74,3 +74,8 @@ fn while_rebind() {
 fn while_header_jumps() {
     runs("while_header_jumps", "3:2\n77\n");
 }
+
+#[test]
+fn refuse_two_binders() {
+    refuses("refuse_two_binders", "E0201", "y", "one binder");
+}
