@@ -79,3 +79,8 @@ fn while_header_jumps() {
 fn refuse_two_binders() {
     refuses("refuse_two_binders", "E0201", "y", "one binder");
 }
+
+#[test]
+fn refuse_missing_semicolon() {
+    refuses("refuse_missing_semicolon", "E0201", "\n", "literal `;`");
+}
