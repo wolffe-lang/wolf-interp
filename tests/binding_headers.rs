@@ -499,3 +499,20 @@ fn header_if_unit_tail() {
 fn header_while_unit_tail() {
     refuses("header_while_unit_tail", "E0401", "while let n = 0; n > 0 {}", "must return");
 }
+
+#[test]
+fn header_allocation_counts() {
+    let mut counts = Vec::new();
+    for variant in ["header", "desugared"] {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/binding_headers/header_allocation_counts").join(variant).join("main.lu");
+        let source = std::fs::read(&file).unwrap();
+        let (r, seen) = wolf_interp::observe_record_traced(&file, &source, None, wolf_interp::eval::Trace::Memory);
+        assert_eq!(r.verdict.to_string(), "exit(0)", "FAIL header_allocation_counts: {variant}: {r:?}");
+        assert_eq!(seen.stdout, "4:6\n");
+        let allocations = seen.trace.iter().filter(|line| line.contains("Alloc [mem.model.alloc]")).count();
+        assert_eq!(allocations, 4, "FAIL header_allocation_counts: {variant}: {:#?}", seen.trace);
+        let regions = seen.trace.iter().filter(|line| line.contains("RegionCreate ")).count();
+        counts.push((allocations, regions));
+    }
+    assert_eq!(counts[0], counts[1], "FAIL header_allocation_counts: no hidden region or allocation");
+}

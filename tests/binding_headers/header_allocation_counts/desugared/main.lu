@@ -1,0 +1,8 @@
+struct Item { n: int }
+fn main() -> !int {
+var calls = 0
+var total = 0
+loop { let item = Item { n: { calls += 1; calls } }; if !(item.n < 4) { break }; { total += item.n } }
+print("{calls}:{total}")
+0
+}
