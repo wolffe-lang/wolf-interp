@@ -20,8 +20,8 @@ to implement. P1's row text now names the protected foreign-write explicitly;
 this machine always landed protectors on P1, and the reviewed snapshot moved
 with the wording. Each subsection below carries its own status line.
 
-Audience: the compiler's static region and `shared` checkers (s19–s21), the
-unsafe-tier implementation tests (s22), the compiler's shipped miri-lite (s23),
+Audience: the compiler's static region and `shared` checkers, the
+unsafe-tier implementation tests, the compiler's shipped miri-lite,
 and the differential protocol (spec/06). The miri-lite is diffed against this
 document. This document says what the *dynamic* machine does, so the static
 checker's obligation can be stated in terms of it instead of in terms of prose.
@@ -251,7 +251,7 @@ set.
 > as the record of what the corpus said before the repair.
 
 The file's `main` called `build_config()`, which was declared nowhere in the
-file, nowhere else in `corpus/`, and was not in the ambient std stub (s13's
+file, nowhere else in `corpus/`, and was not in the ambient std stub (the compiler's
 list). The other half of the same sentence was this tail:
 
 ```
@@ -339,7 +339,7 @@ machine.
 *(Update, `d5a02cff`, wolf-interp#35.)* A region whose value rides out of the
 dying scope (a block tail, a `return`, a `break` value) is not swept:
 a return is a move and a region is affine (X4, `[mem.region.create.2]`),
-so the adopting binding owns the free now (wolf_mem's s20 ret-region
+so the adopting binding owns the free now (wolf_mem's ret-region
 shape; `corpus/memory/region_value_return.lu` runs to the compiled
 lanes' exit). Only the region value transfers this way: a container
 merely allocated in the dying region does not carry its home out, and
@@ -359,12 +359,12 @@ and §1 forbids that direction.
 `corpus/memory/region_move_while_open.lu` (whose first statement is
 `channel[region](1)`) never reaches its region check. The dynamic counterpart of
 E1005 is implemented and exercised by `tests/faults/region_move_open.lu`
-instead. Region transfer across procs is ic03's; the unsafe tier is `b8e33ab5`'s.
+instead. Region transfer across procs is the concurrency work's; the unsafe tier is `b8e33ab5`'s.
 
 *(Update, `859df403`: spec/03 pinned `channel`, and the file now runs and traps
 `region-fault`. CI asserts it. The rest of the list stands.)*
 
-### 6.6 Declared types do not coerce at struct construction (found is11, filed)
+### 6.6 Declared types do not coerce at struct construction (found and filed)
 
 Passing a literal to an `int` parameter adopts the parameter's type
 (`f(42)` where `fn f(x: int) -> int` yields an `i64`), but constructing a
@@ -373,7 +373,7 @@ own `i32`, observable at the REPL as `:type c.limit` → `i32`. Coercion is
 the type checker's property and sema-lite takes signatures at face value,
 so the inconsistency cannot produce a spurious fault. The two positions
 still disagree with each other, which is a wart. Filed
-during the is11 sweep instead of changed: aligning either direction is a
+during the sweep instead of changed: aligning either direction is a
 behavior change, and the code that owns literal typing is the compiler's
 half of the split.
 
@@ -460,7 +460,7 @@ approximations are these:
 - int → int narrowing range-checks and traps `overflow`.
   `wrapping[T]` / `saturating[T]` *targets* reduce by their own mode
   instead, and the cast into a wrapping type is how intended overflow is
-  spelled. The compiler defers narrowing ("range-check semantics, s27"),
+  spelled. The compiler defers narrowing ("range-check semantics"),
   which is the same reading, unexecuted.
 - The non-bridges stay refused (`unsupported`, mirroring wolfc's
   E0805): no truthiness (`bool as int`), no stringly casts (`int as
@@ -473,7 +473,7 @@ conservatism class, visible in every differential and not a divergence.
 
 ### 6.10 `Iter` dispatch, row-tag patterns, and the `assert` intrinsic (0.1.3)
 
-The s27 spec realignments, and the sema-lite depth each one gets:
+The spec realignments, and the sema-lite depth each one gets:
 
 - `[mem.iter.for]`. `for` over a non-builtin operand looks up `next`
   among impl-block methods of the operand's *struct type name*, and only
@@ -482,7 +482,7 @@ The s27 spec realignments, and the sema-lite depth each one gets:
   verbatim, `var it = e; loop { let pat = (mut it).next() else { break };
   body }`, so *any* raise from `next` ends the loop, not only `done`,
   as the bare `else` reads. Method dispatch is dynamic (by the
-  receiver's runtime type). The s17 resolution *order* is honored
+  receiver's runtime type). The resolution *order* is honored
   (inherent wins, `Trait.method(x)` reaches the shadowed one), and trait
   default bodies remain `unsupported`.
 - Lowercase row tags (issue #12). At a raise site, a bare lowercase
@@ -572,7 +572,7 @@ call-site spelling. A body-scope local shadowing the parameter's name is an
 ordinary local and writes freely. wolfgang's static half (a new
 memory-family code, wolf-lang `26fa98e`) is the same rule at the other rung. The
 caller-side overlap half (`f(mut a, a.x)`) trapped here from before 0.1.8
-until #161: ruling #17 (2026-09-30, `[mem.tier0.excl.4]`) makes a `mut`
+until #161: the two-phase ruling (2026-09-30, `[mem.tier0.excl.4]`) makes a `mut`
 argument's claim take effect at call entry, so a later argument's read of
 the claimed place — a bare `Copy` place passed `read` included — runs with
 the value from before the call, while a write, a move, a second claim or a
@@ -972,7 +972,7 @@ What the model claims, clause by clause:
 | never calling `free` | `[mem.ub.defined]` "Memory leak … defined, safe" | reported on `Run::host_leaks`, never faulted |
 
 What this is not. It is not a claim about any real libc, and it is not a
-claim that these are the semantics the compiler must reproduce. s22 links
+claim that these are the semantics the compiler must reproduce. The compiler links
 against a real C library, which has differences this model cannot have: real
 `malloc` can fail, and real `memcpy` on overlapping ranges is UB where this one
 is not. The claim is narrower, and it is the only one the oracle needs: *given*
@@ -985,11 +985,11 @@ document gives. Declining there is the same rule as declining `c.strlen`.
 
 ## 9. Findings against `spec/02-memory-model.md` §5–§7 (`b8e33ab5`)
 
-### 9.1 §6's state set and the s04 sketch disagree on a name (low)
+### 9.1 §6's state set and the memory model's sketch disagree on a name (low)
 
 `[mem.prov.state]`'s table names the states `Reserved | Active | Frozen |
-Disabled`. The `b8e33ab5` sprint file's own sketch draws `Reserved → Unique → Frozen →
-Disabled`. The sprint says s04 is normative and that "the machine and the spec
+Disabled`. The `b8e33ab5` plan's own sketch draws `Reserved → Unique → Frozen →
+Disabled`. The plan says the memory-model spec is normative and that "the machine and the spec
 must agree on the state set exactly", so this machine implements `Active` and
 the sketch's `Unique` is the stale spelling. Recorded because a reader coming
 from the sprint file looks for `Unique` and does not find it, and because
@@ -1025,14 +1025,14 @@ the language surface has no split wide-store form to spell a tear with: wolf-lan
 volatile methods are one access of the pointee's width per call
 (`[mem.unsafe.volatile.2]`) and wolf-lang#593's atomics one indivisible operation each
 (#201). The row is therefore listed as `Coverage::Unreachable` with that reason
-instead of silently absent, and ic03's interleavings make it reachable.
+instead of silently absent, and the concurrency interleavings make it reachable.
 §7/C1 carries the sprint's `deferred(concurrency)` mark for the same reason, one
 campaign further out.
 
 ## 10. Deliberate approximations in the **concurrency** machine (`859df403`)
 
 Status: drafted by `859df403` at pin `67c977f`, the first executable test of
-`spec/03-concurrency.md`. Revised by `7730fc52` at pin `843174f`, whose s20
+`spec/03-concurrency.md`. Revised by `7730fc52` at pin `843174f`, whose
 S-batch turned findings S-1..S-8 into clauses (see §10.5 for the
 confirmations and the two realignments). This section records what *this
 machine* chose where the spec left room, and why every choice keeps the
@@ -1134,7 +1134,7 @@ complete synchronously, so `[conc.cancel.c]`'s "next safe point after
 return" degenerates to the next blocking point, which the trace notes when
 a concurrent program crosses the membrane.
 
-### 10.5 Choices the spec left open, now adjudicated by the s20 S-batch
+### 10.5 Choices the spec left open, now adjudicated by the S-batch
 
 Status update (`7730fc52`, pin `843174f`): spec/03 wrote the clauses this
 section anticipated. Where the S-batch confirmed a choice, the rule now
@@ -1494,7 +1494,7 @@ What it refuses by name, after every row it can decide without the host:
 set's shape `io`, a deadline below -1 `invalid`, windows, a closed or
 forged handle `io`, then the wait, which is `poll(2)` over the descriptors
 and a listener's wake pipe this machine never arms), and `os_fork`
-(`[os.proc.fork]`, ruling #95 R5 A: std has no fork; windows answers the
+(`[os.proc.fork]`, ruled: std has no fork; windows answers the
 `unsupported` row, as every machine does there, before `busy`, which is the
 compiled runtime's rule for its own threads).
 

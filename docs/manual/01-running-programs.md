@@ -67,7 +67,7 @@ front door; through 0.1.38 these two exited `65`.
 `--std-root DIR` (on `run`, `check` and `conform-run`) reads the module
 directory `<DIR>/X[/Y]/`, and the `LUPIN_STD` environment variable is the
 flagless spelling every door honours. This is the interpreter half of the
-compiler's `--std-root`/`WOLF_STD` mechanism (s26), so the same source text
+compiler's `--std-root`/`WOLF_STD` mechanism, so the same source text
 resolves under both implementations. Nested paths work
 (`use std.x.deque_int` reads `<DIR>/x/deque_int/`), and the path's last
 segment is the bound name. Without a root the loader falls back to the flat

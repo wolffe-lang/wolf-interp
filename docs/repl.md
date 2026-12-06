@@ -118,14 +118,14 @@ wolf> :quit
   0. `--seed N` selects the schedule seed (default: unseeded = strict FIFO,
   `[conc.det.seed]`), so concurrent sessions replay deterministically.
 - The pinned suite lives in `tests/repl/*.transcript`, replayed by
-  `tests/repl_session.rs` on the full 3-OS CI matrix. bs00's runner
-  consumes the same files unchanged. Format changes after bc01 starts
+  `tests/repl_session.rs` on the full 3-OS CI matrix. the book's runner
+  consumes the same files unchanged. Format changes after the book's checks start
   require a book-side migration in the same change.
 - Corpus-derived text: `:load` never echoes the loaded file's source, so
   transcripts do not embed corpus bytes and cannot churn on
   STYLE_VERSION bumps.
 
-## 5. Exemplar walkthrough (the bs01-shaped dry run)
+## 5. Exemplar walkthrough (a dry run)
 
 `tests/repl/region_lifecycle.transcript` is the committed exemplar: the
 region lifecycle as a book chapter would stage it.

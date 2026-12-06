@@ -98,7 +98,7 @@ Interpreter-only observables (`ub(anchor)`) compare per
 | `protocol` | `1`, the spec/06 record version inside |
 | `impl`, `impl_version`, `impl_commit` | the attesting exporter |
 | `pin` | the upstream wolf-lang commit `corpus/` + `anchors/` are at |
-| `style_version` | the corpus formatter's style version (s13 finding: corpus bytes are formatter-canonical; a style bump is expected churn, made visible here) |
+| `style_version` | the corpus formatter's style version (a compiler finding: corpus bytes are formatter-canonical; a style bump is expected churn, made visible here) |
 | `counts` | `files` (excluding the manifest), `programs`, `records` |
 | `coverage` | `anchors_total`, `anchors_covered`, `forward_tags` |
 | `files` | bundle-relative path → sha256, every file except this one |

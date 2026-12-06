@@ -102,7 +102,7 @@ why the pass runs all four. Of this machine's 185 run-reaching entries,
 side performs): the residue the differential still cannot see, and the
 number to drive down.
 
-`release` is the lane that matters most: it runs wolf-lang `c055bf8`'s mid-end and s43's
+`release` is the lane that matters most: it runs wolf-lang `c055bf8`'s mid-end and the
 whole-program layer, so comparing it against this machine is what tests
 "optimization preserves observable behavior". Our
 own side is always invoked plainly: this machine has one engine, and
@@ -1938,7 +1938,7 @@ mismatch standing at this pin is **DIV-2026-019** alone.
 spec on a `!T` hole — and lupin answers `unsupported` at resolve, so the file
 lands in the **out-of-scope** class rather than as a mismatch. The reason on
 `x-unsupported` is honest ("a format spec on a non-primitive value"), which is
-precisely the shape wolf-lang#158's ch03 row complains about one clause over:
+precisely the shape wolf-lang#158's chapter 3 row complains about one clause over:
 the "not implemented yet" channel carrying a defect in the reader's program.
 **Taken**, and it is the one behavioural mirror this pin asked for. The clause
 puts the rule on the row walk itself — "`[type.row.operand]`'s posture, applied
@@ -2025,7 +2025,7 @@ measured:
    reverse loop is added in the same commit as the word.
 2. **E0804 is a dynamic counterpart, not conservatism** (above), which is the
    whole of the census prediction's error.
-3. **#158's ch01 row has healed.** lupin renders `line:col`, not a byte
+3. **#158's chapter 1 row has healed.** lupin renders `line:col`, not a byte
    offset; the excerpt is what remains of that row.
 
 #### One thing the pin brought that the prediction listed as a risk, and it fired
@@ -3201,7 +3201,7 @@ the language (`[type.byte]`, modelled on `[type.char]`: 8-bit, unsigned, no
 arithmetic promotion, `List[byte]` charging 1x on every tier, literals via
 `as byte` only) and assigns the landing to wolf-lang#229, with lupin 0.1.24
 mirroring it. wolf-lang#229 has not merged: at the pin step and again at the release
-commit, `origin/trunk` was `5241ab7` (the r06 merge), no `s135` branch
+commit, `origin/trunk` was `5241ab7` (the r06 merge), no branch for it
 existed, no PR was open, and wolf-lang#203 was still OPEN. So this pin is
 v0.2.3 and nothing here parses the type name, sizes a 1-byte ledger slot, or
 implements the two casts. The `byte` spelling is already in this
@@ -3482,7 +3482,7 @@ Fifteenth corpus differential: lupin 0.1.11, pin `f8dca42` (the
 largest semantic movement the compiler has had in one wave: wolf-lang `810973c` the
 correctness cluster, wolf-lang `c7b7f02` `List` element access as a load with
 caller-side bounds checks, wolf-lang `fa1ede7` containers allocating in the ambient
-region per the caller-region rule, s77 `s.bytes()` as a view over the receiver's own
+region per the caller-region rule, `s.bytes()` as a view over the receiver's own
 storage, wolf-lang `7935cbd` the affine relational channel, plus wolf-lang `de9ad24` script mode and
 the line-atomic print rulings; 258 entries compared, 22 members through their entries;
 counterparty built CLEAN at the pin from a deleted `target/` with
@@ -3526,7 +3526,7 @@ The three probes the re-pin was run to answer:
    program can observe it, since the compiler rejects the shape statically),
    but it is a real modelling gap and it is now declared in the
    approximation contract (§6.13) rather than left implied.
-2. Byte views and the slice domain (s77): AGREE, exhaustively.
+2. Byte views and the slice domain: AGREE, exhaustively.
    `s.bytes()` is a view over the receiver's own storage on both sides:
    unsigned 0..=255 (the two continuation bytes of `é` are 195 and 169,
    never negative), length is the byte length, and the empty walk allocates
@@ -3595,7 +3595,7 @@ three entries (DIV-2026-027 twice, DIV-2026-028), and the member
 ### DIV-2026-018 — `s[..]` — **OPEN, filed upstream: the compiler admits a bare `..` range the grammar excludes**
 
 Filed upstream as wolf-lang#88. Found 2026-08-13 (lupin 0.1.11, CLEAN
-wolfgang build at `f8dca42`) by the s77 boundary sweep, on the 29th of 29
+wolfgang build at `f8dca42`) by the boundary sweep, on the 29th of 29
 ugly endpoint pairs. Class verdict (accept-set: one side rejects what the
 other accepts); not a soundness candidate. No corpus file witnesses it,
 so it cannot take a `FILED_DIVERGENCES` entry (that list is keyed by corpus
@@ -3668,7 +3668,7 @@ the stdout divergence is unreachable and needs no witness.
 ---
 
 Fourteenth corpus differential: lupin 0.1.10, pin `613c3dc` (the
-mid-end/whole-program wave: wolf-lang `c055bf8` the optimizer, s43 clusters + body dedup
+mid-end/whole-program wave: wolf-lang `c055bf8` the optimizer, the compiler's clusters + body dedup
 + the frozen summary index, wolf-lang `3b3c521` diagnostics polish; 245 entries
 compared, 22 members through their entries; counterparty built CLEAN at
 the pin with `libwolf_rt.a` provisioned). Run four times, once per
@@ -3683,7 +3683,7 @@ all.
 | `release` | **1** | 201 | **98** |
 
 THE HEADLINE: the mid-end changed nothing observable. The release lane
-(wolf-lang `c055bf8`'s optimizer and s43's whole-program layer both ON), produces the same
+(wolf-lang `c055bf8`'s optimizer and the compiler's whole-program layer both ON), produces the same
 answer as this machine on all 98 files both execute, and the single
 divergence it reports is the SAME one the `checked` and `native` lanes
 report, byte for byte. A transformation that altered behavior would have
@@ -4124,7 +4124,7 @@ Filed 2026-08-10 (lupin 0.1.4, CLEAN wolfc build at `ad6cef7`).
   recorded) or a rung ruling for E1007; whichever lands, one side's
   surface moves (or the comparison absorbs it) and this entry closes.
 
-Seventh corpus differential: lupin 0.1.3, pin `d147a54` (s27+s28: the
+Seventh corpus differential: lupin 0.1.3, pin `d147a54` (the
 spec's `[mem.iter.*]`/`[mem.str.*]`/`[conf.trap.assert]`/postfix-row
 grammar land compiler-side and this machine realigns; 161 entries
 compared, 16 members through their entries, counterparty built CLEAN at
@@ -4164,7 +4164,7 @@ upstream with the filing; this machine's placement follows the corpus.
 where the E1301/E1302 unsafe tier landed, 67 run-unmatched, 84
 counterparty-unsupported, 46 interp-unsupported).
 
-Fifth corpus differential: `d540cab2`, pin `cbde620` (s21's shared tier: nine
+Fifth corpus differential: `d540cab2`, pin `cbde620` (the compiler's shared tier: nine
 files advance to `mem`, `prov_holy_grail.lu` to `typecheck`; spec-extract
 renders the §3.2 operator climb into `grammar.ebnf`), 148 entries
 compared, 0 divergences, the fourth consecutive zero round. 246
@@ -4275,7 +4275,7 @@ span, 0 divergences on these files. The original filing (0.1.2, pin
 byte-identical (`E0410` at `[444,445]` / `[307,312]`), lupin at
 `resolve`, wolfc at `typecheck`.
 
-### S-1..S-8 — the `859df403` harvest — **resolved upstream, pin `843174f` (the s20 S-batch)**
+### S-1..S-8 — the `859df403` harvest — **resolved upstream, pin `843174f` (the S-batch)**
 
 All eight spec/03 findings from `859df403`'s first execution of the concurrency
 spec were adjudicated in one amendment batch, 18 clauses. Entry by entry:
@@ -4401,7 +4401,7 @@ and that residue is DIV-2026-007 above (compiler suspected).
 The first campaign's ledger composition is itself a result: 2 entries per
 case with zero rejects-beyond means every one of the 10,000 generated
 programs (boundary mode's regions, moves and `mut` call sites included)
-cleared the compiler's full frontend (lex, parse, resolve, s17's completed
+cleared the compiler's full frontend (lex, parse, resolve, the compiler's completed
 sema) *and* this machine's run tier, with the two frontends in exact
 agreement on all of them. The generator's semantic-plausibility layer is
 doing its job; the next campaign should turn the boundary dial harder

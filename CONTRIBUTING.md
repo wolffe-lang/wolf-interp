@@ -8,7 +8,7 @@ the suite that makes the implementation defensible. `upstream/` and
 `vendor/upstream/` are the pinned spec and corpus, consumed as data. `docs/`
 holds the engineering documents and the user manual, indexed by
 `docs/README.md`. The package is `wolf-interp`; the binary it builds is named
-`lupin` (is12).
+`lupin`.
 
 The independence doctrine in two sentences: this repository shares no code
 with the wolf compiler, and the two implementations meet only through the
@@ -106,7 +106,7 @@ Four registries keep filing cheap. They live in the code:
   pipeline works.
 - `diag::UNPINNED_CODES`: every diagnostic code this implementation invented.
   The corpus pins a handful (`check: fail(CODE)`); the rest are guesses for
-  the s10 catalog to overrule. Disagreement here is expected, and it is the
+  the diagnostics catalog to overrule. Disagreement here is expected, and it is the
   intended input to that catalog.
 - `eval::rules::Rule`: every *dynamic* rule, with the clause it enforces. A
   divergence at the `run` rung names one of these, and the anchor comes
