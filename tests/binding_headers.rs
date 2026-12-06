@@ -462,3 +462,9 @@ fn header_initializer_jumps() {
 fn header_numeric_annotation() {
     runs("header_numeric_annotation", "4\n2:3\n");
 }
+
+#[test]
+fn header_lend_access() {
+    let (r, _) = observe("header_lend_access", None);
+    assert_eq!(r.verdict.to_string(), "trap(exclusivity)", "FAIL header_lend_access: {r:?}");
+}
