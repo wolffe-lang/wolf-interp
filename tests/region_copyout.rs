@@ -1,4 +1,4 @@
-//! wolf-lang s216 (#612, `[mem.region.copyout]`): `copy region { … }` on the
+//! wolf-lang `647b4d1` (#612, `[mem.region.copyout]`): `copy region { … }` on the
 //! reference machine — the block's value is copied into the region the block
 //! was entered from, and only then is the block's region freed.
 //!

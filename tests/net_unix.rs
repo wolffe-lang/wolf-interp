@@ -1,4 +1,4 @@
-//! is36 — the unix-domain family (`[os.net.unix]`, s136/wolf-lang#227).
+//! lupin 0.1.25 — the unix-domain family (`[os.net.unix]`, s136/wolf-lang#227).
 //!
 //! The clause's whole point is that a caller can tell the HOST apart from the
 //! PATH: `unsupported` means the runtime does not serve `AF_UNIX` here,
@@ -11,8 +11,8 @@
 //! removes it).
 //!
 //! `corpus/net/unix_echo.lu` is the corpus's witness for the same rules, and
-//! this machine could not run it until is48: its first statement is
-//! `fs_exists(path)`, and the s38 fs surface was declined here by design
+//! this machine could not run it until #109: its first statement is
+//! `fs_exists(path)`, and the wolf-lang `5be3dd2` fs surface was declined here by design
 //! (wolf-interp#18 item 6 — an interpreter observing the HOST's filesystem
 //! puts the host into a differential comparison). The ruling
 //! retired that posture and `corpus/net/unix_echo.lu` runs, but these tests
@@ -21,7 +21,7 @@
 //!
 //! Every program below runs with its scratch directory as the working
 //! directory, because this machine admits only a socket path that RESOLVES
-//! inside it (`[os.fs.path.domain]`, is55) — the path-shaped twin of the TCP
+//! inside it (`[os.fs.path.domain]`, #139) — the path-shaped twin of the TCP
 //! family's "loopback + port 0" discipline.
 
 use std::path::{Path, PathBuf};
@@ -236,7 +236,7 @@ fn a_socket_path_is_judged_resolved_not_lexically() {
     // `[os.fs.path.domain]` (wolf-lang#386): "`[os.net.unix]`'s socket path
     // is the same object and takes the same answer" — the boundary is
     // resolved. A `..` that stays inside is served (it was refused by name
-    // until is55), and a link that carries a relative path with no `..`
+    // until #139), and a link that carries a relative path with no `..`
     // outside the tree is declined by name (it was served).
     let dir = scratch("unix-resolved");
     let outside = scratch("unix-resolved-outside");

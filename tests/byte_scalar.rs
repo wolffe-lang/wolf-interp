@@ -1,4 +1,4 @@
-//! is36 — the `byte` scalar (`[type.byte]`, D72/s135) and the producers that
+//! lupin 0.1.25 — the `byte` scalar (`[type.byte]`, D72/s135) and the producers that
 //! speak it (wolf-lang#231, #232).
 //!
 //! sc32/sc33 measured what every byte buffer costs as a `List[int]`: a 64 KiB
@@ -59,8 +59,8 @@ fn refused(name: &str, body: &str) -> String {
 
 /// Runs `body` expecting a STATIC rejection (exit 2) and returns stderr.
 ///
-/// is36 answered every one of these with the by-name refusal above, because a
-/// tree-walk had no static rung for a type error. is37 gave it one for this
+/// lupin 0.1.25 answered every one of these with the by-name refusal above, because a
+/// tree-walk had no static rung for a type error. lupin 0.1.26 gave it one for this
 /// one type (wolf-interp#62, `sema::scalar_check`): the domain of `[type.byte]`
 /// is refused where the compilers refuse it, with their code and their span.
 /// The four tests that moved from `refused` to here are the visible half of
@@ -206,7 +206,7 @@ fn a_byte_compares_only_with_a_byte() {
 #[test]
 fn a_byte_adopts_no_numeric_literal() {
     // `let b: byte = 65` is not a narrowing — it is a literal that has no
-    // byte to become. The counterparty answers E0401, and since is37 so does
+    // byte to become. The counterparty answers E0401, and since lupin 0.1.26 so does
     // this machine, at the counterparty's span (`typecheck/byte_narrow_fail.lu`
     // `[588,590]`, the `65`).
     let stderr = refused_statically("byte-adopt", "    let b: byte = 65\n    print(\"{b}\")");
@@ -476,7 +476,7 @@ fn a_byte_producer_mints_at_exact_capacity() {
 }
 
 // ---------------------------------------------------------------------------
-// The dynamic boundary, where the static pass declines to guess (is37).
+// The dynamic boundary, where the static pass declines to guess (lupin 0.1.26).
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -484,8 +484,8 @@ fn a_byte_place_still_refuses_dynamically_when_the_pass_cannot_see_it() {
     // `sema::scalar_check` refuses only where BOTH sides are known. A `List()`
     // with no element annotation types nothing, so `xs[0]` is not an `int`
     // this machine can name at `resolve` — and the write into a byte place
-    // still must not land. is36's dynamic rule is what catches it, which is
-    // why is37 kept it rather than letting the static pass inherit the job:
+    // still must not land. lupin 0.1.25's dynamic rule is what catches it, which is
+    // why lupin 0.1.26 kept it rather than letting the static pass inherit the job:
     // `[type.byte]`'s domain has to hold at BOTH rungs, since the static one
     // is deliberately partial.
     let stderr = refused(

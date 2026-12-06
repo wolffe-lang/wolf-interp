@@ -1,4 +1,4 @@
-//! wolf-interp#69 (s142) — `str.to_int` at the edges of `int`.
+//! wolf-interp#69 (wolf-lang#269) — `str.to_int` at the edges of `int`.
 //!
 //! `int` is 64 bits, signed and checked. `to_int` parsed into an `i128` and
 //! then wrapped the result as an `int`, so `"9223372036854775808"` — one past
@@ -7,14 +7,14 @@
 //! trapped with an overflow the program never wrote, one statement or one
 //! function away from the string that caused it.
 //!
-//! The compiler (s142, wolf-lang#263) answers the row for that input: there is
+//! The compiler (wolf-lang#269, wolf-lang#263) answers the row for that input: there is
 //! no `int` the text names, and X3 forbids a quiet wrap. The row already means
 //! "this string is not an `int`", which is true of a number that does not fit
 //! in one, so both sides answer it now. wolf-lang kept the overflow input in
 //! its own crate tests until this landed, so the corpus pinned neither side;
 //! it came home at the e9a17cb pin.
 //!
-//! The row's SPELLING is `[mem.str.parse]`'s as of s143 (wolf-lang#265): the
+//! The row's SPELLING is `[mem.str.parse]`'s as of wolf-lang#272 (wolf-lang#265): the
 //! lowercase payload-free mark `parse`, not the `NotAnInt` both sides copied
 //! from this implementation. `the_row_is_the_mark_parse` below is the test
 //! that pins it by name — the range tests deliberately take the row through a
@@ -108,9 +108,9 @@ fn main() -> !int {
 
 #[test]
 fn the_row_is_the_mark_parse() {
-    // `[mem.str.parse]` (s143, wolf-lang#265): `to_int`'s row is the lowercase
+    // `[mem.str.parse]` (wolf-lang#272, wolf-lang#265): `to_int`'s row is the lowercase
     // payload-free mark `parse`. Every implementation spelled it `NotAnInt` —
-    // this one since before 0.1.13, the compiler from s142 by copying it — and
+    // this one since before 0.1.13, the compiler from wolf-lang#269 by copying it — and
     // it was the one CapCase payload-free tag on the builtin surface, the exact
     // shape W0603 warns a program about (CapCase names a payload's type;
     // payload-free marks are lowercase bare words). The json builtins already

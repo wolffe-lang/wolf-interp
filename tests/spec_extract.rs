@@ -87,7 +87,7 @@ fn production(document: &str, name: &str) -> String {
                 .1
                 .to_owned();
             // Continuation lines of an alternation begin with `|` — and, as
-            // of s132's `region_cap` amendment, a single alternative may also
+            // of wolf-lang#204's `region_cap` amendment, a single alternative may also
             // WRAP onto an indented line that begins with neither (the sugar
             // arm carries its cap parenthesis on one line and its strategy on
             // the next). Absorb both: anything indented that is not itself a
@@ -234,7 +234,7 @@ fn the_contextual_keyword_list_matches_the_spec_prose() {
         assert!(!lex::is_keyword(contextual));
     }
 
-    // The OTHER direction, which nothing held until is47. Until s154 the
+    // The OTHER direction, which nothing held until #108. Until wolf-lang#338 the
     // asymmetry was invisible in the only place it mattered: §6.2 did not
     // name `then`, `lex::CONTEXTUAL` did not carry it, and the loop above
     // agreed with both — a word the clause names and this machine does not
@@ -277,12 +277,12 @@ fn the_contextual_keyword_list_matches_the_spec_prose() {
         );
     }
 
-    // `then` is the word this direction was built for: s154 amended §6.2
+    // `then` is the word this direction was built for: wolf-lang#338 amended §6.2
     // (wolf-lang#318) and the pin that carries the sentence is the pin the
     // list grows on. Both halves are asserted so neither can move alone.
     assert!(mentioned.iter().any(|m| m == "then"));
     assert!(lex::CONTEXTUAL.contains(&"then"));
-    // `error` (s158, `[gram.item.error]`): the second word to arrive this
+    // `error` (wolf-lang#357, `[gram.item.error]`): the second word to arrive this
     // way — §6.2 names it at the v0.2.14 pin and the item parser matches it
     // by spelling before an `IDENT` and an `=`.
     assert!(mentioned.iter().any(|m| m == "error"));
@@ -443,7 +443,7 @@ fn the_float_counter_example_lexes_as_member_access() {
 #[test]
 fn the_section_nine_code_reservations_are_the_ones_we_emit() {
     // §9 lists them as `E0001 (leading-operator continuation), E0002 (…), …`.
-    // At pin f0da6e6 the heading grew the `[diag]` anchor and s67's
+    // At pin f0da6e6 the heading grew the `[diag]` anchor and wolf-lang `5fb500e`'s
     // subsections (§9.1 severity, §9.2 families, §9.3 levels) — the
     // reservations stay in the section head, so the scan stops at §9.1
     // (the warning families cite codes, W0301/E0802, that are not E000x
@@ -472,7 +472,7 @@ fn the_section_nine_code_reservations_are_the_ones_we_emit() {
         diag::E_EMPTY_STATEMENT,
         diag::E_COMPARISON_CHAIN,
         diag::E_FLOAT_DOT_EXPONENT,
-        // E0005 retired at wolf-lang#276 (s144) and nothing emits it now,
+        // E0005 retired at wolf-lang#276 (wolf-lang#277) and nothing emits it now,
         // but §9 still lists the number — "retired … the number is never
         // reused" — so the reservation, and this row, outlive the code.
         diag::E_ELSE_NEW_LINE,
@@ -524,7 +524,7 @@ fn the_interpolation_depth_rails_are_the_ones_the_spec_names() {
 
 #[test]
 fn the_syntactic_nesting_rail_is_the_number_the_spec_makes_normative() {
-    // `[gram.lex.rails]`, landed at pin 28ab5c9 in answer to is01's fuzz
+    // `[gram.lex.rails]`, landed at pin 28ab5c9 in answer to `4d9ed236`'s fuzz
     // finding: "expression/statement recursion depth **256** — deeper input is
     // rejected with a diagnostic at the point the rail is hit. Both
     // implementations enforce identical rail values (differential-tested)."
@@ -559,7 +559,7 @@ fn underscore_identifiers_are_legal_and_a_bare_underscore_is_still_the_wildcard(
     // Amended `[gram.lex.ident]`: `IDENT ::= ('_' XID_Continue+) |
     // (XID_Start XID_Continue*)`, and "A bare `_` is the wildcard identifier
     // (never a binding you can read); `_foo`-style identifiers are ordinary
-    // names". is01 accepted `_foo` as a CHOICE; it is now the production.
+    // names". `4d9ed236` accepted `_foo` as a CHOICE; it is now the production.
     let ebnf = production(&grammar(), "IDENT");
     assert!(ebnf.contains("'_'"), "the amended IDENT production moved");
 
@@ -574,7 +574,7 @@ fn underscore_identifiers_are_legal_and_a_bare_underscore_is_still_the_wildcard(
 fn freeze_takes_a_prefix_tier_operand() {
     // Amended `[gram.expr.region]`: `region_expr ::= … | 'freeze'
     // prefix_operand`, with the prose spelling out "`freeze r == x` means
-    // `(freeze r) == x`". is01 filed this as a CHOICE; it is now the grammar.
+    // `(freeze r) == x`". `4d9ed236` filed this as a CHOICE; it is now the grammar.
     let ebnf = production(&grammar(), "region_expr");
     assert!(
         ebnf.contains("'freeze' prefix_operand"),
@@ -590,7 +590,7 @@ fn freeze_takes_a_prefix_tier_operand() {
 #[test]
 fn the_in_header_is_a_no_struct_literal_position() {
     // Amended `[gram.amb.structlit]`: "No struct-literal expressions in
-    // condition/`in`-header/scrutinee position". is01 inferred it; now it is
+    // condition/`in`-header/scrutinee position". `4d9ed236` inferred it; now it is
     // written down.
     let annex = section(&grammar(), "8. Ambiguity annex");
     assert!(
@@ -625,7 +625,7 @@ fn the_emitted_operator_climb_matches_our_transcription() {
     // tightest first, each carrying its tier number and associativity in a
     // trailing comment. That gives the spec's "one authoritative table, two
     // independent transcriptions" a *third* rendering — and this test diffs
-    // it against is01's transcription mechanically, the same way the
+    // it against `4d9ed236`'s transcription mechanically, the same way the
     // markdown-table test above does. A difference is a finding, never a
     // local patch.
     let ebnf = spec("grammar.ebnf");

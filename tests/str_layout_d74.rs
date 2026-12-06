@@ -1,4 +1,4 @@
-//! is36 — D74's string-layout codes, one rule per code, in this machine.
+//! lupin 0.1.25 — D74's string-layout codes, one rule per code, in this machine.
 //!
 //! wolf-lang#230 found the tangle: spec and catalog agreed on E0103 (the
 //! opening `"""` is not the last thing on its line) and E0105 (a content
@@ -24,7 +24,7 @@
 //!
 //! Every assertion below carries the SPAN, sliced back out of the source,
 //! because "the right code" is half a claim. The five corpus witnesses
-//! s136 landed measure the same rules end to end; these are the unit half,
+//! wolf-lang#236 landed measure the same rules end to end; these are the unit half,
 //! which runs without a pin.
 
 use wolf_interp::diag;
@@ -224,7 +224,7 @@ fn a_byte_order_mark_anywhere_else_is_a_stray_character() {
 
 #[test]
 fn the_three_layout_codes_are_no_longer_this_implementations_to_choose() {
-    // D74 and s136's five witnesses pin E0102/E0103/E0104/E0105, so none of
+    // D74 and wolf-lang#236's five witnesses pin E0102/E0103/E0104/E0105, so none of
     // them may be listed as an implementation invention — and the two numbers
     // this machine invented in their neighbourhood (E0105 for a BOM, E0109
     // for the dedent underrun) must be gone from the table.
@@ -237,10 +237,10 @@ fn the_three_layout_codes_are_no_longer_this_implementations_to_choose() {
 }
 
 // ---------------------------------------------------------------------------
-// is37 — wolf-interp#59's closing measurement, against the pinned witnesses.
+// lupin 0.1.26 — wolf-interp#59's closing measurement, against the pinned witnesses.
 // ---------------------------------------------------------------------------
 
-/// The five corpus files s136 landed for D74, each with the code AND the span
+/// The five corpus files wolf-lang#236 landed for D74, each with the code AND the span
 /// `wolf conform-run --json` reported for it at pin `982f857` (wolf-lang
 /// v0.2.4).
 ///

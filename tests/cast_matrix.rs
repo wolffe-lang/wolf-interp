@@ -62,7 +62,7 @@ fn int_to_f64_converts() {
 
 /// The filed program, byte for byte: `to_f(3)` converts, computes as a
 /// float, and compares equal to `3.0`. Its *rendering* moved at the
-/// f0da6e6 re-pin: the s38 float surface pins the shortest round-trip
+/// f0da6e6 re-pin: the wolf-lang `5be3dd2` float surface pins the shortest round-trip
 /// decimal (`corpus/strings/float_format.lu`), so `3.0` prints `3` —
 /// the value is still every bit a float, which the comparison proves.
 #[test]
@@ -379,9 +379,9 @@ fn main() -> int {
 // -- wolf-interp#60: the report tells the two mistakes apart ----------------
 
 /// E0301's note names the CLOSED SET of built-in type names this release
-/// carries (is37, wolf-interp#60).
+/// carries (lupin 0.1.26, wolf-interp#60).
 ///
-/// ww13 put `corpus/typecheck/byte_casts.lu` on the playground at the 0.1.24
+/// wolf-web#10 put `corpus/typecheck/byte_casts.lu` on the playground at the 0.1.24
 /// pin and read the report: `200 as itn` (a typo) and `200 as byte` (a scalar
 /// `[type.byte]` declares, which 0.1.24 did not carry) answered
 /// byte-identically, and the sentence sent the reader hunting a misspelling

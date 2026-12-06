@@ -3,17 +3,17 @@
 //! - **D39** (`[mem.tier0.mode.read]`, wolf-lang#27's dynamic half): a write
 //!   through a read-mode binding traps `exclusivity` — the callee-side write
 //!   barrier. The caller-side overlap half (`f(mut a, a.x)`) trapped from
-//!   0.1.8 until is63, where ruling #17 (`[mem.tier0.excl.4]`) made a bare
+//!   0.1.8 until #161, where ruling #17 (`[mem.tier0.excl.4]`) made a bare
 //!   `Copy` argument a read (approximation-contract §6.12).
 //! - **D40** (resolves S-11, wolf-interp#9): `for x in xs` holds a read claim
 //!   on the container for the loop's extent; a mut use inside the body traps
 //!   `exclusivity` at the mutation (`[conf.trap.map]`'s E1013 row;
 //!   approximation-contract §6.8).
-//! - **`[mem.str.empty]`** (s71, #56): the searching family is defined on an
+//! - **`[mem.str.empty]`** (wolf-lang `3d5cee6`, #56): the searching family is defined on an
 //!   empty needle — count 0, split one whole piece, replace identity.
-//! - **`[mem.str.repeat]`** (s71, #57): a negative repeat count traps
+//! - **`[mem.str.repeat]`** (wolf-lang `3d5cee6`, #57): a negative repeat count traps
 //!   `assert`, not `bounds`.
-//! - **E0809** (s71, #43): an `else` handler pattern must cover the
+//! - **E0809** (wolf-lang `3d5cee6`, #43): an `else` handler pattern must cover the
 //!   operand's whole error row, judged at this machine's resolve rung.
 
 use wolf_interp::frontend;
@@ -164,7 +164,7 @@ fn main() -> !int {
 
 #[test]
 fn the_caller_side_copy_read_is_two_phase() {
-    // D39's other half, held from 0.1.8 to is63: `f(mut a, a.x)` trapped.
+    // D39's other half, held from 0.1.8 to #161: `f(mut a, a.x)` trapped.
     // Ruling #17 and `[mem.tier0.excl.4]` retire it: a bare `Copy` place
     // passed `read` is a read that ends before the call, so it runs (`1 + 1`
     // printed as `2`; the non-`Copy` lend still traps, `src/eval/tests.rs`).

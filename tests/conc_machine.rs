@@ -1,4 +1,4 @@
-//! The is06 acceptance suite: spec/03's dynamic semantics under the sim
+//! The `859df403` acceptance suite: spec/03's dynamic semantics under the sim
 //! scheduler.
 //!
 //! Five claims from the sprint contract, each a section here:
@@ -276,10 +276,10 @@ fn a_proc_crash_is_contained_bulk_frees_and_reports_fault_of_its_kind() {
     // [conc.proc.kill]/[conc.proc.1]: the Armstrong claim, executable — a
     // trap inside a proc crashes the proc, not the program; its regions
     // bulk-free (the leak assertion is the proof) and the reason is
-    // `fault(kind)`, s132's fifth member of `[conc.proc.exit]`'s closed set.
+    // `fault(kind)`, wolf-lang#204's fifth member of `[conc.proc.exit]`'s closed set.
     //
     // The respelling is the whole change here: this machine has contained
-    // proc traps since is06 and spelled the reason `error("trap", kind)`,
+    // proc traps since `859df403` and spelled the reason `error("trap", kind)`,
     // which made `is_error()` true of a crash — a class error the amended
     // clause names. `is_fault()` is the class; `is_alloc_contract()` names
     // ONE kind, so a div-zero fault answers it `false` while still being a
@@ -479,7 +479,7 @@ fn freeze_then_share_reads_from_any_task() {
 fn reacquiring_a_held_sync_object_traps_deadlock_immediately() {
     // [conc.deadlock.self]: the `when` reached THROUGH A CALL asks for a
     // mutex this task already holds — it can never complete, detected
-    // immediately. (The lexical nest is the compiler's E1103; is06 trapped
+    // immediately. (The lexical nest is the compiler's E1103; `859df403` trapped
     // `assert` here as a recorded stopgap; the S-batch added the `deadlock`
     // kind and this machine realigned.)
     let source = r#"fn grab(m: int, n: int) -> int {
@@ -728,7 +728,7 @@ fn a_channel_iteration_ends_at_drained_close() {
 fn a_deadlocked_program_traps_deadlock_with_the_roster() {
     // [conc.deadlock.def]/[conc.deadlock.trap]: every live task blocked with
     // no pending timer is a *defined outcome* — `trap(deadlock)`, reporting
-    // the blocked-task roster. (is06 reported `unsupported` because the
+    // the blocked-task roster. (`859df403` reported `unsupported` because the
     // closed set had no kind; S-3's resolution added the deliberate twelfth.)
     let source = r#"fn main() -> !int {
     let ch = channel[int](0)
@@ -780,7 +780,7 @@ fn main() -> !int {
 #[test]
 fn the_schedule_trace_is_numbered_and_snapshot_stable() {
     // The stable textual trace the sprint asks for: every schedule decision
-    // and sync event, one line each, numbered — is07's input format. The
+    // and sync event, one line each, numbered — `7a0de96a`'s input format. The
     // snapshot pins the whole seed-0 decision stream of a supervision
     // program end to end.
     let source = r#"fn boom() -> !int { Boom }
@@ -933,7 +933,7 @@ fn main() -> !int {
 
 // ---------------------------------------------------------------------------
 // wolf-interp#130: the handles have type names, and a proc talks back
-// (`[conc.proc.handle]`, `[conc.proc.join]` — wolf-lang s170, B21's rulings)
+// (`[conc.proc.handle]`, `[conc.proc.join]` — wolf-lang#430, B21's rulings)
 // ---------------------------------------------------------------------------
 
 /// One program, one directory (D32: a directory is a module), observed the way

@@ -354,7 +354,7 @@ fn the_flat_fallback_and_repeated_same_path_imports_stay_legal() {
 
 // -- wolf-interp#96 / #97: a trait reached through its module ---------------
 
-/// wolf-std sc44's twelve-line reduction: `std/tiny/tiny.lu` declares
+/// wolf-std#28's twelve-line reduction: `std/tiny/tiny.lu` declares
 /// `Eq` and `impl Eq for str`; the entry dispatches `tiny.Eq.eq(a, b)`
 /// under `[K: tiny.Eq]`. lupin 0.1.33 answered `unsupported` at resolve
 /// ("`Eq` is a trait; … no dynamic semantics here") for the imported
@@ -393,7 +393,7 @@ fn a_trait_reached_through_its_module_dispatches_like_a_local_one() {
     assert_eq!(value["stdout_inline"], "true false\n", "{value}");
 }
 
-/// wolf-std sc44's `std.ops` shape: the file's ONLY mention of the import
+/// wolf-std#28's `std.ops` shape: the file's ONLY mention of the import
 /// is the qualified trait in a generic bound, `fn total[T: ops.Add]`. lupin
 /// 0.1.33 answered `fail(E0305)` "the import `ops` is never used" with a
 /// machine-applicable fix-it that would have made the bound unresolvable;
@@ -437,7 +437,7 @@ fn a_qualified_trait_in_a_generic_bound_counts_as_a_use_of_its_import() {
 /// of its imported trait, and an operator trait no operator uses is still
 /// unused.
 ///
-/// is50 priced this one and found lupin agreeing with the counterparty on the
+/// #116 priced this one and found lupin agreeing with the counterparty on the
 /// positive **by accident**: `sema::unused_check` skipped any bound name that
 /// was not itself a module the loader resolved, so `use cmp.Eq` — which binds
 /// the name `Eq`, a trait — could never be E0305 whatever the file spelled.
@@ -623,7 +623,7 @@ fn an_imported_trait_alias_expands_its_bound_through_the_import() {
     );
 }
 
-// -- [type.method]: methods on std data reach their home module (is51) -----
+// -- [type.method]: methods on std data reach their home module (#120) -----
 
 /// A std tree with the three home modules this suite needs. `is_empty` is
 /// DELIBERATELY wrong in std so the test can see that step (1)'s builtin
@@ -912,7 +912,7 @@ fn take_is_never_a_method_and_the_refusal_names_the_slices() {
 
 #[test]
 fn a_std_tree_beside_the_entry_is_the_std_root_with_no_flag() {
-    // The corpus's fixture convention (s166, `[type.method.root]`): a
+    // The corpus's fixture convention (wolf-lang#409, `[type.method.root]`): a
     // method-surface witness carries its own home modules beside it.
     let dir = scratch("homes-beside");
     let pkg = dir.join("pkg");
@@ -947,7 +947,7 @@ fn a_std_tree_beside_the_entry_is_the_std_root_with_no_flag() {
     assert!(stderr_text(&refused).contains("E0301"), "{refused:?}");
 }
 
-// -- wolf-lang ruling #29 (#415, s204): the std beside the binary ----------
+// -- wolf-lang ruling #29 (#415, #223): the std beside the binary ----------
 //
 // The compiler's default std root is a `std` directory beside the `wolf`
 // binary, where its release archive ships wolf-std. lupin reads the same
@@ -1082,7 +1082,7 @@ fn the_flag_beats_the_environment_and_the_default() {
     }
 }
 
-/// s166's fixture rule — a `std/` beside the ENTRY — beats the default.
+/// wolf-lang#409's fixture rule — a `std/` beside the ENTRY — beats the default.
 #[test]
 fn a_std_beside_the_entry_beats_the_default() {
     let dir = scratch("std-root-default-fixture");

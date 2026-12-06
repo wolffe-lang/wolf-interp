@@ -4,7 +4,7 @@
 //! compared with anything: the protocol carries `{code, span, severity}` and
 //! nothing else (`[proto.record.diag]`). These snapshots exist so that a change
 //! in how the mode stack decomposes a literal, or in how a production nests, is
-//! visible in review rather than discovered by is02.
+//! visible in review rather than discovered by `2db56b73`.
 //!
 //! # Two families, on purpose
 //!

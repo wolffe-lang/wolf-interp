@@ -758,7 +758,7 @@ fn main() -> !int {
 
 #[test]
 fn a_module_item_loses_to_the_declared_tag_at_return_position() {
-    // The clause's s37 silent-wrong fix, at unit size: `return hex` under
+    // The clause's wolf-lang `01ab40c` silent-wrong fix, at unit size: `return hex` under
     // `! {hex}` is the TAG even though a module-level `fn hex` is in scope
     // — module items lose, only locals shadow. The raise lands in the
     // handler: exit 3.

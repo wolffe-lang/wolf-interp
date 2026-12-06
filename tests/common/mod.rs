@@ -1,4 +1,4 @@
-//! What the corpus-walking test binaries share (is85): one way to spread a
+//! What the corpus-walking test binaries share (#357 and #359): one way to spread a
 //! walk over a few threads. Each binary that walks the whole pinned corpus
 //! used to do it one file at a time on one thread, and the corpus is a few
 //! programs of tens of thousands of container calls; on the slowest hosted

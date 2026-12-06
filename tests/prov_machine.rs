@@ -218,8 +218,8 @@ fn the_retag_then_opaque_call_program_demonstrates_the_protector() {
     //
     // Through 0.1.45 the program below was that evidence, run frontend-free:
     // its `read` parameter `a: *u8` took a Frozen, PROTECTED child at entry,
-    // so `b[0] = 3` through the caller's other pointer was §7/P1. kw02's
-    // `[mem.unsafe.sig]` (R1; wolf-interp#181, is70) rules the opposite for a
+    // so `b[0] = 3` through the caller's other pointer was §7/P1. wolf-lang#549's
+    // `[mem.unsafe.sig]` (R1; wolf-interp#181, #189) rules the opposite for a
     // raw pointer: "passed by value is a copy of the pointer and nothing
     // more: no retag, no freeze of the pointee". So the program now runs —
     // `a[0]` reads the 3 — and the trace says why. The protector itself is
@@ -290,7 +290,7 @@ fn main() -> !int {
 
 #[test]
 fn the_prov_filter_is_exactly_the_tier_three_subset_of_the_full_trace() {
-    // The same contract is03 established for `--trace=mem`: the filter is
+    // The same contract `ad995d98` established for `--trace=mem`: the filter is
     // derived from the anchor, so it cannot drift away from the rule registry.
     let source = ub_program("l2_dangling.lu");
     let all = trace_of(&source, Trace::All);
@@ -343,7 +343,7 @@ fn every_ub_report_carries_two_spans_a_tree_and_the_optimization_it_licenses() {
     let _guard = settings.bind_to_scope();
 
     // One snapshot per row, rendered the way a human reads it. Spans are shown
-    // as the source they cover rather than as byte offsets — the is03 rule:
+    // as the source they cover rather than as byte offsets — the `ad995d98` rule:
     // a snapshot full of offsets churns on whitespace and tells nobody
     // anything, while slicing the source with those offsets keeps them exact.
     // P1's program is the corpus's own witness (`memory/unsafe_ub_uaf.lu`):
@@ -498,7 +498,7 @@ fn main() -> !int {
 
 #[test]
 fn calloc_allocates_count_times_size_bytes_and_zeroes_all_of_them() {
-    // Issue #13, found by s29's native differential: `c.calloc(n, size)` is
+    // Issue #13, found by wolf-lang `6bfff9a`'s native differential: `c.calloc(n, size)` is
     // `n * size` bytes in C, and the model gave it `n`. `calloc(8, 8)` must
     // be a 64-byte block — writable at byte 63, zeroed over the whole range
     // (the zeroing is observable: reading byte 63 uninitialized would be
@@ -533,7 +533,7 @@ fn main() -> !int {
 fn unfreed_c_allocations_are_reported_and_never_faulted() {
     // `[mem.ub.defined]`: "Memory leak (`shared` kept alive, region never freed)
     // → defined, safe". The C heap is no different — the report exists so
-    // is06's crash-cleanup oracle can read it, not so anything can fault on it.
+    // `859df403`'s crash-cleanup oracle can read it, not so anything can fault on it.
     let source = "\
 import c \"stdlib.h\"
 

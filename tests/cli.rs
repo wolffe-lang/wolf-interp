@@ -35,7 +35,7 @@ fn conform_run_emits_a_valid_record_and_exits_zero() {
     assert_eq!(schema::validate(&value), Ok(()));
     assert_eq!(value["protocol"], 1);
     assert_eq!(value["impl"], "lupin");
-    // is02: `hello.lu` runs. `[proto.record.fields]` then requires the digest
+    // `2db56b73`: `hello.lu` runs. `[proto.record.fields]` then requires the digest
     // and the inline text, because the program wrote output.
     assert_eq!(value["phase_reached"], "run");
     assert_eq!(value["verdict"], "exit(0)");
@@ -50,7 +50,7 @@ fn conform_run_emits_a_valid_record_and_exits_zero() {
 
 #[test]
 fn conform_run_honors_seed_and_declares_it() {
-    // is06: `--seed=N` requests the spec/03 §5 deterministic schedule and the
+    // `859df403`: `--seed=N` requests the spec/03 §5 deterministic schedule and the
     // record declares `"seeded": true` (`[proto.seed.flag]`); the program runs
     // under the sim scheduler now, so the concurrency file reaches `run`.
     let output = lupin(&[
@@ -132,145 +132,145 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = stdout_of(&output);
-    // 345 -> 351 at the 21b129e pin: s111's wrapping-family wave lands
+    // 345 -> 351 at the 21b129e pin: wolf-lang `21b129e`'s wrapping-family wave lands
     // (sha256_block, the K-table witness, the narrowing wrapping cast)
-    // plus s110's header-promotion pair and the #133 field-lend witness.
-    // 351 -> 361 at the da8582d pin (is22): s112's constant-time tier lands
+    // plus wolf-lang `d27b5c9`'s header-promotion pair and the #133 field-lend witness.
+    // 351 -> 361 at the da8582d pin (`17c5318f`): wolf-lang `da8582d`'s constant-time tier lands
     // eight `ct/` taint witnesses plus the two `kernels/ct_*` flagships.
-    // 361 -> 374 at the 77466a3 pin (is23): s113's D54 tier lands nine
+    // 361 -> 374 at the 77466a3 pin (`b682bcf3`): wolf-lang `77466a3`'s D54 tier lands nine
     // `typecheck/numlit_*` witnesses, `typecheck/cast_int_to_float`, and three
     // `faults/cast_float_*` cast witnesses (#138).
-    // 374 -> 385 at the 90c90df pin (is24): the s114-s116 wave lands the D56
-    // wrap-cast trio, s116's imported-element pair (entry + member), the
+    // 374 -> 385 at the 90c90df pin (`7b136385`): the wolf-lang `d99d81a` to `90c90df` wave lands the D56
+    // wrap-cast trio, wolf-lang `90c90df`'s imported-element pair (entry + member), the
     // diverging-else witness, and the out-of-scope signal/byte std pairs.
-    // 385 -> 403 at the a900b8c pin (is26): the s117-s121 wave — the seven
+    // 385 -> 403 at the a900b8c pin (lupin 0.1.15): the wolf-lang `dde12aa` to `a900b8c` wave — the seven
     // char witnesses this sprint exists for (char_battery/order/interp,
     // chars_walk, the three faults/char_cast_* twins), the boundary battery,
     // the memory/conc cluster witnesses and the carried-quotient pair, and
     // the out-of-scope os.random trio + comptime sandbox witness.
-    // 403 -> 422 at the e561c6f pin (is27): the s122-s125 wave — the D59
+    // 403 -> 422 at the e561c6f pin (lupin 0.1.16): the wolf-lang `e7abf03` to `e561c6f` wave — the D59
     // resolve/ membership witnesses (including the corpus's first four BARE
     // members, legible once [conf.directive.standalone]'s plain-member
-    // default landed), the s125 overflow-on-pop twins, the s123 match/str
+    // default landed), the wolf-lang `e561c6f` overflow-on-pop twins, the wolf-lang `30824b7` match/str
     // cluster, and the four numlit witnesses.
-    // 422 -> 430 at the addcd7f pin (is28): the s126 wave — the eight D61
+    // 422 -> 430 at the addcd7f pin (lupin 0.1.17): the wolf-lang `c1ca543` wave — the eight D61
     // index_origin_* witnesses (six run-reaching, the E0813/E0211 fail
     // pins), the executable contract this sprint's origin-marker half is
     // implemented against.
-    // 430 -> 445 at the c88ab64 pin (is30): the s127/s128/r03 wave to
+    // 430 -> 445 at the c88ab64 pin (lupin 0.1.19): the s127/s128/r03 wave to
     // v0.2.0 — the D63 let_group quartet, the s128 destructure trio, the
     // #171 slice quartet, and the D62 concat quartet.
-    // 445 -> 455 at the 83f83bb pin (is30's second bump, the s129 merge):
+    // 445 -> 455 at the 83f83bb pin (lupin 0.1.19's second bump, the wolf-lang#186 merge):
     // the six [gram.pat.struct] witnesses and #184's slice quartet.
-    // 455 -> 463 at the b80d239 pin (is31, the s130 merge): the eight match
+    // 455 -> 463 at the b80d239 pin (lupin 0.1.20, the wolf-lang#194 merge): the eight match
     // ARM witnesses — the struct/tuple twins, product nesting, `@`-bindings,
     // the arm-boundary move, the E0801/E0802 product pins, and the two c06
     // residue files (deep trees, str at product depth).
-    // 463 -> 474 at the e6cf24e pin (is32, the s131 merge + the 2026-09-01
+    // 463 -> 474 at the e6cf24e pin (lupin 0.1.21, the wolf-lang#202 merge + the 2026-09-01
     // ledger ritual): the two [mem.region.account] witnesses this sprint
     // exists for, D67's three comma refusals, #196's two or-pattern residue
     // pins, r04's seven-digit escape witness, and the region/lint trio
     // (region_call_allocates, region_unit_tail_call, defer_loop_turn).
-    // 474 -> 479 at the 2bfbe5e pin (is33, the s132 merge): the three
+    // 474 -> 479 at the 2bfbe5e pin (lupin 0.1.22, the wolf-lang#204 merge): the three
     // [mem.region.cap] witnesses this sprint exists for (the breach, the
     // boundary cases, the proc-join fault) and D69's two separator refusals.
-    // 479 -> 482 at the 8cda3aa pin (is34, wolf-lang v0.2.2): r05's three
+    // 479 -> 482 at the 8cda3aa pin (lupin 0.1.23, wolf-lang v0.2.2): r05's three
     // letters land — `faults/trap_skips_root_defers.lu` (#209's witness, the
     // one this sprint exists for: it arrived a MEASURED divergence and flips
     // in the same commit that takes the ruling) and #198's string half,
     // `grammar/str_uni_seven_digits.lu` + `strings/str_uni_leading_zeros.lu`,
     // which this lexer answered at first sight, at E0101 and at the same
     // column its `char` twin uses.
-    // 482 -> 486 at the 3befc3e pin (is35, wolf-lang v0.2.3): #215's
+    // 482 -> 486 at the 3befc3e pin (lupin 0.1.24, wolf-lang v0.2.3): #215's
     // multiline pair (`grammar/multiline_bad_escape.lu`, the witness
-    // wolf-lang#225 flips, and `strings/multiline_escapes.lu`) and s134's
+    // wolf-lang#225 flips, and `strings/multiline_escapes.lu`) and wolf-lang#221's
     // two-file `conc/proc_cross_module/` module — one entry, one member, so
     // the members count moves for the first time in four pins.
     // Moved with the pin, per the export.rs rule.
-    // 486 -> 503 at the v0.2.4 pin (982f857) (is36, wolf-lang trunk after the s136
-    // merge): the twelve s136 adds — D74's five layout witnesses plus
+    // 486 -> 503 at the v0.2.4 pin (982f857) (lupin 0.1.25, wolf-lang trunk after the wolf-lang#236
+    // merge): the twelve wolf-lang#236 adds — D74's five layout witnesses plus
     // `grammar/bom_at_start.lu`, `typecheck/byte_{shapes,casts,narrow_fail,
     // elem_arith_fail}.lu`, `strings/bytes_roundtrip.lu`,
     // `memory/byte_{list,producers}_ledger.lu`,
     // `memory/consumed_walk_charges_nothing.lu`, and
     // `net/{echo_bytes,peer_close_after_serve,unix_echo}.lu`. Moved with the
     // pin, per the export.rs rule.
-    // 503 -> 507 at the v0.2.5 pin (6ade878) (is38, wolf-lang's own tag — the
+    // 503 -> 507 at the v0.2.5 pin (6ade878) (`4d64d901`, wolf-lang's own tag — the
     // spec and corpus trees of trunk's head `6263ffa` are byte-identical to
-    // it, so the is31 check-the-tag pattern lands on the tag): s137's four
+    // it, so the lupin 0.1.20 check-the-tag pattern lands on the tag): wolf-lang#240's four
     // witnesses, `net/{reuse_port,inherit_listener,wait_readiness}.lu` and
     // `os/cpus.lu`. All four are ENTRIES; `members` holds at 34. Moved with
     // the pin, per the export.rs rule.
-    // 507 -> 508 at the v0.2.6 pin (398e5f5) (is39, wolf-lang's own tag):
-    // s138's one witness, `net/accept_race.lu`. An ENTRY; `members` holds at
+    // 507 -> 508 at the v0.2.6 pin (398e5f5) (#65, wolf-lang's own tag):
+    // wolf-lang#244's one witness, `net/accept_race.lu`. An ENTRY; `members` holds at
     // 34. Moved with the pin, per the export.rs rule.
-    // 508 -> 514 at the v0.2.8 pin (5c729e8) (is40, wolf-lang's own tag):
-    // SIX witnesses over two merges — s141's
-    // `net/{writev_gather,nodelay,syscall_first}.lu` and s142's
+    // 508 -> 514 at the v0.2.8 pin (5c729e8) (#70, wolf-lang's own tag):
+    // SIX witnesses over two merges — wolf-lang#262's
+    // `net/{writev_gather,nodelay,syscall_first}.lu` and wolf-lang#269's
     // `strings/to_int.lu`, `rows/to_int_not_an_int.lu`, `fs/fstat.lu`. All
     // six are ENTRIES; `members` holds at 34. Moved with the pin, per the
     // export.rs rule.
-    // 514 -> 517 at the e9a17cb pin (is41, s143 dev-stamped): a NET THREE over
-    // one merge. FOUR arrive — s143's `strings/interp_values.lu`,
+    // 514 -> 517 at the e9a17cb pin (#74, wolf-lang#272 dev-stamped): a NET THREE over
+    // one merge. FOUR arrive — wolf-lang#272's `strings/interp_values.lu`,
     // `conc/reason_interp.lu` and `conc/chan_param_for.lu`, plus
     // `rows/to_int_parse.lu`; ONE leaves, `rows/to_int_not_an_int.lu`, which
     // is that same witness renamed with the mark `[mem.str.parse]` rules. All
     // entries; `members` holds at 34. Moved with the pin, per the export.rs
     // rule.
-    // 517 -> 520 at the 2c03ed9 pin (is42, s144 dev-stamped): THREE arrive
-    // over one merge, none leaves — s144's `grammar/else_default_newline.lu`
+    // 517 -> 520 at the 2c03ed9 pin (#80, wolf-lang#277 dev-stamped): THREE arrive
+    // over one merge, none leaves — wolf-lang#277's `grammar/else_default_newline.lu`
     // (wolf-lang#276's leading-`else` default), `conc/chan_closed_row.lu`
     // (#273's spelling) and `memory/list_pop_empty.lu` (#274's `none` row).
     // `grammar/else_chain.lu` is edited, not added. All entries; `members`
     // holds at 34. Moved with the pin, per the export.rs rule.
-    // 520 -> 521 at 4c60946 (is43, wolf-lang **v0.2.9**, the tag): ONE
-    // arrives, none leaves — s145's `typecheck/closure_return.lu`
+    // 520 -> 521 at 4c60946 (#82, wolf-lang **v0.2.9**, the tag): ONE
+    // arrives, none leaves — wolf-lang#279's `typecheck/closure_return.lu`
     // (wolf-lang#268's `[type.closure.return]`).
     // `strings/concat_mix_char.lu` is EDITED, not added — #278 flips its
     // check from `fail(E0409)` to `run` — and moves no count. An entry;
     // `members` holds at 34. Moved with the pin, per the export.rs rule.
-    // 521 -> 529 at e0ce018 (is44, wolf-lang s147, dev-stamped): EIGHT
-    // arrive over two sprints, none leaves. s147's five —
+    // 521 -> 529 at e0ce018 (#87, wolf-lang#294 and wolf-lang#295, dev-stamped): EIGHT
+    // arrive over two sprints, none leaves. wolf-lang#294 and wolf-lang#295's five —
     // `grammar/match_range.lu`, `grammar/match_range_char.lu`,
     // `grammar/match_range_open.lu`, `rows/match_range_empty.lu`
     // ([gram.pat.range], #287) and `grammar/match_switch.lu` (#286) — and
-    // s146's three — `conc/chan_send_closed_row.lu`,
+    // wolf-lang#288's three — `conc/chan_send_closed_row.lu`,
     // `conc/spawn_tail_send_raised_row.lu`,
     // `typecheck/unit_context_discard.lu` ([type.unit], #275). All entries;
     // `members` holds at 34. Moved with the pin, per the export.rs rule.
-    // 529 -> 534 at 662b14c (is45, wolf-lang v0.2.10 — the TAG): FIVE, all
-    // s148's — `rows/negative/row_operand_add.lu`,
+    // 529 -> 534 at 662b14c (#93, wolf-lang v0.2.10 — the TAG): FIVE, all
+    // wolf-lang#296's — `rows/negative/row_operand_add.lu`,
     // `rows/negative/row_operand_compare.lu` ([type.row.operand], #284),
     // `typecheck/tail_declared_str.lu`, `typecheck/tail_declared_union.lu`
     // ([type.fn.ret], #284) and `typecheck/str_slice_assign.lu`
-    // ([mem.str.imm], #293). All entries; `members` holds at 34. s149, s150
-    // and s151 are past the tag and wait for the next pin.
-    // 534 -> 570 at c9237c1 (is46, wolf-lang v0.2.11 — the TAG): THIRTY-SIX
+    // ([mem.str.imm], #293). All entries; `members` holds at 34. wolf-lang#306, wolf-lang#315
+    // and wolf-lang#317 are past the tag and wait for the next pin.
+    // 534 -> 570 at c9237c1 (#101, wolf-lang v0.2.11 — the TAG): THIRTY-SIX
     // over five sprints, none leaves, all entries; `members` holds at 34.
     // The registry gains thirteen anchors and a namespace (`exec`), and
     // without the namespace the walk counted ONE failure here — the
     // pre-bump prediction's one miss, `strings/bytes_view_walk.lu`.
-    // 570 -> 580 at a7f517e (is47, wolf-lang v0.2.12 — the TAG): TEN over
+    // 570 -> 580 at a7f517e (#108, wolf-lang v0.2.12 — the TAG): TEN over
     // two sprints, none leaves. NINE are entries and ONE is a MEMBER —
     // `traits/op_eq_imported/cmp/c.lu`, the first member to arrive since the
-    // `3befc3e` pin (is35), so `members` moves at last: 34 -> 35.
+    // `3befc3e` pin (lupin 0.1.24), so `members` moves at last: 34 -> 35.
     // The registry gains four anchors and no namespace (all four sit under
     // `gram`/`mem`/`type`, and spec/05 is untouched in the range).
-    // 615 -> 654 at 41695e7 (is51, wolf-lang s166 rebased on trunk 4b56441,
-    // dev-stamped): THIRTY-NINE. s162's two #146 witnesses; s166's twenty-one
+    // 615 -> 654 at 41695e7 (#120, wolf-lang#409 rebased on trunk 4b56441,
+    // dev-stamped): THIRTY-NINE. wolf-lang#388's two #146 witnesses; wolf-lang#409's twenty-one
     // (three `conc/par_*`, twelve `methods/` entries, five `methods/std/`
-    // FIXTURE members and `typecheck/method_home_no_std.lu`); and s165's
+    // FIXTURE members and `typecheck/method_home_no_std.lu`); and wolf-lang#401's
     // sixteen, which this lane ledgers and does not mirror.
-    // 654 -> 666 at 2e4ca769 (is53, wolf-lang **v0.2.15** — the TAG, and the
+    // 654 -> 666 at 2e4ca769 (#133, wolf-lang **v0.2.15** — the TAG, and the
     // first pin an ancestry oracle answers yes for): TWELVE new files, every
-    // one an entry, none leaves. s163's five (`conc/chan_default_rendezvous.lu`,
+    // one an entry, none leaves. wolf-lang#399's five (`conc/chan_default_rendezvous.lu`,
     // `conc/proc_link_root_death.lu`, `grammar/type_position_keyword.lu`,
     // `typecheck/generic_bind_once.lu`, `typecheck/generic_bind_scalar.lu`),
-    // s167's two `memory/push_*` witnesses for wolf-lang#385, #342's
+    // wolf-lang#410's two `memory/push_*` witnesses for wolf-lang#385, #342's
     // `conc/chan_root_task.lu`, #201's `rows/raised_call_arg_position.lu`,
     // the two `grammar/range_*` lazy-walk files and `fs/remove_dir_refused.lu`.
     // `members` holds at 41. The registry gains TEN anchors, 514 -> 524.
-    // 666 -> 690 at 93a5fe50 (is54, wolf-lang **v0.2.16** — the TAG):
+    // 666 -> 690 at 93a5fe50 (#135, wolf-lang **v0.2.16** — the TAG):
     // TWENTY-FOUR new files, none leaves, no `check:` line edited — twenty-one
     // entries and three members (`rows/error_alias_qualified/disk/d.lu`,
     // `rows/negative/error_alias_private/disk/d.lu`,
@@ -285,39 +285,39 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
     // `members` moves 44 -> 45. The registry gains THREE anchors, 539 -> 542.
     // 747 -> 778 at c2401f05 (r25, wolf-lang **v0.2.19** — the TAG):
     // THIRTY-ONE new files, none leaves, all entries (the `memory/elem_*`
-    // witnesses of eg02, eg02b and s185, and `mut_two_fields_one_region.lu`);
+    // witnesses of wolf-lang#473, wolf-lang#475 and wolf-lang#478, and `mut_two_fields_one_region.lu`);
     // `memory/mut_elem_excl.lu` edits its `check:` (E1002 -> run). `members`
     // holds at 45; the registry holds at 542, the same key set.
     // 778 -> 861 at cdde128a (r26, wolf-lang **v0.2.20** — the TAG):
     // EIGHTY-THREE new files, none leaves, all entries (76 under `memory/`:
-    // s186's two-phase rows, s187/s189's once-only operands, s190's
-    // shorthand, s192's receiver claims, s193's view sets, eg03's proofs;
-    // 7 under `rows/`: s191's `else` rows); two `check:` lines move
+    // wolf-lang#485's two-phase rows, wolf-lang#482 and wolf-lang#493's once-only operands, wolf-lang#488's
+    // shorthand, wolf-lang#495's receiver claims, wolf-lang#502's view sets, wolf-lang#491's proofs;
+    // 7 under `rows/`: wolf-lang#500's `else` rows); two `check:` lines move
     // (`memory/elem_dyn_read_after_mut.lu`, `memory/mut_read_overlap.lu`:
     // E1002 -> run). `members` holds at 45; the registry 542 -> 544.
     // 861 -> 892 at dfcc2f13 (r27, wolf-lang **v0.2.21** — the TAG):
-    // THIRTY-ONE new files, none leaves, thirty of them entries (s196's
-    // defer rows, s197's `match_row_*`, s202's `assert_msg_*`,
+    // THIRTY-ONE new files, none leaves, thirty of them entries (wolf-lang#509's
+    // defer rows, wolf-lang#510's `match_row_*`, wolf-lang#539's `assert_msg_*`,
     // `eu_bind_empty_row*`, `numlit_binding_*` and versioned loops); the
     // thirty-first is `memory/versioned_loop_cross_module/ring/ring.lu`, a
     // member. `members` 45 -> 46; the registry 544 -> 546.
     // 892 -> 947 at 8e36bc1a (r28, wolf-lang **v0.2.22** — the TAG):
-    // FIFTY-FIVE new files, none leaves, fifty-four of them entries (kw01's
-    // attribute and `cfg` rows, kw02's membrane rows, kw03's narrowing
-    // casts, s199's `fs/` rows, s203's `first_*` rows, s207's
-    // `region_str_*` and `unit_discard_*` rows); the fifty-fifth is kw02's
+    // FIFTY-FIVE new files, none leaves, fifty-four of them entries (wolf-lang#543's
+    // attribute and `cfg` rows, wolf-lang#549's membrane rows, wolf-lang#552's narrowing
+    // casts, #171's `fs/` rows, wolf-lang#546's `first_*` rows, wolf-lang#547's
+    // `region_str_*` and `unit_discard_*` rows); the fifty-fifth is wolf-lang#549's
     // `membrane/geo/geo.lu`, a member. `members` 46 -> 47; the registry
     // 546 -> 569.
     // 947 -> 1002 at 294d626d (r30, wolf-lang **v0.2.24** — the TAG, two
     // releases forward): FIFTY-FIVE new files, none leaves, every one an
-    // entry (kw07's volatile, kw08's layout, kw09's static and link rows,
-    // s209's L4 rows, kw11's `conc/atomic_*`). `members` holds at 47; the
+    // entry (wolf-lang#564's volatile, wolf-lang#573's layout, wolf-lang#576's static and link rows,
+    // #193's L4 rows, wolf-lang#593's `conc/atomic_*`). `members` holds at 47; the
     // registry 569 -> 595.
-    // is81's a5378e3f re-vendor: 223 added files, none removed;
+    // #296 and #303's a5378e3f re-vendor: 223 added files, none removed;
     // 1163 entries / 62 members, measured by the unchanged CLI walk.
-    // is82's b16353e8 re-vendor: fourteen added files (s270b's seven
+    // #312's b16353e8 re-vendor: fourteen added files (wolf-lang#998's seven
     // `memory/region_outer_write_push_*` rows, #940's two `mut_*` rows,
-    // s266's three `rows/else_fallback_*`, `rows/mixed_payload_display.lu`,
+    // wolf-lang#949 and wolf-lang#954's three `rows/else_fallback_*`, `rows/mixed_payload_display.lu`,
     // `typecheck/enum_str_bare_choice.lu`), every one an entry, none removed.
     assert!(stdout.contains("1253 file(s)"), "{stdout}");
     assert!(stdout.contains("0 failure(s)"), "{stdout}");
@@ -333,7 +333,7 @@ fn the_corpus_walk_has_a_machine_mode() {
     assert_eq!(value["green"], true);
     // The first entry in slash-path order is still `comptime.lu` (`.` precedes
     // `/`): it parses and resolves, and comptime evaluation is the compiler's
-    // s16 engine, so it stops at the deepest *completed* rung. (Between is70
+    // s16 engine, so it stops at the deepest *completed* rung. (Between #189
     // and r28 its `#[noalloc]` was refused by name at resolve,
     // `[gram.item.attr.set]`, ruled ahead of the 0.2.21 pin; the 0.2.22
     // re-pin carries e951afbb, which drops the attribute from the row.)
@@ -347,7 +347,7 @@ fn the_corpus_walk_has_a_machine_mode() {
 
 #[test]
 fn conform_run_explore_reports_and_gates_on_stability() {
-    // is07: `--explore=N` runs the DPOR explorer instead of one observation.
+    // `7a0de96a`: `--explore=N` runs the DPOR explorer instead of one observation.
     // A schedule-independent litmus is green (exit 0) and the report carries
     // the counts; the JSON form is machine-readable.
     let file = format!(
@@ -569,7 +569,7 @@ fn a_rejected_program_is_a_record_and_the_tool_still_exits_zero() {
     );
 }
 
-/// `[conf.exit.static]` (wolf-lang s169; wolf-interp#129 item 5): a rejection
+/// `[conf.exit.static]` (wolf-lang#427; wolf-interp#129 item 5): a rejection
 /// is **2** at every front door, and `lex`/`parse` are front doors by the
 /// clause's own definition — they take a program and report on it for a
 /// person. They used to exit 65 (`EX_DATAERR`), a rejection wearing a second
@@ -654,7 +654,7 @@ fn the_front_door_runs_a_file_and_the_exit_code_is_the_programs() {
     // exits 2 by its own choice, not as a diagnostic. (This was
     // `corpus/wordcount.lu`'s usage path until the c9237c1 pin, where its
     // `tally[w] += 1` became E0417 under `[mem.map.absent]`, DIV-2026-022.
-    // s156 re-pinned that line and the seed program runs again at `a7f517e`,
+    // wolf-lang#350 re-pinned that line and the seed program runs again at `a7f517e`,
     // but the probe keeps its own two-line program: a CLI contract about
     // exit codes should not be re-measured every time the corpus moves.)
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("cli-usage-exit");
@@ -691,7 +691,7 @@ fn the_trap_names_its_site_line_col_and_json_keeps_the_byte_span() {
     // (1-based, character columns — the fault snapshots' own spelling) and
     // the raw byte span stays on `--json`'s `x-trap-span`. The program is
     // the cross-machine site witness: its trap expression sits at 6:5, the
-    // s125 witness shape, so the compiled tier's report line for the same
+    // wolf-lang `e561c6f` witness shape, so the compiled tier's report line for the same
     // program reads `  at <file>:6:5` (`[conf.trap.report]`) and both
     // machines name the same place.
     let output = lupin(&["tests/faults/trap_site.lu"]);
@@ -731,7 +731,7 @@ fn the_front_door_static_rejection_exits_2() {
 #[test]
 fn the_front_door_unsupported_explains_itself_and_exits_4() {
     // `errors.lu` needs std surface no pinned document specifies (the seed
-    // file's `acquire`/`release`). Until is70 this was `comptime.lu`, which
+    // file's `acquire`/`release`). Until #189 this was `comptime.lu`, which
     // the closed attribute set now refuses E0817 at resolve.
     let file = format!("{}/corpus/errors.lu", wolf_interp::upstream_root());
     let output = lupin(&["run", &file]);
@@ -754,7 +754,7 @@ fn the_stdin_door_reads_a_program_with_file_semantics() {
     // Same semantics as a file: a bare expression is not a compilation unit,
     // so the diagnostic prints and the static-rejection code reports it —
     // E0203, a top-level token that starts no declaration (wolf-interp#175;
-    // E0201 before is70).
+    // E0201 before #189).
     let output = lupin_with_stdin(&["-"], &manifest_dir(), b"1 + 1\n");
     assert_eq!(output.status.code(), Some(2));
     assert!(
@@ -1046,7 +1046,7 @@ fn version_names_the_binary_the_package_and_the_pairing() {
     assert_eq!(stdout_of(&short), stdout_of(&output));
 }
 
-/// `[proto.record.trap]` (wolf-lang s169; wolf-interp#129 item 2): the record
+/// `[proto.record.trap]` (wolf-lang#427; wolf-interp#129 item 2): the record
 /// carries `trap_message` — the program's own words for its fault, the second
 /// argument of a failing `assert(cond, msg)` — and carries it ONLY there.
 /// A trap with no program-supplied text (an `assert` without a message, a
@@ -1124,7 +1124,7 @@ fn a_failing_assert_s_message_rides_the_record_and_nothing_else_carries_one() {
     assert!(value.get("trap_message").is_none(), "{value}");
 }
 
-/// `[proto.record.pass]` (wolf-lang s169; wolf-interp#129 item 3): a stop at
+/// `[proto.record.pass]` (wolf-lang#427; wolf-interp#129 item 3): a stop at
 /// an explicit `--phase` answers `pass` — the ladder's clean stop — and never
 /// `unsupported` for a program this machine has no complaint about THROUGH
 /// the stop rung, even when a construct it cannot follow sits deeper.
@@ -1167,7 +1167,7 @@ fn an_explicit_phase_stop_is_pass_and_never_unsupported_before_the_refusal() {
     );
 }
 
-/// wolf-lang#437, the lupin half (the shape s181 fixed on the issue): when a
+/// wolf-lang#437, the lupin half (the shape wolf-lang#454 fixed on the issue): when a
 /// diagnostic's span lies OUTSIDE the entry file, the record carries a
 /// top-level `files` array — package-relative, `/`-separated, the entry at
 /// index 0, then each other file a diagnostic lies in, once, in order of

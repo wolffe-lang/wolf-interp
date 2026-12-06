@@ -1,5 +1,5 @@
-//! is26 — the scalar arrives: `char` per `[gram.lex.char]` and the
-//! `[type.char]` family (s121, D58), reimplemented from the spec.
+//! lupin 0.1.15 — the scalar arrives: `char` per `[gram.lex.char]` and the
+//! `[type.char]` family (wolf-lang `a900b8c`, D58), reimplemented from the spec.
 //!
 //! The lexical tier first: `'a'` with the string escape set plus `\'`, and
 //! the named refusals — E0110, spec-pinned, one report per malformed
@@ -254,7 +254,7 @@ fn refuses(body: &str) {
 }
 
 /// A program the DECLARED-SCALAR pass refuses before it runs — the answer
-/// wolfc gives, at the rung wolfc gives it (`sema::scalar_check`, is47 /
+/// wolfc gives, at the rung wolfc gives it (`sema::scalar_check`, #108 /
 /// wolf-interp#61). Stronger than [`refuses`]: an `unsupported` says "this
 /// machine did not implement that", a `fail(E0401)` says "this program is
 /// wrong", and only the second is a verdict the corpus can pin.
@@ -295,7 +295,7 @@ fn char_is_not_an_integer() {
     // comparison. Every one of these is a program the compiler rejects; a
     // refusal beats running it (the permissive divergence).
     //
-    // is47 (wolf-interp#61) moved four of the six from the dynamic channel to
+    // #108 (wolf-interp#61) moved four of the six from the dynamic channel to
     // the static one. `unsupported` was the honest answer while nothing read
     // the declared type — but it is the "not implemented yet" channel, and
     // these are defects in the reader's program, which is a different
@@ -320,7 +320,7 @@ fn char_is_not_an_integer() {
 /// answer" is a claim about bytes.
 ///
 /// All eight RAN on lupin 0.1.34. The first three are the issue's own, filed
-/// at is36 and unpaid through seven releases because is37's lattice was
+/// at lupin 0.1.25 and unpaid through seven releases because lupin 0.1.26's lattice was
 /// `byte`-only by construction; the third is the one that mattered most,
 /// because it did not merely accept a program the compiler rejects — the
 /// assignment silently RETYPED a live variable, so every later `{c}` printed
@@ -396,7 +396,7 @@ fn the_declared_char_boundaries_answer_wolfc_span_for_span() {
 
 #[test]
 fn the_char_half_of_the_rule_is_the_byte_half() {
-    // is37's two guards did not gain a third sibling: one lattice answers
+    // lupin 0.1.26's two guards did not gain a third sibling: one lattice answers
     // every boundary it can see, for both width-bearing scalars and in both
     // directions. `byte`'s own rows are unmoved — `tests/byte_domain.rs` and
     // `tests/byte_scalar.rs` are the proof, and they run unchanged.
@@ -558,7 +558,7 @@ fn char_dispatches_through_match_by_scalar_identity() {
 
 #[test]
 fn char_assignment_copies_exactly_as_int_does() {
-    // wolf-interp#50 (is28): `char` is a copy value in the tier-0 move
+    // wolf-interp#50 (lupin 0.1.17): `char` is a copy value in the tier-0 move
     // discipline exactly as `int` is (D58: a scalar, i32-shaped at every
     // tier). Measured at 0.1.16, `d = c` MOVED `c` and the re-read trapped
     // use-after-move while the compiler printed `xx` — the human's live

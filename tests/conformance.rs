@@ -38,7 +38,7 @@ struct Case {
     /// `None` for `member: true` files.
     ledger_phase: Option<Phase>,
     check: Option<Check>,
-    /// The file's own `conforms:` tags. is37 reads them: E0401 is pinned both
+    /// The file's own `conforms:` tags. lupin 0.1.26 reads them: E0401 is pinned both
     /// by files this rung owns and by files it does not, and `type.byte` is
     /// the corpus's own statement of which is which (wolf-interp#58's rule —
     /// derive the set from the directive, never hand-write it).
@@ -79,15 +79,15 @@ fn pinned_code(check: Option<&Check>) -> Option<&str> {
 
 /// Does this file pin the E0401 the **resolve** rung owns?
 ///
-/// E0401 is the one code the two rungs share. Since is37 (wolf-interp#62)
+/// E0401 is the one code the two rungs share. Since lupin 0.1.26 (wolf-interp#62)
 /// resolve owns `[type.byte]`'s domain — an `int` in a byte slot, refused at
 /// the counterparty's own span — while the D54 numeric-literal files pinning
 /// the same code stay the conservatism class, because their rule is the
 /// checker's. The corpus says which is which: a byte-domain witness tags
 /// `type.byte`.
 /// The code a file pins that this machine decides at resolve FROM A
-/// DECLARATION — the is37 rule (derive the set from the directive, never
-/// hand-write it), widened at 662b14c (is45): E0401 by `[type.byte]`'s files
+/// DECLARATION — the lupin 0.1.26 rule (derive the set from the directive, never
+/// hand-write it), widened at 662b14c (#93): E0401 by `[type.byte]`'s files
 /// and by `[type.fn.ret]`'s two tail witnesses (`sema::tail_check` reads the
 /// signature alone), and E0409 by `[type.row.operand]`'s two row-operand
 /// witnesses (`sema::row_operand_check` reads the annotation that made the
@@ -95,7 +95,7 @@ fn pinned_code(check: Option<&Check>) -> Option<&str> {
 /// `strings/concat_*` mixes pin it too and this machine decides those
 /// dynamically, so the conforms tag is what tells the two apart.
 ///
-/// Widened at c9237c1 (is46): the key protocol's E0417/E0418 by
+/// Widened at c9237c1 (#101): the key protocol's E0417/E0418 by
 /// `[mem.map.absent]`/`[type.map.key]` (the binding a `Map[K, V]()`
 /// initializer, an annotation or a parameter made a map; the key type where
 /// it is spelled), and the operator bridge's four — E0501 by
@@ -105,7 +105,7 @@ fn pinned_code(check: Option<&Check>) -> Option<&str> {
 /// in general either: the `resolve/*` module-law files pin it for other
 /// reasons, and the conforms tag tells them apart.
 ///
-/// Widened again at 2e4ca769 (is53) past its own name: E1001 by
+/// Widened again at 2e4ca769 (#133) past its own name: E1001 by
 /// `[mem.region.edge.elem]` is a MOVE analysis, not a declaration read, and
 /// it earns a row here because it lands on the same rung for the same reason
 /// — the fact is settled where the store edge is, and the table's discipline
@@ -116,10 +116,10 @@ fn pinned_code(check: Option<&Check>) -> Option<&str> {
 /// on the clause on purpose, and this is the case that defeats the
 /// discipline rather than an exception to it: `typecheck/generic_bind_once.lu`
 /// and `typecheck/generic_bind_scalar.lu` arrive together at the `2e4ca769`
-/// pin (s163, wolf-lang#319), carry the SAME two tags
+/// pin (wolf-lang#399, wolf-lang#319), carry the SAME two tags
 /// (`type.generic.bind`, `gram.item.fn`) and the same pinned `fail(E0401)`,
 /// and this machine answers E0401 at `resolve` for the first while RUNNING
-/// the second to `exit(0)`. The difference is is45's declaration read-back,
+/// the second to `exit(0)`. The difference is #93's declaration read-back,
 /// which covers a struct-typed argument and not a scalar one — the half of
 /// `[type.generic.bind]` this machine still owes, and a conservatism row
 /// until it lands. Nothing in the directive or the tags separates them, so
@@ -129,7 +129,7 @@ const RESOLVE_REFUSALS_BY_PATH: &[(&str, &str)] = &[("typecheck/generic_bind_onc
 /// Module MEMBERS — files with no `check:` of their own — whose own text is
 /// the refusal their entry pins, so this machine refuses them read alone.
 /// `resolve/sibling_diag/geometry/shapes.lu` arrives at the `ec56a08f` pin
-/// (r24, wolf-lang v0.2.18; s181, wolf-lang#437): the duplicate `area` is
+/// (r24, wolf-lang v0.2.18; wolf-lang#454, wolf-lang#437): the duplicate `area` is
 /// in the member, the entry `main.lu` pins `fail(E0302)` with the span in
 /// the member (`[proto.record.diag]`'s `files`/`file`), and the member read
 /// alone answers `fail(E0302)` at `resolve` with the same span `[245,249]`.
@@ -140,14 +140,14 @@ const MEMBER_REFUSALS_BY_PATH: &[(&str, &str)] =
 
 /// Module ENTRIES that name a type a sibling member declares, so that read
 /// ALONE — as these tests read every file, through `frontend::observe` of
-/// the file's own bytes — the name names nothing. is79 (wolf-interp#275): a
+/// the file's own bytes — the name names nothing. #276 (wolf-interp#275): a
 /// struct literal's head resolves where it is written, so
 /// `typecheck/method_scope/main.lu`'s `P { x: 1 }` (`P` is `p.lu`'s) is
 /// E0301 at `P` (`[329,330]`) read alone. In its module — the corpus walk,
 /// which loads the directory — `P` resolves and the entry answers what it
 /// answered before. Measured red first: `left: Fail("E0301"), right: Pass`
 /// (`tier pr` run 39619755163, ubuntu shard 2 and the windows smoke); every
-/// other corpus file answers alone as it did at 0.1.55 (is79, the Linux build host
+/// other corpus file answers alone as it did at 0.1.55 (#276, the Linux build host
 /// `scripts/isolated.py`: 1,002 files, one moved).
 const ENTRIES_READ_ALONE: &[(&str, &str)] = &[("typecheck/method_scope/main.lu", "E0301")];
 
@@ -186,7 +186,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         return Some(code);
     }
     let owned = match code {
-        // s158 (`[type.list.lit]`, `[type.range.name]`, `[type.err.alias]`,
+        // wolf-lang#357 (`[type.list.lit]`, `[type.range.name]`, `[type.err.alias]`,
         // wolf-interp#106): the list literal's first misfit element and the
         // bare empty literal, `range[T]` outside the closed family, and an
         // error-set alias cycle are all decided from declarations at resolve.
@@ -198,10 +198,10 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         ]
         .as_slice(),
         "E0419" => ["type.list.lit"].as_slice(),
-        // is68 (wolf-interp#125): `[mem.str.ws]`'s "the family takes no
+        // #172 (wolf-interp#125): `[mem.str.ws]`'s "the family takes no
         // argument" is decided where the receiver is visibly a `str`.
         "E0402" => ["mem.str.ws"].as_slice(),
-        // s237's folded module shift is already checked by statics::fold_check.
+        // wolf-lang#748's folded module shift is already checked by statics::fold_check.
         // Do not claim the separate comptime-function E0706 row.
         "E0706" => ["type.int.shift"].as_slice(),
         "E0610" => ["type.err.alias"].as_slice(),
@@ -212,14 +212,14 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         {
             return Some(code);
         }
-        // s288 (`[gram.type.row.dup]`, wolf-lang#1065): a tag a row spells
+        // #356 (`[gram.type.row.dup]`, wolf-lang#1065): a tag a row spells
         // twice is decided from the row's own spelling at resolve. The pin's
         // one E0601 row, `rows/negative/dup_tags.lu`, tags `err.rows`
         // (wolf-lang's later copy adds `gram.type.row.dup`). Measured red
         // first: `left: Fail("E0601"), right: Pass`.
         "E0601" => ["err.rows", "gram.type.row.dup"].as_slice(),
         // `[type.row.match]` joins at the dfcc2f13 pin (r27, wolf-lang
-        // v0.2.21; is67 mirrored ruling #21): a `match` over a fallible value
+        // v0.2.21; #168 mirrored ruling #21): a `match` over a fallible value
         // is judged from the scrutinee's row at resolve, so its E0801 (an
         // uncovered half) and E0816 (a tag that is also a variant) are
         // resolve-rung refusals. Keyed on the CLAUSE and not on E0801 at
@@ -231,7 +231,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // `rows/negative/match_row_missing_tag.lu` (the Linux build
         // host).
         "E0801" | "E0816" => ["type.row.match"].as_slice(),
-        // `[type.row.defer]` joins at the same pin (is67 mirrored ruling
+        // `[type.row.defer]` joins at the same pin (#168 mirrored ruling
         // #19): a `?` under a `defer` or `errdefer` is refused at resolve,
         // E0611 at the `?` (`rows/negative/try_in_{defer,errdefer,
         // defer_block}.lu`).
@@ -243,7 +243,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // `err.propagate`; `rows/negative/open_into_closed.lu`, tagged
         // `err.rows.open`).
         "E0602" => ["err.propagate", "err.rows.open"].as_slice(),
-        // is70 (wolf-interp#179's errdefer half): `errdefer` in a function
+        // #189 (wolf-interp#179's errdefer half): `errdefer` in a function
         // whose declared result carries no row is decided from the
         // signature at resolve, E0607 at the keyword
         // (`rows/negative/errdefer_infallible.lu`). Measured red first:
@@ -255,7 +255,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         "E0418" => ["type.map.key"].as_slice(),
         "E0501" => ["generics.golden.def-site"].as_slice(),
         "E0502" | "E0514" => ["type.trait.op"].as_slice(),
-        // `[gram.expr.variant]` joins at is52 (wolf-lang#348,
+        // `[gram.expr.variant]` joins at #124 (wolf-lang#348,
         // wolf-interp#118): a bare variant value is decided from the enum
         // declarations in scope, so it is a resolve-rung refusal exactly like
         // the rest of this table.
@@ -267,10 +267,10 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // are `unsupported` here. Widening this row to the code would assert
         // a refusal on those two and be wrong about both.
         "E0301" => ["type.trait.op", "gram.expr.variant", "gram.amb.brackets"].as_slice(),
-        // `[mem.region.edge.elem]` joins at is53 (2e4ca769, wolf-lang
+        // `[mem.region.edge.elem]` joins at #133 (2e4ca769, wolf-lang
         // v0.2.15, wolf-lang#385 ruled option 3). `memory/push_take_moves.lu`
         // is the first corpus file to pin use-after-`take`, and this machine
-        // refuses it at `resolve` — a MATCH, not the conservatism row is53
+        // refuses it at `resolve` — a MATCH, not the conservatism row #133
         // predicted, because the move analysis does not live on the
         // `typecheck` rung its `check:` names.
         //
@@ -286,13 +286,13 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // local suite both went red on `destructure_partial_move.lu`
         // (`left: Pass, right: Fail("E1001")`).
         //
-        // The ec56a08f pin (r24, wolf-lang v0.2.18) brings s180's two index
+        // The ec56a08f pin (r24, wolf-lang v0.2.18) brings wolf-lang#456's two index
         // stores that MOVE (`outs[0] = take xs`, `m["a"] = take xs`,
         // `memory/index_store_take_{list,map}.lu`): they cite the same store-
         // edge clause and pin the same E1001, but this machine's resolve rung
         // refuses only the `push(take …)` spelling; the index store runs and
         // traps `use-after-move` at the later push — a dynamic counterpart
-        // (is55's mirror of wolf-lang#438). Both carry `gram.expr.assign`, the
+        // (#139's mirror of wolf-lang#438). Both carry `gram.expr.assign`, the
         // index-store clause `push_take_moves.lu` does not, and that is the
         // key: measured red first (`left: Pass, right: Fail("E1001")` on
         // `index_store_take_list.lu`, the Linux build host).
@@ -340,7 +340,7 @@ const RULED_AHEAD_OF_PIN: &[(&str, Verdict, &str)] = &[];
 /// answering the pinned code. A row leaves when its mirror lands and the
 /// code is answered; the run walk counts the same rows out of scope.
 ///
-/// Empty since is74: kw07's `memory/volatile_outside_unsafe.lu` and kw11's
+/// Empty since #201: wolf-lang#564's `memory/volatile_outside_unsafe.lu` and wolf-lang#593's
 /// `conc/atomic_outside_unsafe.lu` (r30 listed them for wolf-interp#185 and
 /// #194) answer their pinned E1301 now.
 const AWAITING_MIRROR: &[(&str, &str)] = &[];
@@ -356,7 +356,7 @@ fn is_awaiting_mirror(path: &str) -> bool {
     AWAITING_MIRROR.iter().any(|(row, _)| path.ends_with(row))
 }
 
-/// Pinned rows this machine declines by name at resolve (is73,
+/// Pinned rows this machine declines by name at resolve (#199,
 /// wolf-interp#190), whatever the row pins: module state of a type that is
 /// not static data (`[mem.static.3]`), and a declared link-time symbol
 /// (`[abi.link.extern]`: the machines model no link). The last two arrived
@@ -385,17 +385,17 @@ fn a_row_ruled_ahead_of_the_pin_answers_as_ruled() {
     }
 }
 
-// (is73's `RULED_AHEAD_OF_PIN` stood here: `grammar/attr_repr_unimplemented.lu`,
-// whose `#[repr(c, packed)]` this machine implements since is73
+// (#199's `RULED_AHEAD_OF_PIN` stood here: `grammar/attr_repr_unimplemented.lu`,
+// whose `#[repr(c, packed)]` this machine implements since #199
 // (wolf-interp#188) while the vendored v0.2.22 row pinned E0817, and
 // `grammar/attr_section.lu`, whose `#[section]` on a fn is refused by name
-// since is73 (#190). The 294d626d pin (r30, wolf-lang v0.2.24) carries
+// since #199 (#190). The 294d626d pin (r30, wolf-lang v0.2.24) carries
 // both re-spellings (`#[repr(c, transparent)]`; `#[section]` on a `const`
 // and `#[link_section]`, E0817), and both waivers retired by name when
 // `a_row_ruled_ahead_of_the_pin_answers_as_ruled` went red.)
 
-// (is70's `RULED_AHEAD_OF_PIN` stood here: `memory/unsafe_sig.lu`, which
-// this machine ran (kw02's `[mem.unsafe.sig]` admits `*T` in a private fn's
+// (#189's `RULED_AHEAD_OF_PIN` stood here: `memory/unsafe_sig.lu`, which
+// this machine ran (wolf-lang#549's `[mem.unsafe.sig]` admits `*T` in a private fn's
 // signature) while the vendored 0.2.21 row pinned E1302 on a private `peek`,
 // and `comptime.lu`, whose `#[noalloc]` the closed attribute set refuses
 // E0817. The 8e36bc1a pin (r28) carries wolf-lang be13b445's `pub fn peek`
@@ -404,8 +404,8 @@ fn a_row_ruled_ahead_of_the_pin_answers_as_ruled() {
 // `a_row_ruled_ahead_of_the_pin_answers_as_ruled` went red.)
 
 /// Whether a `phase: lex` row's lexical fault comes AFTER the parse refusal
-/// it pins. Ruling #28 (`[proto.record.first]`, s203; wolf-interp#175,
-/// is70): the record's diagnostic is the earliest across lex and parse, so
+/// it pins. Ruling #28 (`[proto.record.first]`, wolf-lang#546; wolf-interp#175,
+/// #189): the record's diagnostic is the earliest across lex and parse, so
 /// `rows/negative/first_parse_before_lex.lu` and
 /// `first_boundary_before_lex.lu` (the 8e36bc1a pin, r28) carry an
 /// unterminated string past the parse error they pin. The ledger phase and
@@ -439,7 +439,7 @@ fn is_member_of_filed_module(case: &Case) -> bool {
 /// frontend: an entry beside it pins `check: fail(…)` at `phase: lex` or
 /// `parse`. D59's broken-sibling witness is the shape — `mangled.lu` is
 /// deliberately unparseable and `entry.lu` pins the module's E0202 — and
-/// since DIV-2026-019 closed (is82, wolf-interp#304) the corpus's own
+/// since DIV-2026-019 closed (#312, wolf-interp#304) the corpus's own
 /// directive, not a filing, says the member is that pin's subject.
 fn is_member_of_a_failing_module(case: &Case) -> bool {
     static DIRS: std::sync::OnceLock<std::collections::BTreeSet<String>> =
@@ -465,7 +465,7 @@ fn is_member_of_a_failing_module(case: &Case) -> bool {
 
 /// A `member` file in a directory whose entry's disagreement is filed — the
 /// member is the filed pin's *subject*, not a case of its own (none at the
-/// b16353e8 pin; DIV-2026-019 carried D59's broken sibling until is82).
+/// b16353e8 pin; DIV-2026-019 carried D59's broken sibling until #312).
 fn is_member_of_a_filed_dir(case: &Case) -> bool {
     case.ledger_phase.is_none()
         && case.path.rsplit_once('/').is_some_and(|(dir, _)| {
@@ -483,7 +483,7 @@ fn every_corpus_file_lexes_clean() {
     // a lexical fault, the counter-examples included: they are syntax
     // errors, not lexical ones.
     //
-    // The exemption arrived at e6cf24e (is32) with r04's
+    // The exemption arrived at e6cf24e (lupin 0.1.21) with r04's
     // `grammar/char_uni_seven_digits.lu` — the corpus's first `phase: none`
     // entry, pinning `fail(E0101)` for a `\u{…}` escape whose digit count
     // leaves the production's one-to-six.
@@ -581,33 +581,33 @@ fn files_whose_ledger_stops_at_lex_fail_at_parse_with_their_pinned_code() {
     // pin bump drops one, the loss should be loud. E0210 joined at 8b04edf:
     // the §3.3 receiver ruling's detached-moded-receiver error, and the first
     // *spec-pinned* E02xx code (the rest of that family is implementation
-    // choice per `[mem.codes]`). E0201 joined with wolf-lang's s88, which
+    // choice per `[mem.codes]`). E0201 joined with wolf-lang `ba5dcf8`, which
     // gave the corpus `grammar/range_bare.lu` — a range with no endpoint —
     // and so took that code out of this implementation's UNPINNED_CODES.
-    // E0211 joined at addcd7f (is28): `grammar/index_origin_misplaced.lu`
+    // E0211 joined at addcd7f (lupin 0.1.17): `grammar/index_origin_misplaced.lu`
     // pins the D61 position rule — a `#![…]` below the first declaration
     // is refused by position (`[gram.attr.index]`); it sorts first because
     // the map is path-ordered.
-    // The let_group pair joined at c88ab64 (is30): D63's two refusals-by-
+    // The let_group pair joined at c88ab64 (lupin 0.1.19): D63's two refusals-by-
     // name — the bare-tuple spelling (`let a, b = 1, 2`) and the
     // one-initializer-for-several-names spelling (`var i, c = 0`) — both
     // E0201 at the token where the group's grammar breaks, exactly the
-    // parse this machine has answered since is28's D63 rider.
-    // The comma trio joined at e6cf24e (is32): D67's tightening
+    // parse this machine has answered since lupin 0.1.17's D63 rider.
+    // The comma trio joined at e6cf24e (lupin 0.1.21): D67's tightening
     // (wolf-lang#190) makes the separator required throughout the pattern
     // family — `Point { x .. }`, `Point { x y }` and `(a b)` are E0201 at
     // the token where the list breaks. All three answered at first sight:
     // this parser's letter was the measured one, and the compiler's
     // comma-less acceptance was the accident the clause closed.
-    // The comma PAIR joined at 2bfbe5e (is33): D69 carries D67's method into
+    // The comma PAIR joined at 2bfbe5e (lupin 0.1.22): D69 carries D67's method into
     // the struct-LITERAL and closure-parameter loops
     // (`grammar/struct_literal_no_separator.lu`,
     // `grammar/closure_params_no_separator.lu`), and this parser answered
     // both at first sight and at the same span — `Point { x: 1 y: 2 }`
     // reports at `y` (18:26) and `fn(a b)` at `b` (14:18), the token the
-    // missing comma should precede, which is byte-for-byte where s132
+    // missing comma should precede, which is byte-for-byte where wolf-lang#204
     // measured wolfc pointing.
-    // `grammar/match_range_open.lu` joined at e0ce018 (is44): s147's
+    // `grammar/match_range_open.lu` joined at e0ce018 (#87): wolf-lang#294 and wolf-lang#295's
     // `[gram.pat.range]` refuses the open spellings in pattern position —
     // `10..` and `..hi` are the slice forms of `[gram.expr.primary]`, not
     // patterns — and E0201 is the code both machines answer. This one is
@@ -616,33 +616,33 @@ fn files_whose_ledger_stops_at_lex_fail_at_parse_with_their_pinned_code() {
     // it wanted `=>`. The code was right by accident and the message said
     // nothing about ranges, which is the papercut the clause names. A code
     // ledger cannot see that difference; `parse::tests` reads the string.
-    // s151's three bare-`if` refusals joined at c9237c1 (is46): `let` in a
+    // wolf-lang#317's three bare-`if` refusals joined at c9237c1 (#101): `let` in a
     // bare branch, a condition followed by neither `{` nor `then`, and a
     // bare `then` branch before a braced `else` — E0201 at the compiler's
     // own bytes, mirrored at 0.1.33 from the trunk clause and measured
     // in-repo (`tests/s151/`, retired here) before the pin carried them.
     // They sort between `closure_params_no_separator` and
     // `index_origin_misplaced`.
-    // `rows/negative/error_alias_open.lu` joined at 30731a6 (is49): s158's
+    // `rows/negative/error_alias_open.lu` joined at 30731a6 (#113): wolf-lang#357's
     // `[gram.item.error]` refuses the open marker inside an alias — E0201
     // at the `..`, bytes 368..370 on both machines. It is the first
     // grammar-tier pin outside `grammar/` and sorts last.
-    // `grammar/type_position_keyword.lu` joined at 2e4ca769 (is53, wolf-lang
-    // v0.2.15): s163 landed the corpus file wolf-lang#320 asked for, so E0206
+    // `grammar/type_position_keyword.lu` joined at 2e4ca769 (#133, wolf-lang
+    // v0.2.15): wolf-lang#399 landed the corpus file wolf-lang#320 asked for, so E0206
     // — "a keyword where a type must begin" — is PINNED at last and stops
     // being an implementation choice. This side already answers the
-    // counterparty's number: is45 moved `assume noalias` off E0206 to E0212
+    // counterparty's number: #93 moved `assume noalias` off E0206 to E0212
     // precisely so that following wolfc here would cost nothing, and the file
     // is a match at first sight. It sorts between
     // `grammar/tuple_pattern_no_separator.lu` and `grammar/when_reserved.lu`.
-    // s203's four `rows/negative/first_*` rows joined at 8e36bc1a (r28,
+    // wolf-lang#546's four `rows/negative/first_*` rows joined at 8e36bc1a (r28,
     // wolf-lang v0.2.22; ruling #28, `[proto.record.first]`): E0202 at an
     // unclosed `(` one byte before a string's E0102
     // (`first_boundary_before_lex.lu`) and E0207 "expected a pattern" three
     // times (`first_keyword_pattern.lu`, `first_parse_before_lex.lu`,
-    // `first_parse_before_resolve.lu`). is70 (#175) answered all four
+    // `first_parse_before_resolve.lu`). #189 (#175) answered all four
     // before the pin carried them; they sort last, after `error_alias_open`.
-    // is81 / a5378e3f adds if_brace_next_line (E0201) and the C
+    // #296 and #303 / a5378e3f adds if_brace_next_line (E0201) and the C
     // ellipsis position row (E0822); preserve every prior code cell.
     assert_eq!(
         seen.values().cloned().collect::<Vec<_>>(),
@@ -664,7 +664,7 @@ fn the_spans_of_pinned_failures_point_at_the_offending_source() {
         ("grammar/newline_leading.lu", "+"),
         ("grammar/semicolon.lu", ";"),
         // The amended §9 reservation pins E0006's primary span to the opening
-        // `{` — not the whole literal, which is what is01 reported.
+        // `{` — not the whole literal, which is what `4d9ed236` reported.
         ("grammar/structlit_cond.lu", "{"),
         ("grammar/when_reserved.lu", "when"),
     ];
@@ -695,11 +695,11 @@ fn every_parseable_file_resolves_under_sema_lite() {
     // issue #19) it owns E0004 (`1.e5` — `int` has no member `e5`) and the
     // E11xx capture law: E1101 (a task writes to a captured name), E1102
     // (a visibly unsendable channel payload), E1103 (nested `when`). Since
-    // 0.1.8 (the 3d5cee6 re-pin) it owns E0809 (s71: an `else` handler
-    // pattern must cover the operand's whole row). Since is19 it owns E0812
+    // 0.1.8 (the 3d5cee6 re-pin) it owns E0809 (wolf-lang `3d5cee6`: an `else` handler
+    // pattern must cover the operand's whole row). Since `67f58acf` it owns E0812
     // (explicit generic application arity, wolf-lang#111 — both counts are
     // syntax, `lint::Walk::explicit_apply`). A file
-    // Since is28 it owns E0813 (the D61 origin-marker validation,
+    // Since lupin 0.1.17 it owns E0813 (the D61 origin-marker validation,
     // `[gram.attr.index]` — bad args, duplicates, unknown inner attributes,
     // refused by name). A file
     // that *pins* one of these codes fails here exactly as the corpus says. Any other resolve failure
@@ -724,33 +724,33 @@ fn every_parseable_file_resolves_under_sema_lite() {
             assert_eq!(observation.phase_reached, Phase::Resolve, "{}", case.path);
             continue;
         }
-        // E0815 (s147, `[gram.pat.range]`) joins the set at e0ce018: an
+        // E0815 (wolf-lang#294 and wolf-lang#295, `[gram.pat.range]`) joins the set at e0ce018: an
         // empty range arm is decided from its two literals, so it is a
         // resolve-rung refusal like the rest of this list.
-        // E0416 (s148, `[mem.str.imm]`) joins the set at 662b14c: a `str`
+        // E0416 (wolf-lang#296, `[mem.str.imm]`) joins the set at 662b14c: a `str`
         // slice on the left of `=` is decided from the declaration that typed
         // the name (`sema::row_operand_check`, the RowWalk), a resolve-rung
         // refusal like the rest. E0409 is NOT here — see
         // `declaration_read_code` for the half of it this rung owns.
-        // E0817 and E0818 (kw01's `[gram.item.attr.set]`, `[gram.item.attr.cfg]`
-        // and `[abi.c.seams]`; is70, wolf-interp#174) join at the 8e36bc1a pin
+        // E0817 and E0818 (wolf-lang#543's `[gram.item.attr.set]`, `[gram.item.attr.cfg]`
+        // and `[abi.c.seams]`; #189, wolf-interp#174) join at the 8e36bc1a pin
         // (r28), which carries the `grammar/attr_*`, `cfg_*` and
         // `extern_abi_interrupt.lu` rows: an attribute nothing reads, a `cfg`
         // this machine cannot read and an ABI string other than `"c"` are
         // decided from the item's syntax at resolve, like the rest.
-        // E0708, E0819, E0820 and E0821 (kw08's and kw09's `[abi.layout.*]`
-        // and `[abi.link.extern]`; is73, wolf-interp#188 and #190) join for
+        // E0708, E0819, E0820 and E0821 (wolf-lang#573's and wolf-lang#576's `[abi.layout.*]`
+        // and `[abi.link.extern]`; #199, wolf-interp#188 and #190) join for
         // the same reason: a layout query's type, a packed field's lend, a
         // representation and an `extern "c" let` are decided from syntax at
         // resolve. E0705 does not: `comptime/runtime_arg.lu` pins it for a
         // `comptime fn` argument this machine declines by name; only a
         // module initializer's E0705 (`[mem.static.3]`) is decided here.
-        // E1307, E1308 and E1309 (kw07's `[mem.unsafe.volatile.1]`, kw11's
-        // `[conc.mm.atomic.raw.1]` and `[conc.mm.atomic.order]`; is74,
+        // E1307, E1308 and E1309 (wolf-lang#564's `[mem.unsafe.volatile.1]`, wolf-lang#593's
+        // `[conc.mm.atomic.raw.1]` and `[conc.mm.atomic.order]`; #201,
         // wolf-interp#185 and #194) join at the 294d626d pin (r30), which
         // carries the `memory/volatile_*` and `conc/atomic_*` rows: a pointee
         // and an order operand are read off the syntax at resolve.
-        // A module initializer's E0705 (`[mem.static.3]`; is73,
+        // A module initializer's E0705 (`[mem.static.3]`; #199,
         // wolf-interp#190) is decided at resolve; the `memory/static_*` rows
         // arrive with the v0.2.23 re-pin.
         if pinned_code(case.check.as_ref()) == Some("E0705") && case.path.contains("memory/static_")
@@ -793,7 +793,7 @@ fn every_parseable_file_resolves_under_sema_lite() {
             assert_eq!(observation.phase_reached, Phase::Resolve, "{}", case.path);
             continue;
         }
-        // is73 (wolf-interp#190): module state that is not static data and
+        // #199 (wolf-interp#190): module state that is not static data and
         // a declared link-time symbol are declined by name on the admission
         // ladder, the same accept-set boundary as E0414 above.
         if DECLINED_AT_RESOLVE
@@ -912,8 +912,8 @@ fn the_ambiguity_annex_pairs_read_the_way_section_eight_says() {
         ("gram.amb.closure", &["grammar/closure_extent.lu"], &[]),
         // `structlit_paren.lu` was the accepted half here through a release
         // in which it did not RUN: its `p == (Point { x: 0 })` became E0301
-        // one rung later under s155's `[type.trait.op]` (DIV-2026-023,
-        // wolf-lang#341). s156 re-pinned it — the file's own subject is
+        // one rung later under wolf-lang#328's `[type.trait.op]` (DIV-2026-023,
+        // wolf-lang#341). wolf-lang#350 re-pinned it — the file's own subject is
         // `[gram.amb.structlit]` and needs no equality, so it binds the
         // parenthesized literal and reads it — and it is `run(exit=0)` at
         // `a7f517e`. The annex pair is unchanged either way, which is the

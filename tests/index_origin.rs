@@ -1,4 +1,4 @@
-//! is28 — the D61 half: `#![index(0|1)]` / `#[index(0|1)]` per
+//! lupin 0.1.17 — the D61 half: `#![index(0|1)]` / `#[index(0|1)]` per
 //! `[gram.attr.index]` and the shift per `[gram.expr.index.origin]`,
 //! reimplemented from the D61 ruling text (the independence doctrine — the
 //! compiler's source was never opened).

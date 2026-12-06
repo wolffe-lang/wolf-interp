@@ -1,4 +1,4 @@
-# s182 — the ruled verdict per machine (the oracle for s180 / is55), and what
+# wolf-lang#453 — the ruled verdict per machine (the oracle for wolf-lang#456 / #139), and what
 # each machine measured at trunk on 2026-09-24: wolf-lang a565d4b9 (debug
 # build, `wolf conform-run main.lu --checked|--native --json`), lupin 0.1.38
 # (828b5c55…, `lupin conform-run main.lu --json`), the Linux build host (x86-64),

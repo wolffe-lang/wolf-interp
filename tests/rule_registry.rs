@@ -1,4 +1,4 @@
-//! The rule registry against the pinned spec — is02's clause-citation gate.
+//! The rule registry against the pinned spec — `2db56b73`'s clause-citation gate.
 //!
 //! > Rule-registry test proves 100% anchor coverage against the pinned s04
 //! > draft; a planted anchorless rule demonstrably fails CI.
@@ -79,7 +79,7 @@ fn the_registry_is_one_hundred_percent_covered() {
         rows.len()
     );
     assert_eq!(rows.len(), Rule::ALL.len());
-    // is02 registered 36 rules; is03 added 23 for `spec/02` §3 and §4 plus
+    // `2db56b73` registered 36 rules; `ad995d98` added 23 for `spec/02` §3 and §4 plus
     // `[mem.model.order]`. The floor moves up with each sprint, never down.
     assert!(rows.len() >= 71, "the registry lost rules: {}", rows.len());
 }
@@ -107,16 +107,16 @@ fn forward_namespace_citations_are_named_so_the_debt_is_visible() {
             "err.propagate",
             "err.rows",
             "err.union",
-            // is26: `Rule::CharCast` cited `ty.cast.closed-set` (forward)
-            // for exactly one commit, until the pin bump vendored the s121
+            // lupin 0.1.15: `Rule::CharCast` cited `ty.cast.closed-set` (forward)
+            // for exactly one commit, until the pin bump vendored the wolf-lang `a900b8c`
             // spec; the registered `[type.char.cast]` owns the rule now.
-            // is41: `Rule::StrInterp` cited `str.interp` from is02 until the
-            // e9a17cb pin vendored s143's spec/10 §4c; `[type.interp.value]`
+            // #74: `Rule::StrInterp` cited `str.interp` from `2db56b73` until the
+            // e9a17cb pin vendored wolf-lang#272's spec/10 §4c; `[type.interp.value]`
             // owns the rendering and the rule cites the registered namespace.
             // The `str` namespace itself stays reserved — the corpus still
             // spells `conforms: str.interp` — but no rule of this machine's
             // owes it a document any more.
-            // is08: is06's `sync.when.*` forward citations are retired —
+            // `7730fc52`: `859df403`'s `sync.when.*` forward citations are retired —
             // the s20 S-batch wrote `[conc.when.*]` into spec/03 and the
             // rules cite the registered namespace now (findings S-1..S-8
             // resolved; see docs/divergence-log.md).
@@ -175,7 +175,7 @@ fn the_memory_model_rules_cite_the_clause_that_states_them() {
         (Rule::BorrowExtent, "mem.tier0.borrow.2"),
         (Rule::DivZero, "mem.ub.defined"),
         (Rule::Bounds, "mem.ub.defined"),
-        // is03: `spec/02` §3, clause by clause.
+        // `ad995d98`: `spec/02` §3, clause by clause.
         (Rule::RegionCreate, "mem.region.create.1"),
         (Rule::RegionAffine, "mem.region.create.2"),
         (Rule::RegionAmbient, "mem.region.create.3"),
@@ -191,7 +191,7 @@ fn the_memory_model_rules_cite_the_clause_that_states_them() {
         (Rule::RegionFreeze, "mem.region.freeze.1"),
         (Rule::RegionTransfer, "mem.region.freeze.2"),
         (Rule::RegionClosedSubtree, "mem.region.freeze.3"),
-        // is03: `spec/02` §4.
+        // `ad995d98`: `spec/02` §4.
         (Rule::SharedRc, "mem.shared.rc.1"),
         (Rule::SharedAcyclic, "mem.shared.rc.2"),
         (Rule::SharedWeak, "mem.shared.rc.3"),
@@ -201,7 +201,7 @@ fn the_memory_model_rules_cite_the_clause_that_states_them() {
         (Rule::HandleAccess, "mem.shared.handle.3"),
         // The evaluation-order clause the pin bump published.
         (Rule::EvalStrictOrder, "mem.model.order"),
-        // is04: `spec/02` §5-§7, the unsafe tier.
+        // `b8e33ab5`: `spec/02` §5-§7, the unsafe tier.
         (Rule::UnsafeRaw, "mem.unsafe.raw.1"),
         (Rule::AssumeNoalias, "mem.unsafe.raw.2"),
         (Rule::UnsafeDoor, "mem.unsafe.door"),
@@ -222,7 +222,7 @@ fn the_memory_model_rules_cite_the_clause_that_states_them() {
 
 #[test]
 fn the_trace_namespaces_are_derived_from_the_anchors_not_from_a_list() {
-    // is03 established the contract for `--trace=mem` and is04 extends it to
+    // `ad995d98` established the contract for `--trace=mem` and `b8e33ab5` extends it to
     // `--trace=prov`: both filters are predicates over the *anchor*, so a rule
     // that joins one of those clause families is traced by construction and the
     // filter cannot drift away from the registry.
@@ -312,7 +312,7 @@ fn the_trace_only_ever_names_registered_rules() {
     let anchors: BTreeSet<&str> = rules::registry().iter().map(|row| row.anchor).collect();
     let names: BTreeSet<String> = Rule::ALL.iter().map(|r| format!("{r:?}")).collect();
 
-    // is85: the traced walk runs on up to four threads (`common::each`).
+    // #357 and #359: the traced walk runs on up to four threads (`common::each`).
     // Each file's trace is read on the thread that made it, so no trace is
     // held past its own file: that thread keeps the first line whose rule or
     // anchor is not registered, and the rules the trace fired. The asserts
@@ -364,7 +364,7 @@ fn the_trace_only_ever_names_registered_rules() {
     // The corpus does not exercise every rule — local borrows and view sets have
     // no runnable litmus yet, and the rules that *only* appear on a fault path
     // are carried on the `Trap` rather than in the trace — but it should
-    // exercise most, and is03's region machine moved that number a long way.
+    // exercise most, and `ad995d98`'s region machine moved that number a long way.
     assert!(
         fired.len() >= 35,
         "only {} of {} rules ever fired over the corpus: {fired:?}",

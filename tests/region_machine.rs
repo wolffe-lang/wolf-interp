@@ -1,4 +1,4 @@
-//! The dynamic region model, end to end — is03's acceptance test.
+//! The dynamic region model, end to end — `ad995d98`'s acceptance test.
 //!
 //! Four claims the sprint makes, each an executable one:
 //!
@@ -8,7 +8,7 @@
 //!    (snapshot-tested in `fault_snapshots.rs`); `tests/faults/ok/*.lu` are the
 //!    twins, and each one must run clean.
 //! 2. **The leak assertion.** "At program exit, every region freed" — the
-//!    invariant is06's crash-cleanup oracle depends on. Asserted over every
+//!    invariant `859df403`'s crash-cleanup oracle depends on. Asserted over every
 //!    corpus file that runs to a clean exit, plus the local programs.
 //! 3. **The forest invariant.** Re-walked after every mutation of the region
 //!    graph, and asserted here over the whole corpus. A planted
@@ -47,7 +47,7 @@ fn corpus_root() -> PathBuf {
 /// One corpus entry's path, verdict and observation.
 type Observation = (String, Verdict, wolf_interp::Observed);
 
-/// The two whole-corpus tests below read ONE walk (is85): every entry's
+/// The two whole-corpus tests below read ONE walk (#357 and #359): every entry's
 /// `observe_record(path, source, None)`, taken the first time either asks,
 /// on up to four threads (`common::each`), in walk order. Each used to take
 /// its own. A file whose observation panics fails both, by name.
@@ -236,7 +236,7 @@ fn the_region_family_maps_onto_one_trap_kind() {
 
 #[test]
 fn no_program_that_exits_cleanly_leaks_a_region() {
-    // > Leak assertion: at program exit, every region freed (the is06
+    // > Leak assertion: at program exit, every region freed (the `859df403`
     // > crash-cleanup oracle depends on it).
     //
     // Scoped to *clean exits* deliberately: a program that traps left its
@@ -270,7 +270,7 @@ fn the_forest_invariant_holds_over_the_whole_corpus() {
 
 #[test]
 fn a_region_that_faults_mid_block_is_still_freed_at_the_brace() {
-    // The sugar's `}` frees on the trap path too, which is what makes is06's
+    // The sugar's `}` frees on the trap path too, which is what makes `859df403`'s
     // crash-cleanup oracle checkable: a faulting program leaks nothing the
     // block itself owned.
     let source = "\

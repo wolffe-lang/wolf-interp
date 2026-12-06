@@ -127,13 +127,13 @@ fn our_unsupported_verdicts_never_file_against_a_deeper_counterparty() {
     // The whole corpus, compared against a counterparty that runs everything.
     // Not one line should be filed: `unsupported` is a scope gap, tracked in
     // the conservatism ledger (`[proto.record.unsupported]`), never a
-    // divergence. This is the property that lets is01 ship against a compiler
+    // divergence. This is the property that lets `4d9ed236` ship against a compiler
     // that is six phases ahead.
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(wolf_interp::upstream_root())
         .join("corpus");
     let report = wolf_interp::corpus::walk(&root, None).expect("walkable");
-    // is85: the walk runs on up to four threads (`common::each`), and the
+    // #357 and #359: the walk runs on up to four threads (`common::each`), and the
     // records are read back in walk order.
     let records = common::each(report.files.len(), |i| {
         let path = root.join(&report.files[i].path);
@@ -186,7 +186,7 @@ fn the_whole_corpus_agrees_with_a_counterparty_that_mirrors_us() {
 
 #[test]
 fn a_pass_meets_each_verdict_as_proto_cmp_pass_rules() {
-    // `[proto.cmp.pass]` (wolf-lang s169; wolf-interp#129 item 4) moved the
+    // `[proto.cmp.pass]` (wolf-lang#427; wolf-interp#129 item 4) moved the
     // published reading: `pass` against a DYNAMIC verdict is never a
     // divergence, `pass` against `fail` is one, and `pass` against `pass`
     // agrees at whatever rungs the two lanes stopped. Before the clause this

@@ -1,4 +1,4 @@
-//! The place trace (is72): `lupin --trace-places`.
+//! The place trace (#195): `lupin --trace-places`.
 //!
 //! Three things are held here:
 //!

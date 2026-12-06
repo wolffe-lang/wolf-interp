@@ -1,4 +1,4 @@
-//! The is08 acceptance suite: the REPL and its transcript contract.
+//! The `7730fc52` acceptance suite: the REPL and its transcript contract.
 //!
 //! The claims, each a section:
 //!
@@ -20,7 +20,7 @@
 //!    clause and the world survives, [repl.trap.alive]).
 //! 5. **The `repl` tag namespace is accepted** — the `[repl.*]` notes in
 //!    `docs/repl.md` classify as a reserved forward namespace, which is
-//!    what lets is09 export them.
+//!    what lets `d540cab2` export them.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -104,7 +104,7 @@ fn every_pinned_transcript_replays_byte_identically() {
 fn the_acceptance_topics_are_all_covered() {
     // The sprint's own list, as filenames: values/moves, a region lifecycle
     // in `:mem`, `shared` counts moving, a stale handle visible then
-    // faulting, a `:trace` session over an is04 provenance flag, a channel
+    // faulting, a `:trace` session over an `b8e33ab5` provenance flag, a channel
     // ping-pong under the sim scheduler, and the redefinition matrix.
     let have: Vec<String> = transcripts()
         .iter()
@@ -275,7 +275,7 @@ fn a_lent_receiver_is_back_in_its_slot_after_the_trap() {
     // refuse with "`()` has no member `len`" instead of answering 0.
     //
     // The provocation is `push`, not `pop`. Until wolf-lang#274 this test rode
-    // `pop` on an empty list, which trapped `bounds`; `[mem.list.pop]` (s144)
+    // `pop` on an empty list, which trapped `bounds`; `[mem.list.pop]` (wolf-lang#277)
     // rules that answer to be the `none` row instead, so `pop` no longer
     // faults on any input and cannot provoke anything. `push` lends its
     // receiver at the same site (`check_home_write`, the same #25 consult) and

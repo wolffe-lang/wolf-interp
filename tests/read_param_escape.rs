@@ -208,7 +208,7 @@ fn index_store_read_param_corpus_row_runs() {
 
 /// The rule's sixth corpus file, tagged for the string view and not for the
 /// read mode: `keep(bs: List[byte]) -> List[byte] { bs }` returns its `read`
-/// parameter (s165's turn of `memory/byte_view_escape.lu`). The first take of
+/// parameter (wolf-lang#401's turn of `memory/byte_view_escape.lu`). The first take of
 /// the change found it through the conformance walk; the prediction named
 /// five.
 #[test]

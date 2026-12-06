@@ -41,7 +41,7 @@ fn with_extensions_json_is_accepted() {
 
 #[test]
 fn with_warnings_json_is_accepted() {
-    // `[proto.record.warn]` (s67, additive within protocol 1): the fixture
+    // `[proto.record.warn]` (wolf-lang `5fb500e`, additive within protocol 1): the fixture
     // carries the `warnings` array beside the same observations in
     // `diagnostics` with `"severity": "warning"` — validators accept
     // records with or without the array.
@@ -50,14 +50,14 @@ fn with_warnings_json_is_accepted() {
 
 #[test]
 fn clean_stop_json_is_accepted() {
-    // `[proto.record.pass]` (s169): a full-ladder `pass` at a lane's deepest
+    // `[proto.record.pass]` (wolf-lang#427): a full-ladder `pass` at a lane's deepest
     // rung, no stdout, nothing executed.
     assert_eq!(schema::validate(&fixture("clean-stop.json")), Ok(()));
 }
 
 #[test]
 fn with_trap_message_json_is_accepted_and_the_message_lands_in_its_field() {
-    // `[proto.record.trap]` (s169; wolf-interp#129): the program's own words
+    // `[proto.record.trap]` (wolf-lang#427; wolf-interp#129): the program's own words
     // ride `trap_message`, a typed field since 0.1.39 — never an extension.
     let value = fixture("with-trap-message.json");
     assert_eq!(schema::validate(&value), Ok(()));
@@ -68,7 +68,7 @@ fn with_trap_message_json_is_accepted_and_the_message_lands_in_its_field() {
 
 #[test]
 fn with_file_index_json_is_accepted_and_the_file_index_lands_in_its_field() {
-    // `[proto.record.diag]` (s181; wolf-lang#437): the additive `files` table
+    // `[proto.record.diag]` (wolf-lang#454; wolf-lang#437): the additive `files` table
     // and a diagnostic's `file` index into it, typed fields since 0.1.39 —
     // the fixture arrives with the `ec56a08f` pin (r24, wolf-lang v0.2.18).
     let value = fixture("with-file-index.json");
@@ -121,9 +121,9 @@ fn the_fixture_set_is_the_one_the_spec_names() {
     assert_eq!(
         names,
         // `clean-stop.json` and `with-trap-message.json` arrive at the
-        // `93a5fe50` pin (is54, wolf-lang v0.2.16): s169's `[proto.record.pass]`
+        // `93a5fe50` pin (#135, wolf-lang v0.2.16): wolf-lang#427's `[proto.record.pass]`
         // and `[proto.record.trap]`, both accepted. `with-file-index.json`
-        // arrives at the `ec56a08f` pin (r24, wolf-lang v0.2.18): s181's
+        // arrives at the `ec56a08f` pin (r24, wolf-lang v0.2.18): wolf-lang#454's
         // `[proto.record.diag]`, accepted.
         vec![
             "clean-stop.json",

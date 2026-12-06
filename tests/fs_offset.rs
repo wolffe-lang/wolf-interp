@@ -1,6 +1,6 @@
-//! s199 (wolf-lang#426, #424) — the handle's offset and the three
+//! #171 (wolf-lang#426, #424) — the handle's offset and the three
 //! descriptors a program did not open: `[os.fs.seek]`, `[os.fs.tell]`,
-//! `[os.fs.read_at]`, `[os.fs.std]`, mirrored from wolf-lang's s199 (PR
+//! `[os.fs.read_at]`, `[os.fs.std]`, mirrored from wolf-lang#512 (PR
 //! wolf-lang#512).
 //!
 //! The first two tests are wolf-lang's corpus rows `fs/seek_tell.lu` and

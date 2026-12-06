@@ -1,5 +1,5 @@
-//! s200 (wolf-lang#405, #411, #417, #407) — the byte surface, mirrored
-//! from wolf-lang's s200: bytes on descriptors 0, 1 and 2 through the
+//! #211 (wolf-lang#405, #411, #417, #407) — the byte surface, mirrored
+//! from wolf-lang#627: bytes on descriptors 0, 1 and 2 through the
 //! descriptors themselves (`[os.fs.std]`), the bulk byte scan
 //! (`[mem.list.bytes]`), the fused chunk copy (`[os.fs.copy]`) and the
 //! host's number beside the row (`[os.fs.error]`).

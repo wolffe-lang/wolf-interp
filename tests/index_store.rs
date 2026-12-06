@@ -1,7 +1,7 @@
-//! is55 — the index store follows `push` (wolf-lang#438, ruled 2026-09-24;
+//! #139 — the index store follows `push` (wolf-lang#438, ruled 2026-09-24;
 //! `[mem.region.edge.elem]`, `[gram.expr.assign]` at wolf-lang `0468dead`).
 //!
-//! s182's witnesses (`tests/rulings/index_store_*`, run by
+//! wolf-lang#453's witnesses (`tests/rulings/index_store_*`, run by
 //! `tests/rulings_s182.rs`) pin the two headline rows. These are the edges
 //! around them the clauses also state: `take` is admitted at exactly one
 //! store position and nowhere else in an assignment; a moded store on a
@@ -125,7 +125,7 @@ fn take_of_a_value_that_is_not_a_place_is_just_the_value() {
 fn a_moded_store_of_a_read_parameter_is_push_take_s_answer() {
     // `[mem.region.edge.elem]`: "`m[k] = take v` on a `read` `v` is E1014,
     // `push(take v)`'s answer". This machine's answer to `push(take v)` on a
-    // read parameter is the dynamic `exclusivity` trap (s157); the store
+    // read parameter is the dynamic `exclusivity` trap (wolf-lang#358); the store
     // gives the same one, from the same code.
     let store = observe(
         "fn set_g(mut m: Map[str, List[int]], v: List[int]) {\n\

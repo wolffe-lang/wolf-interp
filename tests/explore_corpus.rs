@@ -1,4 +1,4 @@
-//! The explorer over the pinned corpus — is07's determinism-taxonomy proof.
+//! The explorer over the pinned corpus — `7a0de96a`'s determinism-taxonomy proof.
 //!
 //! spec/03 §5 (`sched-ev/0`) and spec/06 `[proto.seed]` promise that a
 //! conforming program's observable behavior is a function of its schedule
@@ -138,7 +138,7 @@ fn every_conc_litmus_is_schedule_independent_within_a_closed_frontier() {
 
 #[test]
 fn the_flagged_multiopen_litmuses_hold_their_invariant_over_their_whole_space() {
-    // `memory/region_multiopen_ok.lu` is FLAGGED FOR is07 MODEL CHECKING in
+    // `memory/region_multiopen_ok.lu` is FLAGGED FOR `7a0de96a` MODEL CHECKING in
     // its own header. Single-task files have exactly one schedule — the
     // model check is trivial and the answer definitive: the forest invariant
     // holds over the entire (unit) space. The concurrent multiopen spaces
@@ -160,15 +160,15 @@ fn the_flagged_multiopen_litmuses_hold_their_invariant_over_their_whole_space() 
 #[test]
 fn the_wide_seed_corpus_stays_deterministic_under_exploration() {
     // Three flagship programs outside the conc tier (hello is the control;
-    // the count exercise on a map alone is s152's chapter-5 program;
+    // the count exercise on a map alone is wolf-lang#324's chapter-5 program;
     // `wordcount.lu` is THE canonical program, the syntax bake-off sample
     // from reports/05): exploring them is cheap and pins "sequential
     // programs have exactly one schedule".
     //
     // `wordcount.lu` stood out of this list for exactly one release. Its
-    // `tally[w] += 1` became E0417 under s152's `[mem.map.absent]`
+    // `tally[w] += 1` became E0417 under wolf-lang#324's `[mem.map.absent]`
     // (DIV-2026-022, wolf-lang#341) and it stopped reaching the scheduler at
-    // all; s156 re-pinned the line to the clause's own spelling,
+    // all; wolf-lang#350 re-pinned the line to the clause's own spelling,
     // `tally[w] = (tally[w] else 0) + 1`, and the seed program is back with
     // its `exit(2)` usage path.
     for (relative, verdict) in [

@@ -71,7 +71,7 @@ fn pinned_lex_refusal(source: &[u8]) -> Option<String> {
 /// The code a `phase: lex` row pins when the PARSER refuses it at an
 /// earlier offset than this file's first lexical fault, if so.
 ///
-/// Ruling #28 (`[proto.record.first]`, s203; wolf-interp#175, is70): the
+/// Ruling #28 (`[proto.record.first]`, wolf-lang#546; wolf-interp#175, #189): the
 /// record's diagnostic is the earliest across lex and parse, so a counter-
 /// example the parser refuses may carry a lexical fault further on —
 /// `rows/negative/first_parse_before_lex.lu` and
@@ -153,7 +153,7 @@ fn no_corpus_file_needs_deep_interpolation_nesting() {
 }
 
 // ---------------------------------------------------------------------------
-// `[gram.lex.shebang]` (s53, pin `f8dca42`)
+// `[gram.lex.shebang]` (wolf-lang `de9ad24`, pin `f8dca42`)
 //
 // The corpus witness `grammar/shebang.lu` pins the positive half: a `#!` line
 // at byte zero is trivia and the file underneath means what it always meant.
@@ -182,7 +182,7 @@ fn a_shebang_at_byte_zero_is_trivia() {
 #[test]
 fn a_shebang_is_only_a_shebang_at_byte_zero() {
     // One line down: `#` begins no token, so it is a stray character —
-    // E0107 since is70 (wolf-interp#175; E0101 before), the compiler's code.
+    // E0107 since #189 (wolf-interp#175; E0101 before), the compiler's code.
     let lexed = lex::lex("\n#!/usr/bin/env wolf\nfn main() -> !int { 0 }\n");
     let first = lexed
         .first_error()

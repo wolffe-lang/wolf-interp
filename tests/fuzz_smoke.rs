@@ -19,7 +19,7 @@
 //! Nothing here asserts *which*: this is a liveness test, not a conformance
 //! one.
 //!
-//! # is02: the run rung is in scope too
+//! # `2db56b73`: the run rung is in scope too
 //!
 //! > Fuzz smoke over generated Tier-0 programs: no interpreter panics; all
 //! > terminations are verdicts.
@@ -83,7 +83,7 @@ fn exercise(source: &[u8]) {
     ] {
         let observation = frontend::observe(source, rung);
         // `[proto.record.verdict]` is a closed set of six shapes, and a fuzzed
-        // program must land on one. All six are reachable from is04 on: a
+        // program must land on one. All six are reachable from `b8e33ab5` on: a
         // mutation that plants an `unsafe` block and a raw pointer can and does
         // reach the oracle, and when it does the verdict has to cite a
         // well-formed anchor rather than an ad-hoc string.
@@ -112,7 +112,7 @@ fn exercise(source: &[u8]) {
         }
         // Whatever happened, the record must be well-formed. A `fail` carries
         // one or more error diagnostics (`[proto.record.first]`, ruling #28):
-        // a rung that lists every refusal — is70's attributes, the compiler's
+        // a rung that lists every refusal — #189's attributes, the compiler's
         // E0705/E0820/E1301 rows — lists them by start, and the verdict is the
         // first one's code (wolf-interp#197; the one-diagnostic contract this
         // replaced predated both). Everything else carries none.
@@ -359,7 +359,7 @@ fn mutated_corpus_files_never_crash() {
     }
 }
 
-/// wolf-interp#197: at the v0.2.23 pin (r29's probe, is73's overlay) this
+/// wolf-interp#197: at the v0.2.23 pin (r29's probe, #199's overlay) this
 /// seed's mutant of `memory/raw_repr_packed_layout.lu` — `=>` spliced into a
 /// comment — reached the resolve rung as `fail(E0817)` with two diagnostics,
 /// one per `#[repr(c, packed)]`. The mutant is kept byte for byte
@@ -371,7 +371,7 @@ fn the_v0_2_23_seed_mutant_is_a_well_formed_record() {
 }
 
 /// wolf-interp#197: a rejection that lists several diagnostics — two refused
-/// attributes, each its own E0817 (is70, `[gram.item.attr.set]`) — is one
+/// attributes, each its own E0817 (#189, `[gram.item.attr.set]`) — is one
 /// well-formed record, at every rung `exercise` asks for.
 #[test]
 fn a_rejection_with_several_diagnostics_is_a_well_formed_record() {
@@ -385,7 +385,7 @@ fn a_rejection_with_several_diagnostics_is_a_well_formed_record() {
 #[test]
 fn pathological_nesting_terminates() {
     // Deep nesting is where a recursive-descent parser goes to die. This test
-    // is why `[gram.lex.rails]` exists: is01 ran it, found an unrailed parser
+    // is why `[gram.lex.rails]` exists: `4d9ed236` ran it, found an unrailed parser
     // meets the stack instead of the user, and filed the gap; the amendment
     // made expression/statement recursion depth **256** normative alongside the
     // lexer's depth-32 string rail (`[gram.lex.str]`, E0108). The job here is

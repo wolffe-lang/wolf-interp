@@ -1,5 +1,5 @@
-//! `[conf.anchor.ns.admit]`, read BOTH ways — is39, the mirror of the gate
-//! wolf-lang's s139 landed on its own side (#246).
+//! `[conf.anchor.ns.admit]`, read BOTH ways — #65, the mirror of the gate
+//! wolf-lang#248 landed on its own side (#246).
 //!
 //! The clause binds every implementation track: "that same change appends the
 //! namespace to the registered list above AND to the registered set of the
@@ -15,7 +15,7 @@
 //!   v0.2.6's `[conf.anchor.ns]` amendment is the clause catching up.
 //! - **restrictive** (#246): the clause registers a namespace the tooling does
 //!   not, and the tooling rejects a tag that is legal upstream.
-//! - and the **quiet** one s139 found: a document declares anchors in a
+//! - and the **quiet** one wolf-lang#248 found: a document declares anchors in a
 //!   namespace neither side registers, so nothing publishes them and no gate
 //!   anywhere holds an opinion.
 //!
@@ -26,9 +26,9 @@
 //!
 //! ## The `sched` deferral, and how it ended (kept, because it is the record)
 //!
-//! wolf-lang s139 ruled `spec/07-schedule-points.md` NORMATIVE and admitted
+//! wolf-lang#248 ruled `spec/07-schedule-points.md` NORMATIVE and admitted
 //! `sched` (anchors 424 → 431). That landed at `ed8f526`, **one merge after
-//! the `v0.2.6` tag is39 pinned**, so at pin `398e5f5` the clause registered
+//! the `v0.2.6` tag #65 pinned**, so at pin `398e5f5` the clause registered
 //! eleven namespaces, `anchors.json` published zero `sched.*`, and this
 //! machine's eleven were exactly right. Registering a twelfth THERE would
 //! have put this side back on the permissive half of the same silence, which
@@ -43,7 +43,7 @@
 //! and `v0.2.8` — the pin this file now reads — is past it: the corpus file
 //! in `vendor/upstream/` carries the tag today.
 //!
-//! So the admission was deferred to the pin that carries it. is40 takes that
+//! So the admission was deferred to the pin that carries it. #70 takes that
 //! pin (`v0.2.8`, `5c729e8`): `anchors.json` publishes seven `sched.*`, the clause
 //! registers twelve namespaces, and `anchor::REGISTERED_NAMESPACES` grew
 //! `sched` in the SAME change, which is the whole of what
@@ -120,7 +120,7 @@ fn clause_lists(text: &str) -> (BTreeSet<String>, BTreeSet<String>) {
     (owners(registered_half), tokens(reserved_half))
 }
 
-/// The s139 clause text, verbatim from wolf-lang `ed8f526` — the pin AFTER
+/// The wolf-lang#248 clause text, verbatim from wolf-lang `ed8f526` — the pin AFTER
 /// the one this repository takes. Shared *data*, exactly like the corpus, and
 /// here so the deferral below is checkable before the pin moves.
 const POST_S139_CLAUSE: &str = "\
@@ -211,7 +211,7 @@ fn the_clause_s_reserved_list_is_carried_here_plus_this_repository_s_own() {
     );
     // The one extra is this repository's own: `repl` owns `docs/repl.md`,
     // whose incremental-definition rules are deliberately NOT spec clauses
-    // (is08/is09). Any OTHER extra is an invention and must be justified here.
+    // (`7730fc52` and `d540cab2`). Any OTHER extra is an invention and must be justified here.
     let extra_here: Vec<&String> = ours.difference(&clause).collect();
     assert_eq!(
         extra_here,
@@ -261,9 +261,9 @@ fn the_planted_post_s139_clause_is_now_covered() {
     // The deferral's teeth, now spent — and kept, because a control that is
     // deleted the moment it goes green proves nothing about the next one.
     // `sched` was admitted at wolf-lang `ed8f526`, one merge after the
-    // `v0.2.6` tag is39 pinned; is40 takes `v0.2.8`, which carries it, so
+    // `v0.2.6` tag #65 pinned; #70 takes `v0.2.8`, which carries it, so
     // the gap this test named is CLOSED and the assertion is the flip the
-    // is39 comment promised: nothing was deleted, the direction reversed.
+    // #65 comment promised: nothing was deleted, the direction reversed.
     // The planted text stays verbatim so the parser is still exercised
     // against a clause body that is not the pinned file's.
     let (clause, _) = clause_lists(POST_S139_CLAUSE);

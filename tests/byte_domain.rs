@@ -1,6 +1,6 @@
-//! is37 — the byte's DOMAIN (`[type.byte]`, D72; wolf-interp#62).
+//! lupin 0.1.26 — the byte's DOMAIN (`[type.byte]`, D72; wolf-interp#62).
 //!
-//! is36 shipped the byte TYPE. sc35 re-measured wolf-std against it and found
+//! lupin 0.1.25 shipped the byte TYPE. sc35 re-measured wolf-std against it and found
 //! what was missing: `var b = List[byte]()` followed by `(mut b).push(256)`
 //! **stored 256** here, an out-of-domain `int` flowed into a byte slot, and
 //! the compilers refuse every one of those programs at typecheck with E0401.
@@ -239,7 +239,7 @@ fn a_list_this_pass_cannot_type_is_never_judged() {
 // Span parity, against the pinned witnesses.
 // ---------------------------------------------------------------------------
 
-/// The two corpus files s135 and s136 landed for this rule, with the spans
+/// The two corpus files wolf-lang#229 and wolf-lang#236 landed for this rule, with the spans
 /// `wolf conform-run --json` reported for them at pin `982f857`. A pin bump
 /// that moves either file moves this test, which is the point: the claim is
 /// "byte-identical to the counterparty", and it is checked against the bytes.
@@ -276,7 +276,7 @@ fn observe_run(source: &str) -> wolf_interp::frontend::Observation {
 
 #[test]
 fn a_list_of_bytes_carries_its_element_type_at_runtime() {
-    // Until is37 the element context could spell integer widths and nothing
+    // Until lupin 0.1.26 the element context could spell integer widths and nothing
     // else, so `List[byte]()` and `List()` were the same value at runtime and
     // wolf-interp#62's `push(256)` stored 256. The static pass catches the
     // literal; this is the flow it declines to guess about — the pushed value
@@ -312,7 +312,7 @@ fn main() -> !int {
 
 #[test]
 fn a_byte_producer_hands_back_a_list_that_knows_its_element() {
-    // `s.bytes()` is a `List[byte]` (s136, wolf-lang#231), so the list it
+    // `s.bytes()` is a `List[byte]` (wolf-lang#236, wolf-lang#231), so the list it
     // returns carries the element type too — pushing an `int` into it is the
     // same refusal as pushing one into `List[byte]()`.
     let source = "\

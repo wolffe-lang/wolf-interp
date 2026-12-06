@@ -1,4 +1,4 @@
-//! The s40 process trio through the wolf surface, against a REAL child —
+//! The wolf-lang `73ea338` process trio through the wolf surface, against a REAL child —
 //! this binary's own `lupin`, which exists on every tier-1 host the matrix
 //! runs (the corpus witness `os/spawn_rows.lu` deliberately spawns nothing;
 //! these are the live halves, and the zombie discipline is asserted through

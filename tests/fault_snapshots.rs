@@ -34,7 +34,7 @@ fn faults_dir() -> PathBuf {
 
 /// The corpus's own fault tier, which arrived with pin `ecea37c`.
 ///
-/// Six of the programs this repo authored at is03 were upstreamed into
+/// Six of the programs this repo authored at `ad995d98` were upstreamed into
 /// `corpus/faults/`, and `tests/faults/README.md`'s dedupe rule then applies:
 /// **the vendored copies are the source of truth** and the local twins retire.
 /// They are still snapshot-tested — from here — because retiring the file is
@@ -187,8 +187,8 @@ fn each_program_produces_the_trap_its_own_directive_pins() {
 #[test]
 fn there_is_one_program_per_trap_identity_this_tier_can_raise() {
     // `[conf.trap.set]` is closed at twelve kinds. Eight were reachable at
-    // is03 — the dynamic region machine added `region-fault` and
-    // `stale-handle`. The NINTH arrived with is33's region cap
+    // `ad995d98` — the dynamic region machine added `region-fault` and
+    // `stale-handle`. The NINTH arrived with lupin 0.1.22's region cap
     // (`[mem.region.cap.1]`): a byte budget is an allocation contract, so a
     // breach files under the existing `alloc-contract` and the corpus's own
     // `faults/region_cap_breach.lu` is its program. The remaining three
@@ -218,7 +218,7 @@ fn there_is_one_program_per_trap_identity_this_tier_can_raise() {
         ])
     );
 
-    // `ub` left this list at is04, but it left it *sideways*: the oracle's
+    // `ub` left this list at `b8e33ab5`, but it left it *sideways*: the oracle's
     // finding is the verdict `ub(anchor)`, not a `Trap`, so no program here
     // produces `TrapKind::Ub` and none should. The kind stays in the closed
     // vocabulary for the checked build (`[conf.trap.map]`), and
@@ -226,10 +226,10 @@ fn there_is_one_program_per_trap_identity_this_tier_can_raise() {
     // `deadlock` — the deliberate twelfth kind, `[conc.deadlock.trap]` —
     // needs a scheduler, so its programs live in `tests/conc_machine.rs`,
     // not this single-task tier.
-    // `alloc-contract` left this list at is33: the region cap gave it a
+    // `alloc-contract` left this list at lupin 0.1.22: the region cap gave it a
     // reachable source (`[mem.region.cap.1]`), and the corpus's own fault
     // witness raises it here.
-    // is82 (R-is82-3) closes the set at the pin's fourteen: `argument-utf8`
+    // #312 (R-is82-3) closes the set at the pin's fourteen: `argument-utf8`
     // is raised only by a program given a non-UTF-8 argv, so its programs
     // are `tests/mirror_is82.rs`'s, through `conform-run --argv-hex`; and
     // `stack-overflow` is a native stack's guard page, which this machine
@@ -260,7 +260,7 @@ fn every_ownership_fault_prints_two_spans() {
     // and the use site both spanned"; "Any overlapping conflicting access
     // faults `[mem.tier0.exclusivity]`, both spans printed."
     //
-    // The promise belongs to the **rule**, not to the trap kind: is03's
+    // The promise belongs to the **rule**, not to the trap kind: `ad995d98`'s
     // two-phase fault reports `use-after-move` for a slot that was reserved
     // and never initialized, and there is no second site to point at — no
     // move happened. Listing the rules that owe a second span keeps the claim

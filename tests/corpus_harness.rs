@@ -3,7 +3,7 @@
 //! Green here means: every `//!` header in `upstream/corpus` is legible to
 //! this implementation's own directive parser. It is a weak claim about wolf
 //! and a strong claim about the two tracks agreeing on the directive grammar —
-//! which is the only claim is00 is entitled to make.
+//! which is the only claim `7e138967` is entitled to make.
 
 use std::path::{Path, PathBuf};
 
@@ -51,20 +51,20 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     // makes it deliberate rather than silent (s01's progress-ledger rule).
     //
     // Ledger of deliberate bumps:
-    //   4a002aa → 74 files (is01: typecheck tier added 5)
-    //   28ab5c9 → 91 files (is02: s14's `corpus/traits/` added 17 — 12 entries
+    //   4a002aa → 74 files (`4d9ed236`: typecheck tier added 5)
+    //   28ab5c9 → 91 files (`2db56b73`: s14's `corpus/traits/` added 17 — 12 entries
     //             and 5 members across three module directories; no other tier
     //             moved, and no existing file changed).
-    //   bd41920 → 103 files (is03: s15's `corpus/rows/` added 12 — 9 entries
+    //   bd41920 → 103 files (`ad995d98`: s15's `corpus/rows/` added 12 — 9 entries
     //             and 3 members, the members being `rows/propagate/`'s three
     //             module files. One existing file changed content without
     //             changing the count: `grammar/bang_errunion.lu`. s16's
     //             `corpus/comptime/` and `corpus/faults/` tiers had NOT landed
     //             at this pin, so no dedupe against `tests/faults/` was owed —
     //             see that directory's README.)
-    //   ecea37c → 128 files (is04: s16's `corpus/comptime/` added 19 entries
+    //   ecea37c → 128 files (`b8e33ab5`: s16's `corpus/comptime/` added 19 entries
     //             and `corpus/faults/` added 6 — the six fault-class programs
-    //             this repo authored at is03 and upstreamed. Per
+    //             this repo authored at `ad995d98` and upstreamed. Per
     //             `tests/faults/README.md`, the vendored copies are now the
     //             source of truth and the local twins of those six are gone;
     //             the local directory keeps only the region/handle programs the
@@ -72,7 +72,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             changed content without changing the count: `regions.lu`
     //             gained `build_config` and `comptime.lu` was rewritten. All
     //             new files are entries, so the member count is unmoved.)
-    //   8b04edf → 149 files (is05: s17's sema completion. `corpus/typecheck/`
+    //   8b04edf → 149 files (`069d5e0f`: s17's sema completion. `corpus/typecheck/`
     //             grew 16 (14 entries plus `typecheck/method_scope/`'s two
     //             members alongside its entry `main.lu`), `corpus/grammar/`
     //             added `receiver_moded.lu` + `intdot_exponent.lu`,
@@ -83,7 +83,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             uses only specified semantics — `config.limit == 42` under
     //             `[mem.region.freeze.1]`'s "frozen data readable forever" —
     //             which is the change that finally made it RUN here.)
-    //   79ceec6 → 158 files (is07: the is06 debts paid — `conc/
+    //   79ceec6 → 158 files (`7a0de96a`: the `859df403` debts paid — `conc/
     //             freeze_publish.lu` reports through a channel and
     //             `conc/when_multi.lu` expects 223, closing DIV-2026-008/009;
     //             the same pin's compiler fixes E0210's span, closing
@@ -96,7 +96,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             their `phase:` directive (typecheck → mem — the compiler's
     //             region-inference rung exists now), which moves nothing
     //             here.)
-    //   843174f → 164 files (is08: the s20 S-batch pin. `corpus/memory/`
+    //   843174f → 164 files (`7730fc52`: the s20 S-batch pin. `corpus/memory/`
     //             grew 6 — the region-checker tier: `region_freeze_ok.lu`,
     //             `region_freeze_open.lu`, `region_freeze_write.lu`,
     //             `region_multiopen_values_ok.lu`, `region_open_ancestor.lu`,
@@ -106,14 +106,14 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             resolved — they RUN), and `conc/message_passing.lu` +
     //             `conc/when_multi.lu` cite the new `[conc.chan.move]` /
     //             `[conc.when.*]` clauses in their `conforms:` lines.)
-    //   cbde620 → 164 files (is09: s21's shared tier. No file added or
+    //   cbde620 → 164 files (`d540cab2`: s21's shared tier. No file added or
     //             removed — ten existing files changed only their `phase:`
     //             directive: nine advance to `mem` (`regions.lu`,
     //             `memory/{handle_stale,move_ok,oob_bounds,prov_two_phase,
     //             region_ambient_ok,region_multiopen_ok,region_multiopen_swap,
     //             shared_ok}.lu`) and `memory/prov_holy_grail.lu` to
     //             `typecheck`. The same pin renders the §3.2 operator climb
-    //             into `spec/grammar.ebnf` — checked against our is01
+    //             into `spec/grammar.ebnf` — checked against our `4d9ed236`
     //             transcription in `tests/spec_extract.rs`.)
     //   a0c4564 → 175 files (0.1.2: the pin taken for issue #8's fail-files.
     //             `corpus/typecheck/` grew 3 — `let_reassign.lu` +
@@ -136,7 +136,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             a two-arg assert whose message is not a second condition).
     //             Many existing files advance their `phase:` to `wir` as the
     //             compiler's backend landed.)
-    //   ad6cef7 → 183 files (0.1.4: the s29+s30 pin. The corpus grows 6:
+    //   ad6cef7 → 183 files (0.1.4: the wolf-lang `6bfff9a`+wolf-lang `8a5747d` pin. The corpus grows 6:
     //             `memory/unsafe_c_alloc_native.lu` (the C-set native litmus —
     //             the c.calloc(n,size) witness, issue #13),
     //             `rows/eu_main_err_exit.lu` (the erring-`!int`-main pin:
@@ -145,38 +145,38 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             wolf-lang#22), and `resolve/same_name/` — an entry plus two
     //             members whose `len`s share a name and a signature
     //             (wolf-lang#26). The two E0410 fail-files re-pin their
-    //             `phase:` resolve → parse as s29 moves the emission to the
+    //             `phase:` resolve → parse as wolf-lang `6bfff9a` moves the emission to the
     //             resolve rung — DIV-2026-010 closes.)
     //   f0da6e6 → 199 files (0.1.5: the five-lane fan-out pin — s32 tasks,
-    //             s33 channels, s37 str core, s38 fmt/io/fs, s67 warnings.
-    //             The corpus grows 16, all entries: `strings/` ×9 (the s37
+    //             wolf-lang `f0da6e6` channels, wolf-lang `01ab40c` str core, wolf-lang `5be3dd2` fmt/io/fs, wolf-lang `5fb500e` warnings.
+    //             The corpus grows 16, all entries: `strings/` ×9 (the wolf-lang `01ab40c`
     //             builtin surface + `[mem.str.get]`, E0411, and the §7.4
     //             format-spec suite — E0412/E0413 and three rendering pins),
-    //             `lints/` ×4 (the s67 `#[allow]` granularity files and the
+    //             `lints/` ×4 (the wolf-lang `5fb500e` `#[allow]` granularity files and the
     //             W1301 safety-comment lint, carrying the new `warns:`
-    //             directive), `fs/` ×2 and `io/` ×1 (the s38 fs/io tier —
+    //             directive), `fs/` ×2 and `io/` ×1 (the wolf-lang `5be3dd2` fs/io tier —
     //             fs is unsupported-by-design here; `eprint` runs). The
     //             spec grows the `diag` namespace (303 anchors),
     //             `[mem.str.get]`, `[proto.record.warn]`/`[proto.cmp.warn]`,
     //             and the directive-matcher trailing-newline allowance in
     //             `[conf.directive.check]`.)
     //   13b811f → 221 files (0.1.6: the wave-four pin — #41 capture law,
-    //             s34 procs, s35 io reactor, s39/s40/#40 native str/List/fs.
-    //             The corpus grows 22: `lints/` ×12 (the s68 shared-analysis
+    //             wolf-lang `b918bad` procs, wolf-lang `bcbae98` io reactor, s39/s40/#40 native str/List/fs.
+    //             The corpus grows 22: `lints/` ×12 (the wolf-lang `955bb58` shared-analysis
     //             wave, every file a `warns:` ledger), `conc/` ×3
-    //             (`when_nested.lu` E1103 and the s34 proc pair),
+    //             (`when_nested.lu` E1103 and the wolf-lang `b918bad` proc pair),
     //             `projects/` ×3 (count, rpn, wordtree — the P-project
-    //             witnesses), `net/` ×2 (s35; sockets are outside this
+    //             witnesses), `net/` ×2 (wolf-lang `bcbae98`; sockets are outside this
     //             machine by design), `comptime/sandbox_net_socket.lu` and
-    //             `test/assert_test.lu` (the s39 `test` namespace). The
+    //             `test/assert_test.lu` (the wolf-lang `dae8ea0` `test` namespace). The
     //             spec grows `[mem.region.freeze.4]`, `[conc.chan.default]`
-    //             and the s34/s35 schedule points.)
-    //   e94b879 → 254 files (0.1.7: the wave-six pin — s40 os/time/json,
-    //             s70 match tier + X3 value paths, s69 idiom lints. The
-    //             corpus grows 33: `lints/` ×15 (the s69 idiom-arbiter wave
+    //             and the wolf-lang `b918bad` and wolf-lang `bcbae98` schedule points.)
+    //   e94b879 → 254 files (0.1.7: the wave-six pin — wolf-lang `73ea338` os/time/json,
+    //             wolf-lang `feb29b8` match tier + X3 value paths, wolf-lang `e94b879` idiom lints. The
+    //             corpus grows 33: `lints/` ×15 (the wolf-lang `e94b879` idiom-arbiter wave
     //             — W0310–W0316, W0603/W0604, W1002/W1003 — plus the
     //             literal-precise E0802 str-match file), `os/` ×4 and
-    //             `time/` ×1 and `json/` ×2 (the s40 tier), `faults/` ×5
+    //             `time/` ×1 and `json/` ×2 (the wolf-lang `73ea338` tier), `faults/` ×5
     //             (the X3 value-path overflow litmuses — issue #21's
     //             witnesses), `memory/list_elem_assign.lu` (#55),
     //             `strings/match_str_dispatch.lu` +
@@ -184,11 +184,11 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `rows/handler_match_tags.lu` (#48),
     //             `traits/coherence_orphan/` ×3 and
     //             `typecheck/method_scope/` ×2 members(+entry counted),
-    //             `comptime/sandbox_exec.lu` (the s40 exec category). The
+    //             `comptime/sandbox_exec.lu` (the wolf-lang `73ea338` exec category). The
     //             spec grows `[proto.cmp.rung]` — 306 anchors.)
-    //   26fa98e → 262 files (0.1.8: the wave-seven + s72 pin, the v0.1.0
-    //             pairing — one lawful mid-pass re-pin when s72 merged.
-    //             s71 grows 5: `strings/empty_needle.lu` +
+    //   26fa98e → 262 files (0.1.8: the wave-seven + wolf-lang `26fa98e` pin, the v0.1.0
+    //             pairing — one lawful mid-pass re-pin when wolf-lang `26fa98e` merged.
+    //             wolf-lang `3d5cee6` grows 5: `strings/empty_needle.lu` +
     //             `faults/repeat_negative.lu` (the `[mem.str.empty]`/
     //             `[mem.str.repeat]` rulings, #56/#57),
     //             `rows/else_tag_payload.lu` +
@@ -196,16 +196,16 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             row-coverage rule E0809, #43/#59), and
     //             `comptime/fold_reaches_lane.lu` (the ctfe fold table —
     //             the compiler's engine; this machine still declines
-    //             comptime by name). s72 grows 3 — the D39/D40 mode-teeth
+    //             comptime by name). wolf-lang `26fa98e` grows 3 — the D39/D40 mode-teeth
     //             fail-files `memory/read_param_write.lu` (E1014),
     //             `memory/mut_read_overlap.lu` (E1002) and
     //             `memory/list_mutate_while_iter.lu` (E1013), each this
     //             machine's trap(exclusivity) dynamic counterpart. The
     //             spec grows `[mem.str.empty]`, `[mem.str.repeat]`,
     //             §10 `[gram.version]` (grammar/1) and `[mem.iter.excl]`.)
-    //   0b4e79c → 263 files (0.1.9: the c09-wave pin — s41 release tier,
-    //             s51 package manager, s73 NATIVE CONCURRENCY. The corpus
-    //             grows 1: `test/conc_schedules_test.lu` (the s73
+    //   0b4e79c → 263 files (0.1.9: the c09-wave pin — wolf-lang `c650e73` release tier,
+    //             wolf-lang `9107242` package manager, wolf-lang `8f49989` NATIVE CONCURRENCY. The corpus
+    //             grows 1: `test/conc_schedules_test.lu` (the wolf-lang `8f49989`
     //             `--schedules=N` dogfood witness). Nine files' headers
     //             advance to phase `run` (8× `conc/` + `procs.lu` — the
     //             compiler executes conc natively now; this machine's
@@ -216,14 +216,14 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             spec's only delta: `[conf.trap.map]`'s exclusivity row
     //             now names E1014's read-mode write barrier — 0.1.8's
     //             filed nit, closed upstream. Anchors stay 315.)
-    //   613c3dc → 267 files (0.1.10: the mid-end/whole-program pin — s42
+    //   613c3dc → 267 files (0.1.10: the mid-end/whole-program pin — wolf-lang `c055bf8`
     //             (the optimizer), s43 (clusters, body dedup, the frozen
-    //             summary index) and s63 (diagnostics polish: 144 codes /
+    //             summary index) and wolf-lang `3b3c521` (diagnostics polish: 144 codes /
     //             30 warnings, the E-cascade cap and `--error-limit=N`).
     //             The corpus grows 4, all entries, all `phase: run` with
     //             `check: run(exit=0)`: `conc/select_two_timeouts.lu` (the
     //             #64 GVN cross-arm-dominance regression litmus — two
-    //             timeout selects in one body) and the s42 kernel tier
+    //             timeout selects in one body) and the wolf-lang `c055bf8` kernel tier
     //             `kernels/hot_counter.lu`, `kernels/hot_scale_versioned.lu`
     //             and `kernels/churn_b3.lu` (the checked-arith elimination
     //             and region-promotion shapes the mid-end's gates read).
@@ -232,14 +232,14 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `[conc.select.timeout]` is covered for the first time,
     //             cited by the new select litmus alone. The spec is
     //             UNCHANGED in this range — s42/s43 are compiler-internal
-    //             and s63's catalog lives outside `spec/` — so anchors stay
+    //             and wolf-lang `3b3c521`'s catalog lives outside `spec/` — so anchors stay
     //             315 and no new clause needs a reading.)
-    //   f8dca42 → 280 files (0.1.11: the semantics wave — s74 (the
-    //             correctness cluster), s75 (List element access lowers to
-    //             a load), s76 (containers allocate in the AMBIENT region,
+    //   f8dca42 → 280 files (0.1.11: the semantics wave — wolf-lang `810973c` (the
+    //             correctness cluster), wolf-lang `c7b7f02` (List element access lowers to
+    //             a load), wolf-lang `fa1ede7` (containers allocate in the AMBIENT region,
     //             dynamically scoped per D12), s77 (`s.bytes()` is a view
-    //             over the receiver's own storage) and s78 (an affine
-    //             relational channel in the range analysis), plus s53's
+    //             over the receiver's own storage) and wolf-lang `7935cbd` (an affine
+    //             relational channel in the range analysis), plus wolf-lang `de9ad24`'s
     //             script mode. The corpus grows 13. Eleven run clean on
     //             this machine at first sight — including all four of the
     //             wave's semantic witnesses (`memory/region_container_
@@ -253,19 +253,19 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `conc/capture_mut_arg.lu`/`capture_mut_lend.lu` became
     //             MATCHES this round when the capture law grew its lend
     //             spellings — see `lint::Walk::capture_lend`). Coverage
-    //             ratchets 103 → 107 and anchors 315 → 316: s53's
+    //             ratchets 103 → 107 and anchors 315 → 316: wolf-lang `de9ad24`'s
     //             `[gram.lex.shebang]` is the wave's only spec delta, and
     //             it needed a reading here — a `#!` line at byte offset
     //             zero is trivia to the lexer AND to the directive header
     //             parser, which is why `grammar/shebang.lu` arriving broke
     //             all 14 sibling files in `grammar/` until it was read.)
     //   4e316ad → 283 files (0.1.12: three compiler sprints, one spec-silent
-    //             wave. s79 (bench integrity — the release runtime is now
-    //             actually linked into what the benchmarks measure), s80 (a
+    //             wave. wolf-lang `5b73bd8` (bench integrity — the release runtime is now
+    //             actually linked into what the benchmarks measure), wolf-lang `430f5a4` (a
     //             REAL MISCOMPILE fixed: `region.foreign` roots are
     //             role-scoped, and the release tier had been folding a
     //             program whose answer is `x=5 y=7` down to `x=5 y=5`), and
-    //             s81 (str equality lowers without a call; `str_from_utf8`
+    //             wolf-lang `e794ea7` (str equality lowers without a call; `str_from_utf8`
     //             is the language's first bytes-to-str path, and it
     //             validates). The corpus grows 3, one witness per sprint.
     //             `memory/foreign_root_aliasing.lu` and
@@ -281,10 +281,10 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             comments and that witness — so anchors stay 316 and the
     //             ratchet stays 107: the three new files cite `str.views`,
     //             `mem.str.get` and `mem.region.intra`, all already covered.)
-    //   c9da6d9 → 303 files (is14: the compiler's biggest fortnight —
+    //   c9da6d9 → 303 files (`34e8c512`: the compiler's biggest fortnight —
     //             c19 native conc closes (loop-spawned procs own a COPY
     //             of their argument record), c21 monomorphization, c22
-    //             dispatch (static, `call.ind`, the dyn pair), s98's D47
+    //             dispatch (static, `call.ind`, the dyn pair), wolf-lang `de9b737`'s D47
     //             (`v as dyn Trait`, places only), c23 range facts. The
     //             corpus grows 9: two conc loop witnesses, six generics
     //             witnesses, and `traits/dyn_temp_refused.lu`. EIGHT of
@@ -296,7 +296,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             place judgement this machine does not make): static
     //             conservatism, the designed class, and wolf-interp#31's
     //             disposition in one ledger row.)
-    //   b522b8a → 327 files (is17: the c25/s105/front-end wave. The
+    //   b522b8a → 327 files (`d5a02cff`: the c25/s105/front-end wave. The
     //             corpus grows 24 — 21 entries and 3 members: the closure
     //             build's seven-file family (six legal shapes plus
     //             `closure_borrow_write.lu`, wolf-interp#36's witness), the
@@ -306,14 +306,14 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             fail-pin, #34's first shape), the prim-impl pair
     //             (`prim_impl.lu` and the orphan module, #34's survivor),
     //             the variant-value and fn-value-import module witnesses,
-    //             two s105 kernels, and two net files for the tier this
+    //             two wolf-lang `fc7fdec` kernels, and two net files for the tier this
     //             machine declines whole. Existing files changed content
     //             without changing the count, two of them check-visible:
     //             `brackets_generic_call.lu` pass → run(exit=0) (#111
     //             landed explicit application) and `prov_holy_grail.lu`
     //             phase mem → run (the capture-free callback lambda-lifts
     //             now).)
-    //   1b149ba → 339 files (is18: the s108 front-end wave. The corpus
+    //   1b149ba → 339 files (`e2dbd40d`: the wolf-lang `7187c6d` front-end wave. The corpus
     //             grows 12 — 10 entries and 2 members: the nested-fn
     //             twins (wolf-interp#38's witness pair), the leaf_twins
     //             module-identity witness with its two same-leaf members
@@ -326,7 +326,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             changed check-visibly: `raw_interp_braces.lu` advanced
     //             `phase: wir` → `run` (the shared raw-decode debt paid;
     //             lupin's side was fixed at v0.1.10).)
-    //   87405ac → 345 files (is19: the s109 ruling wave — D51 and D52 land
+    //   87405ac → 345 files (`67f58acf`: the wolf-lang `87405ac` ruling wave — D51 and D52 land
     //             upstream. The corpus grows 6, all entries, all `rows/`:
     //             the D51 pair `nested_row_merge_payload.lu` (same tag, same
     //             payload, both layers — one tag, runs) and
@@ -341,7 +341,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             what this machine always executed, so the pins now gate
     //             both machines. The spec grows `[gram.expr.tagident]` and
     //             `[gram.type.row.flatten]` — 346 anchors.)
-    //   21b129e → 351 files (is21: the s110/s111 span — the crypto probe's
+    //   21b129e → 351 files (`1f425c53`: the wolf-lang `d27b5c9` and `21b129e` span — the crypto probe's
     //             debts paid. The corpus grows 6, all entries:
     //             `kernels/sha256_block.lu` (wolf-lang#130's flagship — one
     //             full SHA-256("abc") compression over wrapping[u64]),
@@ -352,17 +352,17 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `int as wrapping[u32]` is mask-to-width),
     //             `memory/mut_param_field_lend.lu` (#133 —
     //             `f(mut param.field)` re-lends the caller's slot at the
-    //             field's offset), and s110's header-promotion pair
+    //             field's offset), and wolf-lang `d27b5c9`'s header-promotion pair
     //             `kernels/hot_header.lu` + `hot_header_alias.lu`. One
     //             existing file changed content without moving a count or
     //             a check: `rows/tag_let_position.lu`'s header records
-    //             that s111 closed wolf-lang#122 (a raw row BINDS at
+    //             that wolf-lang `21b129e` closed wolf-lang#122 (a raw row BINDS at
     //             `let`; only `?` propagates), so all three compiler lanes
     //             now agree with the spec reading this machine executes.
     //             The spec is UNCHANGED in the range — 346 anchors; the
     //             wrapping family still has no clause of its own, which
     //             is the spec gap wolf-interp#42's comment records.)
-    //   da8582d → 361 files (is22: the s112 constant-time tier. The corpus
+    //   da8582d → 361 files (`17c5318f`: the wolf-lang `da8582d` constant-time tier. The corpus
     //             grows 10, all entries: `corpus/ct/` adds eight taint
     //             witnesses — `branch_secret.lu`, `callind_secret.lu`,
     //             `checked_secret.lu`, `divmod_secret.lu`, `index_secret.lu`
@@ -379,7 +379,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             machine does not check — they run as conservatism, not
     //             mismatch. The spec grows `spec/09-constant-time.md`; no
     //             existing corpus file changed content.)
-    //   77466a3 → 374 files (is23: the s113 D54 literal tier. The corpus grows
+    //   77466a3 → 374 files (`b682bcf3`: the wolf-lang `77466a3` D54 literal tier. The corpus grows
     //             13, all entries: `corpus/typecheck/` adds nine
     //             `numlit_*` witnesses (adopt/propagate/default/value/ambig and
     //             the c2f flagship) plus `cast_int_to_float.lu`, and
@@ -395,19 +395,19 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             static E0401 refusals this machine performs dynamically
     //             (`unsupported`) — conservatism, not mismatch. The spec grows
     //             `spec/10-types.md`; no existing corpus file changed content.)
-    //   90c90df → 385 files (is24: the s114–s116 wave. The corpus grows 11 —
+    //   90c90df → 385 files (`7b136385`: the wolf-lang `d99d81a` to `90c90df` wave. The corpus grows 11 —
     //             10 entries and 1 member. Six entries plus the member run
     //             clean at first sight: the D56 wrap-cast trio
     //             `typecheck/wrap_as_int_in_range.lu`,
     //             `faults/wrap_high_as_i32.lu`, `faults/wrap_top_bit_as_int.lu`
     //             (value-preserving `wrapping[T] as int`, trap(overflow) out of
-    //             range), s116's `generics/list_struct_elem.lu` and
+    //             range), wolf-lang `90c90df`'s `generics/list_struct_elem.lu` and
     //             `generics/list_imported_elem/` (#140 — `List[mod.Type]` as a
     //             bracket-position type head; `geo/point.lu` is the member),
     //             and `rows/iter_diverging_else_bound.lu`. Four entries are
     //             out-of-scope std surface this machine declines rather than
-    //             guesses: s114's signal pair `os/signal_loopback.lu` +
-    //             `os/signal_supervisor.lu` (`os_signal_*`) and s115's byte
+    //             guesses: wolf-lang `d99d81a`'s signal pair `os/signal_loopback.lu` +
+    //             `os/signal_supervisor.lu` (`os_signal_*`) and wolf-lang `64a38f3`'s byte
     //             pair `net/byte_roundtrip.lu` + `net/line_reader_bytes.lu`.
     //             The `os` namespace is now REGISTERED here (spec/11-os.md
     //             landed with the `[os.signal]` family, every `os.*` in
@@ -415,24 +415,24 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             headers failed to parse, so `belongs` swept them into the
     //             os/ siblings' modules and every `main` collided (E0302) —
     //             the ct (da8582d) and type (77466a3) lesson, third telling.
-    //             `pkg` is registered too: s115 amended [conf.anchor.ns] for
+    //             `pkg` is registered too: wolf-lang `64a38f3` amended [conf.anchor.ns] for
     //             #120, retiring the standing export waiver. The spec grows
     //             `spec/11-os.md` and D56's `[type.numlit.cast.wrap]` — 380
     //             anchors; no existing corpus file changed content.)
-    //   a900b8c → 403 files (is26: the s117–s121 wave. The corpus grows 18,
+    //   a900b8c → 403 files (lupin 0.1.15: the wolf-lang `dde12aa` to `a900b8c` wave. The corpus grows 18,
     //             all entries. Fourteen run and MATCH at this pin: the seven
     //             char witnesses this sprint exists for —
     //             `strings/char_battery.lu`, `char_order.lu`,
     //             `char_interp.lu`, `chars_walk.lu` and the three
-    //             `faults/char_cast_*_trap.lu` twins (s121, D58; wolfc-lane
+    //             `faults/char_cast_*_trap.lu` twins (wolf-lang `a900b8c`, D58; wolfc-lane
     //             evidence only until this sprint's lexer/eval landed) —
-    //             plus `strings/boundary_battery.lu`, the s117/s119 value
+    //             plus `strings/boundary_battery.lu`, the wolf-lang `dde12aa` and wolf-lang `53f6191` value
     //             witnesses `memory/carried_quotient_{pair,nested}.lu`,
     //             `memory/closure_cluster_split.lu`,
     //             `memory/list_mixed_width_struct.lu`,
     //             `memory/list_session_struct.lu`, and
     //             `conc/spawn_cluster_split.lu`. Four are out-of-scope std
-    //             surface declined by name: s118's entropy trio
+    //             surface declined by name: wolf-lang `54857aa`'s entropy trio
     //             `os/random_{differs,edges,negative_trap}.lu`
     //             (`os.random.fill` — no pinned std here) and
     //             `comptime/sandbox_os_random.lu` (the compiler's s16
@@ -440,8 +440,8 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             the `[type.char]` family, `[mem.str.chars]` over
     //             `List[char]`, and the `[os.random]` family — 393 anchors;
     //             `strings/chars_walk.lu` is the one existing-name change,
-    //             re-expressed over `char` by s121.)
-    //   e561c6f → 422 files (is27: the s122–s125 wave. The corpus grows 19 —
+    //             re-expressed over `char` by wolf-lang `a900b8c`.)
+    //   e561c6f → 422 files (lupin 0.1.16: the wolf-lang `e7abf03` to `e561c6f` wave. The corpus grows 19 —
     //             15 entries and the FIRST 4 bare members: D59's
     //             [conf.directive.standalone] makes a directive-less file a
     //             member of its directory's module by default, and
@@ -457,7 +457,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             grows [conf.directive.standalone], [conf.trap.report] and
     //             [conf.trap.render] — 396 anchors; `oob_bounds.lu` is the
     //             one existing-content change, citing the report clause.)
-    //   addcd7f → 430 files (is28: the s126 wave. The corpus grows 8, all
+    //   addcd7f → 430 files (lupin 0.1.17: the wolf-lang `c1ca543` wave. The corpus grows 8, all
     //             entries — the D61 origin-marker witnesses this sprint
     //             implements against: `grammar/index_origin_file.lu`,
     //             `_closure.lu`, `_scopes.lu` (the statement form a 0.1.16
@@ -472,7 +472,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             narrows [gram.lex.shebang]; its anchors regen DROPPED
     //             [gram.lex.ident] — filed as wolf-lang#177, carried as a
     //             FILED_REGISTRY_HOLES notice — 397 anchors.)
-    //   c88ab64 → 445 files (is30: the s127/s128/r03 wave to v0.2.0. The
+    //   c88ab64 → 445 files (lupin 0.1.19: the s127/s128/r03 wave to v0.2.0. The
     //             corpus grows 15, all entries — D63's let_group quartet
     //             (two run, two E0201 refusal pins this parser already
     //             answers), the s128 destructure trio (bind + the
@@ -489,8 +489,8 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             and the [type.str.concat] family land, and r03's
     //             scanner fix re-gains [gram.lex.ident] — 403 anchors,
     //             the wolf-lang#177 FILED_REGISTRY_HOLES waiver DEAD.)
-    //   83f83bb → 455 files (is30's second bump, taken the moment the
-    //             orchestrator pushed trunk: the s129 merge itself, so the
+    //   83f83bb → 455 files (lupin 0.1.19's second bump, taken the moment the
+    //             orchestrator pushed trunk: the wolf-lang#186 merge itself, so the
     //             full witness set rides the census. The corpus grows 10,
     //             all entries — the six [gram.pat.struct] witnesses this
     //             sprint implemented against (binder sweep, the
@@ -504,7 +504,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             out-of-scope by the deferral/refusal-by-name design.
     //             The spec grows [gram.pat.struct] — 404 anchors, nothing
     //             dropped.)
-    //   b80d239 → 463 files (is31: the s130 merge — match arms take the
+    //   b80d239 → 463 files (lupin 0.1.20: the wolf-lang#194 merge — match arms take the
     //             product domain. The corpus grows 8, all entries, all the
     //             ARM: `grammar/tuple_pattern_match_arm.lu` (the s128 twin
     //             lupin already ran), `match_arm_product_nested.lu` (tag +
@@ -521,7 +521,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             exists for — `grammar/struct_pattern_match_arm.lu` advances
     //             `phase: mem` → `run`. The spec is BYTE-IDENTICAL to the
     //             83f83bb pin — 404 anchors, nothing gained, nothing dropped.)
-    //   e6cf24e → 474 files (is32: the s131 merge plus the 2026-09-01 ledger
+    //   e6cf24e → 474 files (lupin 0.1.21: the wolf-lang#202 merge plus the 2026-09-01 ledger
     //             ritual. The corpus grows 11, all entries. The two this
     //             sprint exists for: `memory/region_bytes_query.lu` and
     //             `memory/region_bytes_value.lu`, the
@@ -545,7 +545,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `memory/region_unit_tail_call.lu`,
     //             `grammar/defer_loop_turn.lu`. The spec grows the three
     //             `mem.region.account*` anchors — 407, nothing dropped.)
-    //   2bfbe5e → 479 files (is33: the s132 merge. The corpus grows 5, all
+    //   2bfbe5e → 479 files (lupin 0.1.22: the wolf-lang#204 merge. The corpus grows 5, all
     //             entries. The three this sprint exists for are the
     //             `[mem.region.cap]` witnesses — `faults/region_cap_breach.lu`
     //             (the budget is measured-minus-one, so the replay breaches in
@@ -562,7 +562,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             E0201 and at the same token, exactly as D67's trio did at
     //             the previous pin. The spec grows the four `mem.region.cap*`
     //             anchors — 411, nothing dropped.)
-    //   8cda3aa → 482 files (is34: wolf-lang v0.2.2, the tag itself — r05's
+    //   8cda3aa → 482 files (lupin 0.1.23: wolf-lang v0.2.2, the tag itself — r05's
     //             merge adds nothing to spec/corpus beyond it. The corpus
     //             grows 3, all entries, and they are r05's three letters.
     //             `faults/trap_skips_root_defers.lu` is the one this sprint
@@ -583,7 +583,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             become derivable — `STR_ESC` carries the set and
     //             `CHAR_ESC ::= STR_ESC | '\\' "'"` — with no anchor
     //             movement: 411, nothing gained, nothing dropped.)
-    //   3befc3e → 486 files (is35: wolf-lang v0.2.3, the tag itself — trunk
+    //   3befc3e → 486 files (lupin 0.1.24: wolf-lang v0.2.3, the tag itself — trunk
     //             and the r06 merge add nothing to spec/corpus beyond it.
     //             Four files: #215's multiline pair, where
     //             `grammar/multiline_bad_escape.lu` is the one this sprint
@@ -593,18 +593,18 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             and flips to agreement in the commit that takes the
     //             clause's long-standing E0101; its running twin
     //             `strings/multiline_escapes.lu` answered at first sight.
-    //             Plus s134's `conc/proc_cross_module/`, the first
+    //             Plus wolf-lang#221's `conc/proc_cross_module/`, the first
     //             MULTI-FILE addition in four pins, so `members` moves too.
     //             The spec grows nine productions and the registry holds:
     //             411, nothing gained, nothing dropped.)
-    // (486 -> 503 at v0.2.4 / 982f857 (is36, the s136 merge): twelve byte and
+    // (486 -> 503 at v0.2.4 / 982f857 (lupin 0.1.25, the wolf-lang#236 merge): twelve byte and
     //             unix-socket witnesses, D74's five layout counter-examples
     //             and `grammar/bom_at_start.lu` — the first corpus file
     //             whose FIRST THREE BYTES are a byte order mark, which is
     //             why `directive::without_bom` exists. `members` holds at
     //             34; the registry gains six anchors (`type.byte` ×4,
     //             `os.net` ×2) and drops none, key sets diffed both ways.)
-    // (503 -> 507 at v0.2.5 / 6ade878 (is38, wolf-lang's v0.2.5 tag): s137's
+    // (503 -> 507 at v0.2.5 / 6ade878 (`4d64d901`, wolf-lang's v0.2.5 tag): wolf-lang#240's
     //             four witnesses — `net/reuse_port.lu`,
     //             `net/inherit_listener.lu`, `net/wait_readiness.lu` and
     //             `os/cpus.lu`. All four are entries, so `members` holds at
@@ -612,25 +612,25 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `os.net.listen.opts`, `os.net.wait`, `os.proc`,
     //             `os.proc.inherit`) and drops none, key sets diffed both
     //             ways.)
-    // (507 -> 508 at v0.2.6 / 398e5f5 (is39, wolf-lang's v0.2.6 TAG): one
-    //             witness, `net/accept_race.lu` — s138's #242, two hands on
+    // (507 -> 508 at v0.2.6 / 398e5f5 (#65, wolf-lang's v0.2.6 TAG): one
+    //             witness, `net/accept_race.lu` — wolf-lang#244's #242, two hands on
     //             one inherited listener. An entry, so `members` holds at
     //             34; the registry gains two anchors (`conf.anchor.ns.admit`,
     //             `os.net.accept`) and drops none, key sets diffed both
-    //             ways. NOT s139's seven `[sched.*]`: those land at ed8f526,
+    //             ways. NOT wolf-lang#248's seven `[sched.*]`: those land at ed8f526,
     //             one merge AFTER this tag — see `anchor::REGISTERED_NAMESPACES`.)
-    // (508 -> 514 at v0.2.8 / 5c729e8 (is40, wolf-lang's own tag): SIX
-    //             witnesses over two merges — s141's `net/writev_gather.lu`,
-    //             `net/nodelay.lu` and `net/syscall_first.lu`, and s142's
+    // (508 -> 514 at v0.2.8 / 5c729e8 (#70, wolf-lang's own tag): SIX
+    //             witnesses over two merges — wolf-lang#262's `net/writev_gather.lu`,
+    //             `net/nodelay.lu` and `net/syscall_first.lu`, and wolf-lang#269's
     //             `strings/to_int.lu`, `rows/to_int_not_an_int.lu` and
     //             `fs/fstat.lu`. All six are entries, so `members` holds at
     //             34; the registry gains TWELVE anchors and drops none, key
-    //             sets diffed both ways — s141's
+    //             sets diffed both ways — wolf-lang#262's
     //             `os.net.io`/`os.net.writev`/`os.net.nodelay`, the seven
-    //             `[sched.*]` is39 deferred (this pin is past ed8f526), and
-    //             s142's `os.fs` heading with `os.fs.fstat` under it.)
-    // (514 -> 517 at e9a17cb (is41, s143 dev-stamped): a NET THREE over one
-    //             merge. FOUR arrive — s143's `strings/interp_values.lu`,
+    //             `[sched.*]` #65 deferred (this pin is past ed8f526), and
+    //             wolf-lang#269's `os.fs` heading with `os.fs.fstat` under it.)
+    // (514 -> 517 at e9a17cb (#74, wolf-lang#272 dev-stamped): a NET THREE over one
+    //             merge. FOUR arrive — wolf-lang#272's `strings/interp_values.lu`,
     //             `conc/reason_interp.lu`, `conc/chan_param_for.lu` and
     //             `rows/to_int_parse.lu`; ONE leaves,
     //             `rows/to_int_not_an_int.lu`, the same witness under the
@@ -639,15 +639,15 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             none, key sets diffed both ways — `mem.str.parse`,
     //             `mem.str.to_int`, and spec/10 §4c's `type.interp` heading
     //             with its six children.)
-    // (517 -> 520 at 2c03ed9 (is42, s144 dev-stamped): THREE arrive over one
-    //             merge and none leaves — s144's
+    // (517 -> 520 at 2c03ed9 (#80, wolf-lang#277 dev-stamped): THREE arrive over one
+    //             merge and none leaves — wolf-lang#277's
     //             `grammar/else_default_newline.lu` (wolf-lang#276),
     //             `conc/chan_closed_row.lu` (#273) and
     //             `memory/list_pop_empty.lu` (#274). `grammar/else_chain.lu`
     //             is edited, not added. All entries, so `members` holds at
     //             34; the registry gains ONE anchor and drops none, key sets
     //             diffed both ways — `mem.list.pop`, 445 -> 446.)
-    // (520 -> 521 at 4c60946 (is43, wolf-lang v0.2.9 — the TAG, not a dev
+    // (520 -> 521 at 4c60946 (#82, wolf-lang v0.2.9 — the TAG, not a dev
     //             stamp): ONE arrives and none leaves,
     //             `typecheck/closure_return.lu` (wolf-lang#268).
     //             `strings/concat_mix_char.lu` is edited, not added: #278
@@ -655,11 +655,11 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `members` holds at 34; the registry gains TWO anchors and
     //             drops none, key sets diffed both ways — `type.closure`
     //             and `type.closure.return`, 446 -> 448.)
-    // (521 -> 529 at e0ce018 (is44, wolf-lang s147, dev-stamped): EIGHT
-    //             arrive over two sprints and none leaves. s147's five —
+    // (521 -> 529 at e0ce018 (#87, wolf-lang#294 and wolf-lang#295, dev-stamped): EIGHT
+    //             arrive over two sprints and none leaves. wolf-lang#294 and wolf-lang#295's five —
     //             `grammar/match_range{,_char,_open}.lu`,
     //             `rows/match_range_empty.lu` ([gram.pat.range], #287) and
-    //             `grammar/match_switch.lu` (#286) — and s146's three —
+    //             `grammar/match_switch.lu` (#286) — and wolf-lang#288's three —
     //             `conc/chan_send_closed_row.lu`,
     //             `conc/spawn_tail_send_raised_row.lu`,
     //             `typecheck/unit_context_discard.lu` ([type.unit], #275).
@@ -667,8 +667,8 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             FIVE anchors and drops none, key sets diffed both ways —
     //             `gram.pat.range` and the `type.unit` family of four,
     //             448 -> 453.)
-    // (529 -> 534 at 662b14c (is45, wolf-lang v0.2.10, the TAG): FIVE, all
-    //             s148's and all entries — `rows/negative/row_operand_add.lu`,
+    // (529 -> 534 at 662b14c (#93, wolf-lang v0.2.10, the TAG): FIVE, all
+    //             wolf-lang#296's and all entries — `rows/negative/row_operand_add.lu`,
     //             `rows/negative/row_operand_compare.lu`,
     //             `typecheck/tail_declared_str.lu`,
     //             `typecheck/tail_declared_union.lu`,
@@ -676,13 +676,13 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             The registry gains FIVE anchors and drops none, key sets
     //             diffed both ways — `type.fn`, `type.fn.ret`, `type.row`,
     //             `type.row.operand`, `mem.str.imm`, 453 -> 458.)
-    // (534 -> 570 at c9237c1 (is46, wolf-lang v0.2.11, the TAG):
-    //             THIRTY-SIX, all entries — s149's `fs/open_nonblock.lu`
-    //             and `net/accept_posture.lu`; s150's `conc/chan_*payload*`
-    //             pair and `typecheck/fn_value_*` three; s151's twelve
-    //             `grammar/if_then_*.lu`; s152's five `memory/map_*.lu` and
-    //             two `typecheck/map_*.lu`; s153's `strings/bytes_view_walk.lu`
-    //             and `memory/region_str_concat_{return,send}.lu`; s155's
+    // (534 -> 570 at c9237c1 (#101, wolf-lang v0.2.11, the TAG):
+    //             THIRTY-SIX, all entries — wolf-lang#306's `fs/open_nonblock.lu`
+    //             and `net/accept_posture.lu`; wolf-lang#315's `conc/chan_*payload*`
+    //             pair and `typecheck/fn_value_*` three; wolf-lang#317's twelve
+    //             `grammar/if_then_*.lu`; wolf-lang#324's five `memory/map_*.lu` and
+    //             two `typecheck/map_*.lu`; wolf-lang#322's `strings/bytes_view_walk.lu`
+    //             and `memory/region_str_concat_{return,send}.lu`; wolf-lang#328's
     //             seven `traits/op_*.lu`. `members` holds at 34. The
     //             registry gains THIRTEEN anchors and drops none, key sets
     //             diffed both ways — `os.fs.open`, `type.fn.value`,
@@ -692,20 +692,20 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `type.trait.op`, `type.trait.op.alias` — 458 -> 471 in
     //             this count (`exec` is a namespace heading, admitted to
     //             `anchor::REGISTERED_NAMESPACES` in the same change).)
-    // (570 -> 580 at a7f517e (is47, wolf-lang v0.2.12, the TAG): TEN over
-    //             two sprints. s154's `lints/else_arithmetic.lu` (W0318),
+    // (570 -> 580 at a7f517e (#108, wolf-lang v0.2.12, the TAG): TEN over
+    //             two sprints. wolf-lang#338's `lints/else_arithmetic.lu` (W0318),
     //             `rows/negative/row_operand_rhs.lu` (E0409 on the right),
     //             `typecheck/let_field_assign.lu` (E0410 on a `let`'s
     //             field), `typecheck/receiver_bare_mut_param.lu` (W1002
     //             standing down beside a mode error) and
     //             `typecheck/unit_tail_value_discard.lu` (W0601's widened
-    //             tail); s156's `memory/map_set_generic.lu`,
+    //             tail); wolf-lang#350's `memory/map_set_generic.lu`,
     //             `typecheck/float_rem.lu`,
     //             `typecheck/interp_spec_on_union.lu` and the two-file
     //             `traits/op_eq_imported/` module. NINE are entries and ONE
     //             is a MEMBER — `traits/op_eq_imported/cmp/c.lu` — so
     //             `members` moves for the first time since the `3befc3e` pin
-    //             (is35's `conc/proc_cross_module/`), 34 -> 35, and the
+    //             (lupin 0.1.24's `conc/proc_cross_module/`), 34 -> 35, and the
     //             member-reachability rule holds: its entry is
     //             `traits/op_eq_imported/main.lu`, one directory up. FIVE
     //             more files are EDITED rather than added and move no count:
@@ -717,12 +717,12 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             `mem.region.edge.elem`, `type.float.rem`, 471 -> 475. No
     //             new namespace: spec/05-conformance.md is untouched in the
     //             range, so `anchor::REGISTERED_NAMESPACES` holds at 13.)
-    // (654 -> 666 at 2e4ca769, is53, wolf-lang v0.2.15: TWELVE new files,
+    // (654 -> 666 at 2e4ca769, #133, wolf-lang v0.2.15: TWELVE new files,
     //  every one an entry, none edited away. The registry gains TEN anchors,
     //  514 -> 524, and no new namespace: spec/05-conformance.md gains a
     //  [conf.exit] section in the range but no registered namespace, so
     //  `anchor::REGISTERED_NAMESPACES` holds at 13.)
-    // (666 -> 690 at 93a5fe50, is54, wolf-lang v0.2.16: TWENTY-FOUR new
+    // (666 -> 690 at 93a5fe50, #135, wolf-lang v0.2.16: TWENTY-FOUR new
     //  files, twenty-one entries and three members, none edited away and no
     //  `check:` line changed — the fourteen modified files move `phase:` and
     //  prose only. The registry gains FIFTEEN anchors, 524 -> 539, and no new
@@ -730,19 +730,19 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     // (690 -> 747 at ec56a08f, r24, wolf-lang v0.2.18: FIFTY-SEVEN new files,
     //  fifty-six entries and one member, none edited away and no `check:`
     //  line changed — `memory/list_session_struct.lu` changes its body
-    //  (eg01's `copy tbl[2]`), not its directives. The registry gains THREE
+    //  (wolf-lang#462's `copy tbl[2]`), not its directives. The registry gains THREE
     //  anchors, 539 -> 542 (`mem.model.place.elem`, `mem.model.place.rhs`,
     //  `os.fs.path.domain`), and no new namespace.)
     // (747 -> 778 at c2401f05, r25, wolf-lang v0.2.19: THIRTY-ONE new files,
     //  every one an entry, none edited away; ONE `check:` line changed —
     //  `memory/mut_elem_excl.lu`, `fail(E1002)` -> `run(exit=0, stdout="2\n")`
-    //  (eg02). The registry holds at 542, the same key set, and no new
+    //  (wolf-lang#473). The registry holds at 542, the same key set, and no new
     //  namespace.)
     // (778 -> 861 at cdde128a, r26, wolf-lang v0.2.20: EIGHTY-THREE new
     //  files, every one an entry, none edited away; TWO `check:` lines
     //  changed — `memory/elem_dyn_read_after_mut.lu` and
     //  `memory/mut_read_overlap.lu`, `fail(E1002)` -> `run(exit=0, …)`
-    //  (eg03, s186). The registry gains TWO anchors, 542 -> 544
+    //  (wolf-lang#491, wolf-lang#485). The registry gains TWO anchors, 542 -> 544
     //  (`mem.tier0.excl.4`, `type.row.else`), and no new namespace.)
     // (861 -> 892 at dfcc2f13, r27, wolf-lang v0.2.21: THIRTY-ONE new
     //  files, thirty entries and one member; no `check:` line moves
@@ -750,7 +750,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //  verdict unchanged). The registry gains TWO anchors, 544 -> 546
     //  (`type.row.defer`, `type.row.match`), and no new namespace.)
     // (892 -> 947 at 8e36bc1a, r28, wolf-lang v0.2.22: FIFTY-FIVE new
-    //  files, fifty-four entries and one member (kw02's
+    //  files, fifty-four entries and one member (wolf-lang#549's
     //  `membrane/geo/geo.lu`); none leaves. FOUR files are edited:
     //  `comptime.lu` drops its `#[noalloc]` and `perf.contract`, `ffi.lu`
     //  gains its aarch64 asm twin (e951afbb), `memory/unsafe_sig.lu`'s
@@ -762,9 +762,9 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //  `proto.record.first`, `type.numlit.cast.narrow`), none dropped, key
     //  sets diffed both ways, and no new namespace.)
     // (947 -> 1002 at 294d626d, r30, wolf-lang v0.2.24 — two releases
-    //  forward: FIFTY-FIVE new files, every one an entry (kw07's volatile,
-    //  kw08's layout, kw09's static and link, kw10's, s209's L4 rows and
-    //  kw11's ten `conc/atomic_*`); none leaves. THREE files are edited:
+    //  forward: FIFTY-FIVE new files, every one an entry (wolf-lang#564's volatile,
+    //  wolf-lang#573's layout, wolf-lang#576's static and link, wolf-lang#578's, #193's L4 rows and
+    //  wolf-lang#593's ten `conc/atomic_*`); none leaves. THREE files are edited:
     //  `grammar/attr_repr_unimplemented.lu` (re-spelled
     //  `#[repr(c, transparent)]`), `grammar/attr_section.lu` and
     //  `rows/unit_discard_fallible_body_stmt.lu`. The registry gains
@@ -772,9 +772,9 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //  `abi.link*`, `conc.mm.atomic.*`, `conc.mm.fence`, `mem.prov.device`,
     //  `mem.static*`, `mem.unsafe.raw.4`, `mem.unsafe.volatile*`), none
     //  dropped, key sets diffed both ways, and no new namespace.)
-    // is81: 294d626d -> a5378e3f adds 223 files (208 entries, 15
+    // #296 and #303: 294d626d -> a5378e3f adds 223 files (208 entries, 15
     // members), loses none; the registry grows 595 -> 705 with no key lost.
-    // is82: a5378e3f -> b16353e8 adds 14 files, every one an entry, loses
+    // #312: a5378e3f -> b16353e8 adds 14 files, every one an entry, loses
     // none; the registry grows 705 -> 706 (`abi.target.main`), none lost.
     let report = report();
     assert_eq!(
@@ -783,30 +783,30 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
         "corpus size changed — was the pin bumped?"
     );
     assert_eq!(report.entries() + report.members(), report.total());
-    // 545 -> 580 at 30731a6 (is49, wolf-lang v0.2.14): thirty-five new
+    // 545 -> 580 at 30731a6 (#113, wolf-lang v0.2.14): thirty-five new
     // files, every one an entry — `members` holds at 35.
-    // 580 -> 613 at 41695e7 (is51, wolf-lang s166 rebased): thirty-nine new
+    // 580 -> 613 at 41695e7 (#120, wolf-lang#409 rebased): thirty-nine new
     // files, thirty-three of them entries. `members` moves 35 -> 41: the five
     // `methods/std/` fixture modules (a std root the witnesses resolve
-    // against, `[type.method.root]`) and s165's `traits/op_eq_item_import/cmp/c.lu`.
-    // 613 -> 625 at 2e4ca769 (is53, wolf-lang v0.2.15): twelve new files,
+    // against, `[type.method.root]`) and wolf-lang#401's `traits/op_eq_item_import/cmp/c.lu`.
+    // 613 -> 625 at 2e4ca769 (#133, wolf-lang v0.2.15): twelve new files,
     // every one an entry. `members` holds at 41.
-    // 625 -> 646 at 93a5fe50 (is54, wolf-lang v0.2.16): twenty-four new
+    // 625 -> 646 at 93a5fe50 (#135, wolf-lang v0.2.16): twenty-four new
     // files, twenty-one of them entries; `members` moves 41 -> 44 with the
-    // three sibling modules of s171's and s175's multi-file witnesses.
+    // three sibling modules of wolf-lang#422's and wolf-lang#440's multi-file witnesses.
     // 646 -> 702 at ec56a08f (r24, wolf-lang v0.2.18): fifty-seven new
-    // files, fifty-six of them entries; `members` moves 44 -> 45 with s181's
+    // files, fifty-six of them entries; `members` moves 44 -> 45 with wolf-lang#454's
     // `resolve/sibling_diag/geometry/shapes.lu`.
     // 702 -> 733 at c2401f05 (r25, wolf-lang v0.2.19): thirty-one new files,
     // every one an entry. `members` holds at 45.
     // 733 -> 816 at cdde128a (r26, wolf-lang v0.2.20): eighty-three new
     // files, every one an entry. `members` holds at 45.
     // 816 -> 846 at dfcc2f13 (r27, wolf-lang v0.2.21): thirty-one new
-    // files, thirty of them entries; `members` moves 45 -> 46 with s202's
+    // files, thirty of them entries; `members` moves 45 -> 46 with wolf-lang#539's
     // `memory/versioned_loop_cross_module/ring/ring.lu`.
     // 846 -> 900 at 8e36bc1a (r28, wolf-lang v0.2.22): fifty-five new
     // files, fifty-four of them entries; `members` moves 46 -> 47 with
-    // kw02's `membrane/geo/geo.lu`.
+    // wolf-lang#549's `membrane/geo/geo.lu`.
     // 900 -> 955 at 294d626d (r30, wolf-lang v0.2.24): fifty-five new
     // files, every one an entry. `members` holds at 47.
     assert_eq!(report.entries(), 1191);

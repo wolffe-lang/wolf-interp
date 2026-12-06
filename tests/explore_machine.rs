@@ -1,4 +1,4 @@
-//! The is07 schedule explorer, litmus by litmus.
+//! The `7a0de96a` schedule explorer, litmus by litmus.
 //!
 //! Everything the sprint's acceptance names is here as an executable claim:
 //! the hand-computable ping-pong enumeration, the measurable DPOR win over
@@ -299,7 +299,7 @@ fn the_select_coupled_lost_update_is_inside_the_closed_frontier() {
 
 #[test]
 fn the_kill_and_cancel_defer_law_holds_on_every_schedule() {
-    // The is06 litmus, now quantified over the whole schedule space: on every
+    // The `859df403` litmus, now quantified over the whole schedule space: on every
     // interleaving the killed proc's defer must NOT print, the cancelled
     // task's defer MUST, and the kill reason must deliver ([conc.proc.kill],
     // [conc.cancel.defer]). Stability makes the law a single assertion: one

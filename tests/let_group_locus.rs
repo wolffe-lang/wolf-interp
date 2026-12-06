@@ -1,11 +1,11 @@
-//! is38 — the let-group locus, gated. DIV-2026-021 **RETIRED at is53**.
+//! `4d64d901` — the let-group locus, gated. DIV-2026-021 **RETIRED at #133**.
 //!
 //! `let a, b = 1, 2` is `fail(E0201)@parse` on both machines. For eight
 //! releases they pointed ten bytes apart — this parser at the comma, the
 //! counterparty at the end of the initializer list — because
 //! `[gram.item.let]` says what a D63 let-group IS and what the bare-tuple
 //! shape is not, and did not say where refusing it reports. wolf-lang#228
-//! ruled, s163 moved the compiler onto the comma, and at the `2e4ca769` pin
+//! ruled, wolf-lang#399 moved the compiler onto the comma, and at the `2e4ca769` pin
 //! (wolf-lang v0.2.15) the two loci are one byte range.
 //!
 //! What a row like that needs meanwhile is a GATE, and it had none. The

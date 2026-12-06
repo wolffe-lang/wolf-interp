@@ -1,4 +1,4 @@
-//! The s39 net family through the wolf surface — the probed edge shapes,
+//! The wolf-lang `dae8ea0` net family through the wolf surface — the probed edge shapes,
 //! asserted against lupin exactly as they were probed against the compiled
 //! lanes (the corpus witnesses under `corpus/net/` carry the happy paths;
 //! these are the edges the census never walks).
@@ -146,7 +146,7 @@ fn shapes_outside_the_declared_surface_refuse_by_name() {
 #[test]
 fn a_deadline_resolves_an_accept_park_as_the_timeout_row() {
     // The corpus pins the READ half (`read_deadline.lu`); this is the
-    // accept half of the same s106 rule — the armed budget fires and the
+    // accept half of the same wolf-lang `7b5897b` rule — the armed budget fires and the
     // parking call resolves as its row's `timeout` tag.
     let dir = scratch("net-accept-deadline");
     let source = "fn main() -> !int {\n\
@@ -166,7 +166,7 @@ fn a_sleeping_sibling_does_not_starve_an_armed_deadline() {
     // wolf-interp#40: a sibling task parked in `time_sleep_ms(500)` held
     // the baton through a raw `thread::sleep`, so a 60ms `net_deadline` in
     // the reading task was observed at ~503ms and resolved as the peer's
-    // `closed` instead of its own `timeout`. The is20 fix parks the TASK
+    // `closed` instead of its own `timeout`. The `ec4b9c45` fix parks the TASK
     // and makes the scheduler's park bound the earliest pending wakeup.
     //
     // The witness: the deadline fires as `timeout` within its declared
@@ -305,7 +305,7 @@ fn a_handler_over_a_builtin_raised_row_discriminates_in_both_arm_orders() {
 
 #[test]
 fn the_byte_tier_round_trips_raw_bytes_including_non_utf8() {
-    // The s106 byte pair (is30; wolf-interp#52 / wolf-std F-0102): a
+    // The wolf-lang `7b5897b` byte pair (lupin 0.1.19; wolf-interp#52 / wolf-std F-0102): a
     // `List[int]` round-trip over loopback, dial-first, carrying bytes no
     // `str` could — `0x80` alone is mis-encoded UTF-8 and the byte tier
     // has NO utf8 row to trip. The transcript is the issue's own repro,

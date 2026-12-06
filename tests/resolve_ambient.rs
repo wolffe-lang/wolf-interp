@@ -1,4 +1,4 @@
-//! `[conf.resolve.ambient]` — **a declaration wins its own name** (s157,
+//! `[conf.resolve.ambient]` — **a declaration wins its own name** (wolf-lang#358,
 //! wolf-lang#44, wolf-std F-0047; wolf-interp#107).
 //!
 //! lupin 0.1.34 already answered `corpus/lints/shadow_prelude_call.lu`

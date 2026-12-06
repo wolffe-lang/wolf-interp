@@ -1,5 +1,5 @@
-//! The s38/s90 fs family through the wolf surface, against REAL files
-//! (is48, `[os.fs]` / `spec/11-os.md` §6).
+//! The wolf-lang `5be3dd2` and wolf-lang `17ba766` fs family through the wolf surface, against REAL files
+//! (#109, `[os.fs]` / `spec/11-os.md` §6).
 //!
 //! `src/eval/fs.rs`'s unit tests exercise the table directly; these are the
 //! halves only the language surface can assert — that a row reaches a
@@ -11,7 +11,7 @@
 //! Every test runs with the scratch directory as the process working
 //! directory, because the tier is rooted at the interpreter's cwd and the
 //! containment rule admits only a path that RESOLVES inside it
-//! (`[os.fs.path.domain]`, is55). That is also what the corpus witnesses
+//! (`[os.fs.path.domain]`, #139). That is also what the corpus witnesses
 //! assume.
 
 use std::path::{Path, PathBuf};
@@ -291,7 +291,7 @@ fn a_path_outside_the_working_directory_is_refused_by_name() {
 
 #[test]
 fn read_line_is_still_declined_and_says_so() {
-    // The one name in the old fs block that did NOT land at is48: stdin is
+    // The one name in the old fs block that did NOT land at #109: stdin is
     // not a file, no clause names an injectable one, and nothing in the
     // pinned corpus calls it. The name still resolves, so the refusal reads
     // "unsupported feature" and never "unknown name".
@@ -383,17 +383,17 @@ fn a_rename_moves_bytes_no_text_reader_could_hold() {
 
 #[test]
 fn both_front_doors_write_in_the_users_directory_and_an_embedded_observation_does_not() {
-    // The working-directory rule, as the halves a user can see (is48, and
-    // is55 for the `conform-run` half).
+    // The working-directory rule, as the halves a user can see (#109, and
+    // #139 for the `conform-run` half).
     //
     // `lupin run` is the front door (is12) and `lupin conform-run` is the
     // protocol's (`[proto.invoke]`): each runs ONE program in its own
     // process, so the program writes where the user is standing, exactly as
     // `wolf run` and `wolf conform-run` do — `[os.fs.path]`: "a relative path
     // resolves against the process's working directory, on every tier".
-    // Until is55 `conform-run` took is48's private root instead, and a
+    // Until #139 `conform-run` took #109's private root instead, and a
     // program that read a file its harness had put there answered
-    // `not_found` (s182's `fs_path_symlink_in`).
+    // `not_found` (wolf-lang#453's `fs_path_symlink_in`).
     //
     // An observation EMBEDDED in this crate — the corpus walk, `diff-run`,
     // the export, every in-process test — keeps the private root, because
@@ -455,7 +455,7 @@ fn both_front_doors_write_in_the_users_directory_and_an_embedded_observation_doe
 
 #[test]
 fn a_conform_run_reads_what_its_harness_put_in_the_cwd() {
-    // The discriminating observation behind s182's symlink row, as a test: no
+    // The discriminating observation behind wolf-lang#453's symlink row, as a test: no
     // symlink anywhere, a REGULAR file the harness wrote before the run.
     // lupin 0.1.38 answered `exit(1)` `error: not_found` here under
     // `conform-run` and `t=here` under `lupin run`.
@@ -482,10 +482,10 @@ fn two_concurrent_embedded_observations_of_one_program_do_not_interfere() {
     // The defect the private root exists to remove, as a regression test: the
     // same program observed from several threads of ONE process at once,
     // which is what the corpus walk, the export and `cargo test` itself do.
-    // Before is48's root this raced — one run removed the file another was
+    // Before #109's root this raced — one run removed the file another was
     // about to read (`error: not_found`), or two appends landed in one file
     // (`log=one|one|twotwo`). (Several `conform-run` PROCESSES in one
-    // directory share it by design since is55, as several `wolf
+    // directory share it by design since #139, as several `wolf
     // conform-run`s do: the protocol's door runs where it is invoked.)
     let dir = scratch("fs-concurrent-observations");
     // Write, append twice, read back: the shape that showed the interference.
@@ -570,7 +570,7 @@ fn an_embedded_observations_socket_lands_beside_its_files_and_not_in_the_process
 #[test]
 fn the_repl_front_door_writes_in_the_users_directory_and_keeps_the_file() {
     // `lupin eval` and the REPL are one door (`repl::Session`), and a person
-    // is standing in a directory of their own when they use it. Before is48
+    // is standing in a directory of their own when they use it. Before #109
     // gave that door its own flag, a session's `fs_write_text` landed in a
     // private observation root and was DELETED when the session ended —
     // data loss dressed as isolation. The flag is deliberately not

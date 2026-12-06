@@ -1,4 +1,4 @@
-//! is25 end-to-end: the line editor is REALLY wired, proven by keystrokes
+//! lupin 0.1.14 end-to-end: the line editor is REALLY wired, proven by keystrokes
 //! against the built binary under a PTY — not by the crate's documentation.
 //!
 //! The three headline claims of the sprint, each the exact failure the base

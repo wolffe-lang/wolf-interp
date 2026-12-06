@@ -1,4 +1,4 @@
-//! is35 — the escape's code: `[gram.lex.str.escape]` says **E0101**, and this
+//! lupin 0.1.24 — the escape's code: `[gram.lex.str.escape]` says **E0101**, and this
 //! implementation said E0103 (wolf-lang#225).
 //!
 //! The clause has read "`STR_ESC` — `\n \t \r \\ \" \0 \x7f \u{1F43A}` — and

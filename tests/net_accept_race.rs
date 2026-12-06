@@ -1,4 +1,4 @@
-//! `[os.net.accept]` on this machine — is39, the clause that arrived with the
+//! `[os.net.accept]` on this machine — #65, the clause that arrived with the
 //! `v0.2.6` pin (wolf-lang#242).
 //!
 //! The clause names the checked machine directly: *"its budgeted accept polls
@@ -7,7 +7,7 @@
 //! its listener — it refuses an inherit set BY NAME."* Both halves are
 //! asserted here, and the first one is asserted the hard way.
 //!
-//! **is38 deferred #242 because "the fair-accept re-wait … is an
+//! **`4d64d901` deferred #242 because "the fair-accept re-wait … is an
 //! implementation surface and not a mirror of anything in this release", and
 //! because arranging a lost race wants two hands on one listener. That
 //! reasoning does not survive contact: a lost race needs two HANDS, not two
@@ -198,7 +198,7 @@ fn a_budgeted_accept_with_no_connection_answers_its_own_row() {
 fn the_corpus_witness_declines_by_name_and_not_by_absence() {
     // The clause's other half. `corpus/net/accept_race.lu` arranges its hands
     // with `os_spawn_with` and a NON-EMPTY inherit set, which this machine
-    // refuses with s137's own construct string — the verdict `unsupported`,
+    // refuses with wolf-lang#240's own construct string — the verdict `unsupported`,
     // never the `unsupported` ROW, because the row would be a claim about the
     // HOST and both hosts this machine runs on serve the handoff. A refusal
     // is a verdict, not an absence, and the ledger sorts it out-of-scope.

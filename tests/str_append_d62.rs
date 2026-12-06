@@ -1,4 +1,4 @@
-//! is28 — the D62 rider: `+`/`+=` on two `str` operands is the language,
+//! lupin 0.1.17 — the D62 rider: `+`/`+=` on two `str` operands is the language,
 //! and this machine already conforms (the ruling adopted the interpreter's
 //! behavior). Nothing to build; these are the WITNESSES — the legal chain
 //! runs, and the refused mixes stay refusals by name — kept in-repo
@@ -8,7 +8,7 @@
 //! comparison lands at the pin bump that carries the wolf-lang witnesses.
 //!
 //! **The char rows left the refusal set at pin 4c60946** (wolf-lang#278,
-//! s145; wolf-interp#78): `[type.str.concat]` rules `str + char` and
+//! wolf-lang#279; wolf-interp#78): `[type.str.concat]` rules `str + char` and
 //! `char + str` interpolation-append, and `[type.str.concat.mix]` keeps
 //! only `str + int` / `int + str` at E0409 — an `int` has more than one
 //! rendering (sign, radix, width) and a `char` has exactly one. So
