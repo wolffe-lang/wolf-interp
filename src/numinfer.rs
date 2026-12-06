@@ -1,4 +1,4 @@
-//! is79 (wolf-interp#273; wolf-lang s252, #822's fifth finding, yew's
+//! #276 (wolf-interp#273; wolf-lang#824, #822's fifth finding, yew's
 //! `wrapping-infer`) — the one case of `[type.numlit.value]`'s "a later use
 //! in the same body types the binding" this machine reads statically: an
 //! unannotated counter whose every deciding use is a `wrapping[T]`.
@@ -6,7 +6,7 @@
 //! `var i = 15` takes its type from its first deciding use — "defaulting is
 //! applied once at the end of the enclosing body and a reachable expectation
 //! gets there first" — and a shift's count has the operand's type
-//! (`[type.int.shift]` (5)). So in s252's countdown row `h >> i * 4` with
+//! (`[type.int.shift]` (5)). So in wolf-lang#824's countdown row `h >> i * 4` with
 //! `h: wrapping[u64]` makes `i` a `wrapping[u64]`, `i >= 0` never fails and
 //! `i -= 1` wraps: forty turns on every compiling machine, where this
 //! machine — which types an unannotated literal binding `i32` at the binding

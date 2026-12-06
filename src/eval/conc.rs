@@ -1,10 +1,10 @@
-//! spec/03's dynamic semantics, evaluated — the is06 half of the machine.
+//! spec/03's dynamic semantics, evaluated — the `859df403` half of the machine.
 //!
 //! [`super::sched`] owns *when* things happen (every blocking or choosing
 //! operation is a scheduler decision); this module owns *what* they mean:
 //! scopes and their joins, spawns, channels with region transfer, `select`,
 //! `when`, procs and their supervision. Every rule cites its spec/03 clause.
-//! The s20 S-batch (pin `843174f`) paid the clause debts is06 filed: `when`
+//! The s20 S-batch (pin `843174f`) paid the clause debts `859df403` filed: `when`
 //! has its section (`[conc.when.*]`), region transfer over channels has
 //! `[conc.chan.move]`/`[conc.chan.staleuse]`/`[conc.chan.imm]`, deadlock is
 //! a defined outcome with its own trap kind (`[conc.deadlock.*]`), and a
@@ -730,7 +730,7 @@ impl Machine {
         Ok(Value::Chan(chan))
     }
 
-    /// `p.join()` (`[conc.proc.join]`, s170 — B21's ruling on wolf-lang#110,
+    /// `p.join()` (`[conc.proc.join]`, wolf-lang#430 — B21's ruling on wolf-lang#110,
     /// wolf-interp#130): block until `p` exits and yield its result,
     /// `T ! {error, killed, cancelled, fault}` — `normal(value)` read as the
     /// VALUE, each abnormal class read as a payload-free TAG.

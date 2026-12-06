@@ -1,7 +1,7 @@
 //! Sema-lite: the static analysis needed to *run* programs, and no more.
 //!
 //! This is the load-bearing design decision of the interpreter track, decided
-//! at is00 and codified here (README §"The sema boundary"):
+//! at `7e138967` and codified here (README §"The sema boundary"):
 //!
 //! > The interpreter implements **full dynamic semantics but only the static
 //! > analysis needed to run programs**. It does *not* implement the type
@@ -21,8 +21,8 @@
 //! - item signatures are taken at **face value** (D27): nothing here checks a
 //!   type.
 //!
-//! The E03xx module-law family lives here too, since is06. is02 deliberately
-//! deferred it; the first corpus differential (is05) filed DIV-2026-002..005
+//! The E03xx module-law family lives here too, since `859df403`. `2db56b73` deliberately
+//! deferred it; the first corpus differential (`069d5e0f`) filed DIV-2026-002..005
 //! against that posture — this machine claims the `resolve` rung on the phase
 //! ladder, and `[proto.record.phase]` makes claiming a rung mean *performing*
 //! it. So [`resolve_check`] now enforces the D32 module-graph laws the rung
@@ -53,7 +53,7 @@ pub enum Def {
     /// An item-level `let`/`var`/`const`, evaluated once at program start.
     Binding(Box<crate::ast::Binding>),
     /// A type alias, an enum, a trait, an impl — recorded so the name resolves,
-    /// with no semantics attached at is02.
+    /// with no semantics attached at `2db56b73`.
     Opaque(&'static str),
     /// Defined more than once in the same module (D32: file boundaries create
     /// no scopes). Dispatch is ambiguous, so using it is `unsupported`.
@@ -107,7 +107,7 @@ pub struct FileScope {
     /// That errs towards saying nothing, which is the safe direction for a
     /// refusal whose fix-it rewrites the source.
     pub binders: BTreeSet<String>,
-    /// s289 (wolf-lang#1085): every bare name an error row might take, met in
+    /// #363 (wolf-lang#1085): every bare name an error row might take, met in
     /// an expression — a capitalized one, or one its function spells in a row
     /// — with where it stood. [`undeclared_tag_check`] reads them.
     pub tag_sites: Vec<TagSite>,
@@ -172,7 +172,7 @@ pub struct DupDef {
 
 /// One parsed source file, retained beside the collected definitions.
 ///
-/// The lint pass (s68, issue #19) needs what [`collect`] drops: item and
+/// The lint pass (wolf-lang `955bb58`, issue #19) needs what [`collect`] drops: item and
 /// statement attributes (`#[allow]` — spec/01 §9.3, part of the program),
 /// statement shapes, and the file's own bytes for the spans that extend
 /// through a statement terminator or point inside a literal.
@@ -182,7 +182,7 @@ pub struct SourceUnit {
     pub source: String,
     pub unit: Unit,
     /// Loaded through the configured std root. The std tree is exempt from
-    /// the shadow lint (W0304) per the s68 triage.
+    /// the shadow lint (W0304) per the wolf-lang `955bb58` triage.
     pub from_std: bool,
 }
 
@@ -204,7 +204,7 @@ pub struct Module {
     /// an item-walking check attribute its diagnostic to a sibling file
     /// (`[proto.record.diag]`'s file index, wolf-lang#437). Filled by
     /// [`define`] for the first definition of a name; the later checks
-    /// (is68's) read it, the older ones still report entry-relative
+    /// (#172's) read it, the older ones still report entry-relative
     /// (wolf-interp#136).
     pub item_files: BTreeMap<String, String>,
     /// Duplicate definitions, in collection order.
@@ -213,7 +213,7 @@ pub struct Module {
     /// is c10's; what `resolve` needs is that the name `c` is bound, so
     /// `c.malloc` resolves to a namespace rather than to nothing.
     pub c_headers: Vec<String>,
-    /// The module's error-set aliases (`[gram.item.error]`, s158), by name,
+    /// The module's error-set aliases (`[gram.item.error]`, wolf-lang#357), by name,
     /// with the row as written. Every row in the module's units has already
     /// been rewritten through them by [`expand_error_aliases`] before
     /// collection — an alias is a spelling, and the spelling is gone by the
@@ -310,7 +310,7 @@ pub struct MethodDef {
     /// against the names in scope AT the method, and an impl block's
     /// parameters are in scope throughout its members: without them
     /// `impl[T] Stack[T]`'s `fn push(self, v: T)` has no scope the
-    /// annotation check could read `T` from, so is43 left every method out
+    /// annotation check could read `T` from, so #82 left every method out
     /// rather than guess — "refusing it would be the wrong-guess failure the
     /// sema boundary exists to prevent, and reconstructing impl generics is
     /// a collector change, not an annotation check". This is that collector
@@ -327,7 +327,7 @@ pub struct Program {
     pub entry: String,
     /// Files that were loaded, in load order.
     pub files: Vec<String>,
-    /// `[type.method.home]` (is51): each home type constructor (`List`,
+    /// `[type.method.home]` (#120): each home type constructor (`List`,
     /// `Map`, `str`, `range`) whose home module this program loaded, with the
     /// module key it lives under. A home module binds no name, so a module
     /// loaded only for its methods has the unspellable key `std.<dir>`; one the
@@ -337,7 +337,7 @@ pub struct Program {
     /// separates `[type.method.root]`'s E0301 from a plain "no method".
     pub std_configured: bool,
 
-    /// is69 (wolf-interp#176): every `-> !T` fn's private row, inferred from
+    /// #177 (wolf-interp#176): every `-> !T` fn's private row, inferred from
     /// its body (`rowinfer`), computed on first read. Anything that changes
     /// the program's items after that resets it (the REPL's `install_def`).
     pub inferred_rows: std::sync::OnceLock<crate::rowinfer::Rows>,
@@ -430,7 +430,7 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
         Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
         _ => PathBuf::from("."),
     };
-    // The fixture convention (s166, `[type.method.root]`): an entry with a
+    // The fixture convention (wolf-lang#409, `[type.method.root]`): an entry with a
     // `std/` tree BESIDE it runs with that tree as its std root, so a
     // method-surface witness carries its own home modules and needs no flag —
     // which is how `corpus/methods/*.lu` reach `corpus/methods/std/` and how
@@ -990,8 +990,8 @@ fn load_module(
 ///    (`[conf.directive.member]`);
 /// 3. a script announcement — a `#!` first line (`#![` is the file-wide
 ///    attribute opener, not a script — `[gram.lex.shebang]`) or a
-///    `pkg { … }` frontmatter block (s53: a script is a single-file package);
-/// 4. a `_test.lu` name (s39: `wolf test` runs each test file alone).
+///    `pkg { … }` frontmatter block (wolf-lang `de9ad24`: a script is a single-file package);
+/// 4. a `_test.lu` name (wolf-lang `dae8ea0`: `wolf test` runs each test file alone).
 ///
 /// An explicit `member:` key always decides. Two boundaries the clause
 /// draws: the NAMED ENTRY of a compilation always belongs to its own root
@@ -1028,7 +1028,7 @@ fn standalone_mark(
 }
 
 /// Whether the file's first non-trivia line opens a `pkg { … }` frontmatter
-/// block (s53's script mode: a script is a single-file package carrying its
+/// block (wolf-lang `de9ad24`'s script mode: a script is a single-file package carrying its
 /// manifest in-file). Trivia here is the shebang line, blank lines, and `//`
 /// comments of every stripe — exactly what may precede the frontmatter.
 fn has_pkg_frontmatter(source: &str) -> bool {
@@ -1228,7 +1228,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                 }
             }
             ItemKind::ExternLet(def) => {
-                // `[abi.link.extern]` (kw09): the name is defined, so a
+                // `[abi.link.extern]` (wolf-lang#576): the name is defined, so a
                 // reference resolves; the machines model no link, so
                 // evaluating it is refused by name (`eval::value_of_def`).
                 define(
@@ -1511,7 +1511,7 @@ fn define(
 /// call-site mode (E1007), take-mode reuse (E1001, issue #48), then the
 /// pin-`f0da6e6` tier statics — raw signature boundary (E1302), the unsafe
 /// ring plus the cast matrix's bool column, char indexing, format specs, and
-/// the s71 `else` handler row-coverage rule
+/// the wolf-lang `3d5cee6` `else` handler row-coverage rule
 /// (E1301/E0805/E0411/E0412/E0413/E0809, one source-order body walk). Each
 /// corpus law file exercises exactly one; a program violating several
 /// reports the first in this order, which is a defensible choice the spec
@@ -1530,7 +1530,7 @@ fn define(
 ///
 /// **What this must not touch, and why it does not.** lupin's "an unresolved
 /// capitalized name is a row tag" posture (`eval::eval_path_expr`) is
-/// load-bearing across the corpus — is50 priced this clause as the risky one
+/// load-bearing across the corpus — #116 priced this clause as the risky one
 /// for exactly that reason. The refusal is therefore gated on
 /// `module.variants`, not on capitalization: a name is refused only when an
 /// enum of this module actually declares it as a variant. Measured over the
@@ -1600,7 +1600,7 @@ fn variant_value_check(program: &Program) -> Option<Diag> {
     earliest
 }
 
-/// `[gram.expr.tagident]` (s289, wolf-lang#1085) — a bare name that no
+/// `[gram.expr.tagident]` (#363, wolf-lang#1085) — a bare name that no
 /// error row takes is not a tag.
 ///
 /// A capitalized name that nothing declares reads as an error tag, and a tag
@@ -1707,7 +1707,7 @@ pub fn resolve_check(program: &Program) -> Option<Diag> {
 
 /// The resolve rung's refusal: the first check in the chain that finds
 /// anything decides. A check that judges one family reports every finding of
-/// it, as the compiler lists them (s288: the error-row diagnostics the load
+/// it, as the compiler lists them (#356: the error-row diagnostics the load
 /// recorded, E0302 for a member declared twice, E0404 for each cycle, and
 /// E0827, E0828 and E0401 over patterns); every other check reports its first.
 /// The first diagnostic returned is the record's verdict.
@@ -1721,7 +1721,7 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
     one(cycle_check(program))
         .or_else(|| all(error_alias_check(program)))
         .or_else(|| one(dup_check(program)))
-        // s288 (`[gram.item.type.names]`): the item collector's other half.
+        // #356 (`[gram.item.type.names]`): the item collector's other half.
         .or_else(|| all(member_dup_check(program)))
         .or_else(|| one(private_check(program)))
         .or_else(|| one(unused_check(program)))
@@ -1731,7 +1731,7 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         .or_else(|| one(mode_check(program)))
         .or_else(|| one(move_check(program)))
         .or_else(|| one(unsafe_sig_check(program)))
-        // is74: E1307, E1308, E1309 — kw07's and kw11's resolve-phase codes,
+        // #201: E1307, E1308, E1309 — wolf-lang#564's and wolf-lang#593's resolve-phase codes,
         // before the ring's E1301 (typecheck) in the tier walk.
         .or_else(|| one(crate::rawops::raw_op_check(program)))
         .or_else(|| one(tier_check(program)))
@@ -1743,24 +1743,24 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         .or_else(|| one(row_operand_check(program)))
         .or_else(|| one(annotation_check(program)))
         .or_else(|| one(variant_value_check(program)))
-        // s289: `[gram.expr.tagident]`'s E0301 and E0604, after the variant
+        // #363: `[gram.expr.tagident]`'s E0301 and E0604, after the variant
         // check so a bare variant keeps its own E0301.
         .or_else(|| one(undeclared_tag_check(program)))
-        // is67: `[type.row.defer]`'s E0611 and `[type.row.match]`'s E0801,
+        // #168: `[type.row.defer]`'s E0611 and `[type.row.match]`'s E0801,
         // last in the chain so a file that trips an older check keeps the
         // diagnostic it had.
         .or_else(|| one(crate::rowmatch::defer_try_check(program)))
         .or_else(|| one(crate::rowmatch::row_match_check(program)))
-        // is68: `[type.unit.context]`'s static half (wolf-interp#103) and
+        // #172: `[type.unit.context]`'s static half (wolf-interp#103) and
         // `[mem.str.ws]`'s arity (wolf-interp#125), then `str` and `bool` in
         // the declared-scalar lattice (wolf-interp#138), last in the chain
         // for the same reason.
         .or_else(|| one(tier_late_check(program)))
         .or_else(|| one(scalar_wide_check(program)))
-        // is70: `errdefer` in a function that cannot fail is E0607
+        // #189: `errdefer` in a function that cannot fail is E0607
         // (wolf-interp#179's second half), last for the same reason.
         .or_else(|| one(crate::rowmatch::errdefer_unit_check(program)))
-        // s288: `[type.rec]`'s E0404, a declaration's own refusal, then
+        // #356: `[type.rec]`'s E0404, a declaration's own refusal, then
         // `[gram.pat.names]`'s E0827 and `[gram.pat.or]`'s E0828 and E0401
         // over every pattern, last in the chain for the same reason.
         .or_else(|| all(crate::recursion::check(program)))
@@ -1772,7 +1772,7 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         .or_else(|| one(crate::lend::read_param_escape_check(program)))
 }
 
-/// `[type.list.lit]` (s158, wolf-lang#154; wolf-interp#106) — the list
+/// `[type.list.lit]` (wolf-lang#357, wolf-lang#154; wolf-interp#106) — the list
 /// literal's static half, at the width this machine can state it.
 ///
 /// Three clauses, one walk over every body (items, methods, closures):
@@ -2220,9 +2220,9 @@ fn misfit(items: &[Expr], expected: Option<(LitShape, Span)>) -> Option<Diag> {
     None
 }
 
-/// `[type.err.alias]` (s158, wolf-lang#36; wolf-interp#106): the refusals
+/// `[type.err.alias]` (wolf-lang#357, wolf-lang#36; wolf-interp#106): the refusals
 /// [`expand_error_aliases`] recorded while rewriting the module's rows —
-/// E0610 for a cycle, E0601 for a payload on an alias entry, and since s288
+/// E0610 for a cycle, E0601 for a payload on an alias entry, and since #356
 /// E0601 for a tag a row spells twice and E0609 for a tag an alias brings
 /// with another payload — reported at the resolve rung, every one, earliest
 /// span first, right after the import-cycle check they are the sibling of.
@@ -2286,7 +2286,7 @@ pub fn expand_error_aliases(units: &mut [Unit]) -> Vec<Diag> {
             }
         }
     }
-    // s288 (`[gram.type.row.dup]`): every row is judged for a tag it spells
+    // #356 (`[gram.type.row.dup]`): every row is judged for a tag it spells
     // twice, with or without an alias in the module. A name a `use` binds may
     // be a foreign alias, which only `expand_foreign_aliases` can read, so it
     // is never judged as a tag here.
@@ -2463,7 +2463,7 @@ pub fn expand_error_aliases(units: &mut [Unit]) -> Vec<Diag> {
         flatten(name, &declared, &mut flat, &mut Vec::new());
     }
 
-    // s288: each alias's own row, judged where it is declared, used or not
+    // #356: each alias's own row, judged where it is declared, used or not
     // (`[gram.type.row.dup]`, `[type.err.alias.union]`): a tag it spells
     // twice is E0601, and a tag a named alias brings with another payload is
     // E0609, as in any row.
@@ -2580,7 +2580,7 @@ struct RowRewriter<'a> {
     /// Every spelling spliced or refused, so the import it reached through
     /// still counts as used once the row holds only tags (E0305).
     spelled: BTreeSet<String>,
-    /// s288: judge each row before it is rewritten ([`RowRewriter::judge_row`]),
+    /// #356: judge each row before it is rewritten ([`RowRewriter::judge_row`]),
     /// never reading a name a `use` binds (this set) as a tag. `None` for the
     /// foreign pass, whose rows were judged when their module loaded.
     judge: Option<&'a BTreeSet<String>>,
@@ -2590,7 +2590,7 @@ struct RowRewriter<'a> {
 }
 
 impl RowRewriter<'_> {
-    /// s288: one row's own refusals, read off its entries as written.
+    /// #356: one row's own refusals, read off its entries as written.
     ///
     /// - **E0601** (`[gram.type.row.dup]`, wolf-lang#1065): the entries a row
     ///   spells itself name each tag once, so `{x, x}` and `{Io(str), Io}`
@@ -3129,7 +3129,7 @@ fn dup_check(program: &Program) -> Option<Diag> {
     None
 }
 
-/// `[gram.item.type.names]` (wolf-lang#1060, s288): the variants of one enum
+/// `[gram.item.type.names]` (wolf-lang#1060, #356): the variants of one enum
 /// have distinct names, and so do the fields of one struct, in all four
 /// spellings (`enum E {…}`, `type E = enum {…}`, `struct P {…}`, `type P =
 /// struct {…}`). A name declared again is E0302 at the later declaration's
@@ -3272,7 +3272,7 @@ fn unused_check(program: &Program) -> Option<Diag> {
                 //
                 // It used to read `!program.modules.contains_key(&used.name)`
                 // and that swallowed the ITEM-style import with the prelude
-                // (wolf-interp#118, priced by is50). `use cmp.Eq` binds the
+                // (wolf-interp#118, priced by #116). `use cmp.Eq` binds the
                 // name `Eq`; `Eq` is a trait, not a module the loader
                 // resolved, so the import was skipped before the usage test
                 // was ever applied and could never be E0305 whatever the file
@@ -3473,7 +3473,7 @@ fn move_check(program: &Program) -> Option<Diag> {
 /// What a local is syntactically known to hold, for the tier statics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum LitClass {
-    /// is79 (wolf-interp#274): a value of an adapter (`type R = distinct
+    /// #276 (wolf-interp#274): a value of an adapter (`type R = distinct
     /// bool`, `type N = distinct str`) — a parameter or binding declared
     /// with one, or a cast into one. The adapter casts its base both ways
     /// (D28): `r as bool`, `true as R`, `n as str`, `"a" as N`.
@@ -3518,7 +3518,7 @@ struct TierWalk<'a> {
     /// The module's `var` items: every read and write of one is the ring's
     /// op (`[mem.static.2]`, K11 = A; wolf-interp#190).
     module_vars: BTreeSet<String>,
-    /// is79 (wolf-interp#274): every adapter the program declares, alias →
+    /// #276 (wolf-interp#274): every adapter the program declares, alias →
     /// its base's head name ([`Module::distincts`], every module's), so an
     /// adapter of `bool` or `str` is a class this walk can name.
     adapters: &'a BTreeMap<String, String>,
@@ -3620,7 +3620,7 @@ impl TierWalk<'_> {
     }
 
     /// The volatile or atomic method a call's callee names on a receiver
-    /// this walk knows is a raw pointer (is74): `p.read_volatile` with `p` a
+    /// this walk knows is a raw pointer (#201): `p.read_volatile` with `p` a
     /// raw local, or `(m as *u64).atomic_load` and the like.
     fn raw_method_call<'e>(&self, callee: &'e Expr) -> Option<&'e str> {
         let (receiver_raw, method) = match &*callee.kind {
@@ -3739,7 +3739,7 @@ fn module_vars(module: &Module) -> BTreeSet<String> {
         .collect()
 }
 
-/// s213 (`[mem.static.4]`, wolf-lang#579): every module's `var` items,
+/// #212 (`[mem.static.4]`, wolf-lang#579): every module's `var` items,
 /// spelled as another module reads them — `counter.COUNT`. A dotted
 /// string never collides with a bare name in [`module_vars`]' set, so
 /// the two share one field.
@@ -3822,7 +3822,7 @@ fn each_fn(module: &Module) -> impl Iterator<Item = &FnDecl> {
         )
 }
 
-/// `[mem.unsafe.sig]` (K9(b) = B and R1, STATUS #31 and #32; kw02,
+/// `[mem.unsafe.sig]` (K9(b) = B and R1, STATUS #31 and #32; wolf-lang#549,
 /// wolf-interp#181): a `*T` may appear in the signature of a
 /// **module-private** fn item — every caller is inside the audit granule —
 /// and of a function at the **C membrane** (`export fn`, `extern "c" fn`),
@@ -3831,7 +3831,7 @@ fn each_fn(module: &Module) -> impl Iterator<Item = &FnDecl> {
 /// *name* (the counterparty's span, observed at pin `f0da6e6`:
 /// `corpus/memory/unsafe_sig.lu`, span `[329,330]` — the `p` of
 /// `fn peek(p: *u8)`); a raw return type reports at the type's span (no
-/// pinned witness — this machine's documented choice). Until is70 this
+/// pinned witness — this machine's documented choice). Until #189 this
 /// machine refused `*T` in every signature, s22's older boundary law.
 fn unsafe_sig_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
@@ -3890,7 +3890,7 @@ fn unsafe_sig_check(program: &Program) -> Option<Diag> {
 
 /// The tier body walk: E1301 (the unsafe ring), E0805 (the cast matrix's
 /// `bool` column), E0411 (`s[i]` char indexing), E0412/E0413 (format specs,
-/// s38). One deterministic pass per function body; the first finding wins.
+/// wolf-lang `5be3dd2`). One deterministic pass per function body; the first finding wins.
 fn tier_check(program: &Program) -> Option<Diag> {
     let qualified = qualified_vars(program);
     for module in program.modules.values() {
@@ -3942,7 +3942,7 @@ fn tier_check(program: &Program) -> Option<Diag> {
         // methods after them, as [`each_fn`] had them: the first finding is
         // the one that starts first (`[proto.record.first]`), and two fns'
         // E1301s are reported by the compiler in that order
-        // (`conc/atomic_outside_unsafe.lu`: `peek`'s before `main`'s; is74).
+        // (`conc/atomic_outside_unsafe.lu`: `peek`'s before `main`'s; #201).
         // [`each_fn`]'s item order is the map's, by name.
         let mut items: Vec<(&str, &FnDecl)> = module
             .items
@@ -4024,7 +4024,7 @@ fn tier_check(program: &Program) -> Option<Diag> {
     None
 }
 
-/// `[type.unit.context]`'s static half (is68, wolf-interp#103): a value at
+/// `[type.unit.context]`'s static half (#172, wolf-interp#103): a value at
 /// the tail of a unit context is E0401 at the tail, where this rung can type
 /// the tail from syntax — the compiler's code and span on every witness in
 /// `tests/rulings_is68/` (`u103_*`), measured on wolf 0.2.20.
@@ -4193,7 +4193,7 @@ fn class_of_type(ty: &Type) -> LitClass {
 
 /// E0301's sentence for a cast target that resolves nowhere (wolf-interp#60).
 ///
-/// ww13 put `corpus/typecheck/byte_casts.lu` on the playground at the 0.1.24
+/// wolf-web#10 put `corpus/typecheck/byte_casts.lu` on the playground at the 0.1.24
 /// pin and found the report saying the wrong thing: `200 as itn` (a typo) and
 /// `200 as byte` (a scalar the pinned specification declares, which that
 /// release did not carry) answered **byte-identically**, and the sentence
@@ -4482,7 +4482,7 @@ impl TierWalk<'_> {
             // `[mem.static.2]` (K11 = A; wolf-interp#190): a module `var` is
             // shared by every task, so a read or a write of it — plain,
             // compound, or a `mut` argument — is the ring's, at the name.
-            // s213 (`[mem.static.4]`, wolf-lang#579): `m.V`, another
+            // #212 (`[mem.static.4]`, wolf-lang#579): `m.V`, another
             // module's `var` read through its name, is the same op — at
             // the qualified name, as the compiler reports it.
             ExprKind::Path(path)
@@ -4526,7 +4526,7 @@ impl TierWalk<'_> {
                 ))
             }
             ExprKind::Path(_) => None,
-            // The late walk's unit contexts (is68, [`tier_late_check`]).
+            // The late walk's unit contexts (#172, [`tier_late_check`]).
             ExprKind::If {
                 cond,
                 then,
@@ -4565,7 +4565,7 @@ impl TierWalk<'_> {
             | ExprKind::Try(inner)
             | ExprKind::FromEnd(inner)
             | ExprKind::Freeze(inner) => self.expr(inner),
-            // Prefix `*p` is `p[0]` (`[mem.prov.expose]`, kw06): a read
+            // Prefix `*p` is `p[0]` (`[mem.prov.expose]`, wolf-lang#565): a read
             // through a raw local outside the ring, at the `*p` itself —
             // the compiler's span on all three lanes (wolf-interp#184).
             ExprKind::Unary {
@@ -4574,7 +4574,7 @@ impl TierWalk<'_> {
             } if self.raw_local(operand) && !self.in_unsafe() => {
                 Some(ring_diag("a raw pointer read", expr.span))
             }
-            // `[type.int.not]` (s213, wolf-lang#575, ruling #51 = A): `!` reads
+            // `[type.int.not]` (#212, wolf-lang#575, ruling #51 = A): `!` reads
             // `bool` and the integer types; on an operand this walk knows is
             // a float or a `str` it is E0409 at the operand, the compiler's
             // code and span.
@@ -4646,7 +4646,7 @@ impl TierWalk<'_> {
                 // in unsafe code too (observed at pin `f0da6e6`: E0805 at
                 // the whole cast expression, `ty.cast.closed-set`).
                 //
-                // is79 (wolf-interp#274): save from an adapter of `bool`,
+                // #276 (wolf-interp#274): save from an adapter of `bool`,
                 // which casts to its base (D28; `ready not ready` on every
                 // compiling machine) — an operand this walk classes as one,
                 // or one it cannot class where the program declares one.
@@ -4667,7 +4667,7 @@ impl TierWalk<'_> {
                 }
                 // The other side of the bridge (`corpus/typecheck/cast_bad.lu`,
                 // the row this rung can see): a `bool` casts to nothing — but
-                // its adapter (is79, #274: `true as Ready`).
+                // its adapter (#276, #274: `true as Ready`).
                 if operand_class == LitClass::Bool && self.class_of(ty) != LitClass::AdapterBool {
                     return Some(Diag::new(
                         "E0805",
@@ -4678,7 +4678,7 @@ impl TierWalk<'_> {
                     ));
                 }
                 // And `as` is not a stringifier: nothing casts to `str` —
-                // but an adapter of `str`, to its base (is79, #274).
+                // but an adapter of `str`, to its base (#276, #274).
                 if is_str_type(ty) && !from_adapter(LitClass::AdapterStr, "str") {
                     return Some(Diag::new(
                         "E0805",
@@ -4754,7 +4754,7 @@ impl TierWalk<'_> {
                 } else if let Some(method) = self.raw_method_call(callee)
                     && !self.in_unsafe()
                 {
-                    // is74: a volatile access and an atomic operation are
+                    // #201: a volatile access and an atomic operation are
                     // accesses through the pointer — the ring's op at the
                     // whole call, as `p[0]` is (`[mem.unsafe.volatile]`,
                     // `[conc.mm.atomic.raw]`; the compiler's span on all
@@ -4775,7 +4775,7 @@ impl TierWalk<'_> {
                     && crate::eval::rawop::mark_of(&arg.expr) != Some("seq_cst")
                     && !self.in_unsafe()
                 {
-                    // is74: every fence weaker than `seq_cst` is reasoned
+                    // #201: every fence weaker than `seq_cst` is reasoned
                     // about only beside raw accesses and needs the ring
                     // (`[conc.mm.fence]`), at the whole call.
                     return Some(ring_diag("a fence weaker than `seq_cst`", expr.span));
@@ -4941,7 +4941,7 @@ impl TierWalk<'_> {
         }
     }
 
-    /// E0809 (s71, wolf-lang#43): an `else` handler runs for **every** error
+    /// E0809 (wolf-lang `3d5cee6`, wolf-lang#43): an `else` handler runs for **every** error
     /// its operand can carry, so a pattern in handler position must cover the
     /// operand's whole row. Judged only where this rung can see the row — a
     /// direct, unshadowed call to a same-module function item with a
@@ -5015,7 +5015,7 @@ impl TierWalk<'_> {
         }
     }
 
-    /// E0412/E0413 — every *literal* format spec is comptime-known (s38), so
+    /// E0412/E0413 — every *literal* format spec is comptime-known (wolf-lang `5be3dd2`), so
     /// a malformed one, or a well-formed one that cannot fit the hole's
     /// class, rejects at the literal. A spec with interpolated parts
     /// (`{x:>{w}}`) or a hole whose class this rung cannot see is left to
@@ -5074,7 +5074,7 @@ impl TierWalk<'_> {
                 LitClass::Int => Some(crate::fmtspec::HoleClass::Int),
                 LitClass::Float => Some(crate::fmtspec::HoleClass::Float),
                 // An adapter's hole renders as its base would, but this walk
-                // does not judge a spec against it (is79).
+                // does not judge a spec against it (#276).
                 LitClass::AdapterBool
                 | LitClass::AdapterStr
                 | LitClass::Raw
@@ -5102,7 +5102,7 @@ impl TierWalk<'_> {
 /// the raw tier is simpler, not scarier (D11).
 /// `x else 0 + 2..` — an `else` whose fallback is a range VALUE
 /// (`[gram.amb.else]`: the fallback takes a complete expression, so the
-/// range is the fallback's, s266, wolf-lang#932). Indexing a `str` with one
+/// range is the fallback's, wolf-lang#949 and wolf-lang#954, wolf-lang#932). Indexing a `str` with one
 /// is not a single index this rung can call E0411: the compiler declines
 /// the slice by name ("an open-ended or end-relative range as an `else`
 /// fallback"), and so does this machine, at run
@@ -5440,7 +5440,7 @@ enum Bound {
     Var,
     /// A name a pattern binds outside `let` and `var` — a `match` arm, a
     /// `for` header, an `else |…|` handler, a `select` receive, either side
-    /// of `@` — which binds as `let` does (`[gram.pat.let]`, s288).
+    /// of `@` — which binds as `let` does (`[gram.pat.let]`, #356).
     Pattern,
     /// A parameter, whose mutability is the mode system's business; a
     /// closure's parameter (wolf-lang#1076 is open); a `when` operand, which
@@ -5467,7 +5467,7 @@ struct Scoped {
 }
 
 /// What the walk asks of the module a body lives in: which bare arm names
-/// test a case rather than bind (s288, `[gram.pat.nullary.scope]`).
+/// test a case rather than bind (#356, `[gram.pat.nullary.scope]`).
 #[derive(Clone, Copy)]
 struct Tests<'p> {
     program: &'p Program,
@@ -5538,7 +5538,7 @@ struct ModeCtx {
     /// The nested fns declared so far on the walked line (wolf-interp#169):
     /// name, the scope depth of the block that declares it, and its
     /// parameter row. A call to one is held to its modes exactly as a call
-    /// to a module fn is (s186, wolf-lang#466); the entries leave with the
+    /// to a module fn is (wolf-lang#485, wolf-lang#466); the entries leave with the
     /// block that declared them.
     nested: Vec<(String, usize, Vec<SigParam>)>,
 }
@@ -5671,13 +5671,13 @@ impl Env<'_> {
 /// Declares every name a binder pattern binds, as `bound`: a `let` or `var`
 /// binder's kind, or [`Bound::Pattern`] for a `for` header, an `else |…|`
 /// handler and a `select` receive, whose names bind as `let` does
-/// (`[gram.pat.let]`, s288). Every bare name in a binder position binds
+/// (`[gram.pat.let]`, #356). Every bare name in a binder position binds
 /// (`[gram.pat.binder]`).
 fn declare_pattern(pattern: &Pattern, bound: Bound, env: &mut Env) {
     declare_names(pattern, bound, None, env);
 }
 
-/// Declares what a `match` arm's pattern binds (s288), each bare name as
+/// Declares what a `match` arm's pattern binds (#356), each bare name as
 /// `rowmatch::arm_names` reads it. A name that tests a case binds nothing
 /// (`[gram.pat.nullary.scope]`): it is recorded as tested, so the arm's body
 /// sees the binding outside the `match`. A name that binds, binds as `let`
@@ -5744,7 +5744,7 @@ fn declare_names(
 }
 
 /// E0410 at an assignment to `name` (the place is `span`): a `let`, or since
-/// s288 a name a pattern binds (`[gram.pat.let]`), the whole binding or a
+/// #356 a name a pattern binds (`[gram.pat.let]`), the whole binding or a
 /// field of it. `tested` says an enclosing arm tests the name, so it binds
 /// nothing there (`[gram.pat.nullary.scope]`). The pinned spec has neither
 /// clause yet, so both cite `[gram.item.let]` and name theirs in the words.
@@ -5863,7 +5863,7 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
             if diag.is_some() {
                 return diag;
             }
-            // `[gram.item.let]` (wolf-lang s154, #331; wolf-interp#99): **a
+            // `[gram.item.let]` (wolf-lang#338, #331; wolf-interp#99): **a
             // `let` binding's FIELDS are as immutable as the binding** —
             // `let r = Row { … }` then `r.cents = 5` is E0410 at the field
             // write exactly as `r = …` is; `let` names a value once, and
@@ -5872,7 +5872,7 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
             // peeled to its base binding. An INDEX is not part of this
             // (`xs[0] = 1` on a `let` stays in exclusivity/freeze
             // territory), and a bracket is not a `Path`, so the peel stops
-            // there by construction. s288: a name a pattern binds outside
+            // there by construction. #356: a name a pattern binds outside
             // `let` and `var` binds as `let` does (`[gram.pat.let]`), fields
             // included, and an arm that tests a name binds nothing
             // (`[gram.pat.nullary.scope]`), so the name is the one outside.
@@ -6024,7 +6024,7 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
                 crate::ast::ElseHandler::Block(block) => walk_block_assigns(block, env),
                 crate::ast::ElseHandler::Expr(expr) => walk_expr_assigns(expr, env),
                 crate::ast::ElseHandler::Handler { pattern, body } => {
-                    // s288: `|e|` holds the error value, whose row is the
+                    // #356: `|e|` holds the error value, whose row is the
                     // handled expression's, so a `match e` reads its tags.
                     let row = env.scrutinee_row(inner);
                     env.scopes.push(Vec::new());
@@ -6241,7 +6241,7 @@ fn check_call_modes(callee: &Expr, args: &[Arg], env: &Env) -> Option<Diag> {
     };
     // wolf-interp#169: a nested fn declared on this line, unless a binding
     // in a deeper scope shadows it, is held to its own parameter row — the
-    // module fn's law (s186, wolf-lang#466).
+    // module fn's law (wolf-lang#485, wolf-lang#466).
     if let [single] = path.segments.as_slice()
         && let Some((declared_at, sig)) = ctx
             .nested
@@ -6423,7 +6423,7 @@ fn collect_item_refs(item: &Item, scope: &mut FileScope) {
         }
         ItemKind::Trait(def) => {
             collect_generic_refs(&def.generics, scope);
-            // s289: its members' bodies name these generics too.
+            // #363: its members' bodies name these generics too.
             let outer = scope.tag_ctx.outer_generics.clone();
             scope
                 .tag_ctx
@@ -6446,7 +6446,7 @@ fn collect_item_refs(item: &Item, scope: &mut FileScope) {
         }
         ItemKind::Impl(def) => {
             collect_generic_refs(&def.generics, scope);
-            // s289: its members' bodies name these generics too.
+            // #363: its members' bodies name these generics too.
             let outer = scope.tag_ctx.outer_generics.clone();
             scope
                 .tag_ctx
@@ -6532,7 +6532,7 @@ fn collect_operator_refs(traits: &'static [&'static str], scope: &mut FileScope)
 }
 
 fn collect_fn_refs(decl: &FnDecl, scope: &mut FileScope) {
-    // s289: the function's own frame for the tag sites its body holds.
+    // #363: the function's own frame for the tag sites its body holds.
     let mut row_tags = BTreeSet::new();
     collect_signature_tags(decl, &mut row_tags);
     scope.tag_fns.push(TagFn {
@@ -6578,7 +6578,7 @@ fn collect_fn_refs_inner(decl: &FnDecl, scope: &mut FileScope) {
     }
 }
 
-/// A block whose tail the function's result row takes (s289): its own body,
+/// A block whose tail the function's result row takes (#363): its own body,
 /// or a block at such a tail.
 fn collect_raise_block_refs(block: &Block, scope: &mut FileScope) {
     for stmt in &block.stmts {
@@ -6591,7 +6591,7 @@ fn collect_raise_block_refs(block: &Block, scope: &mut FileScope) {
     }
 }
 
-/// Walk `expr` with the tag context's leniency raised (s289): a position
+/// Walk `expr` with the tag context's leniency raised (#363): a position
 /// where a row this machine cannot see may take a tag.
 fn collect_lenient_refs(expr: &Expr, scope: &mut FileScope) {
     scope.tag_ctx.lenient += 1;
@@ -6642,7 +6642,7 @@ fn collect_stmt_refs(stmt: &Stmt, scope: &mut FileScope) {
             collect_pattern_refs(&binding.pattern, scope);
             if let Some(ty) = &binding.ty {
                 collect_type_refs(ty, scope);
-                // s289: an annotation's row is the function's too, and its
+                // #363: an annotation's row is the function's too, and its
                 // initializer is a position a row may take.
                 let mut tags = Vec::new();
                 type_row_tags(ty, &mut tags);
@@ -6713,7 +6713,7 @@ fn collect_expr_refs(expr: &Expr, scope: &mut FileScope) {
             {
                 scope.bare_caps.push((only.name.clone(), only.span));
             }
-            // s289: and every name an error row might take, with its position.
+            // #363: and every name an error row might take, with its position.
             if let [only] = path.segments.as_slice() {
                 let spelled = scope
                     .tag_ctx
@@ -6772,7 +6772,7 @@ fn collect_expr_refs(expr: &Expr, scope: &mut FileScope) {
             collect_type_refs(ty, scope);
         }
         ExprKind::Call { callee, args } => {
-            // s289: `Bad(3)` where a raise would go is a raise of `Bad`.
+            // #363: `Bad(3)` where a raise would go is a raise of `Bad`.
             let raise = scope.tag_ctx.raise == Some(expr.span);
             let saved = scope.tag_ctx.raise;
             if raise {
@@ -6788,7 +6788,7 @@ fn collect_expr_refs(expr: &Expr, scope: &mut FileScope) {
             collect_expr_refs(base, scope);
             for arg in args {
                 match arg {
-                    // s289: a bracket's argument may be a type (`List[T]()`),
+                    // #363: a bracket's argument may be a type (`List[T]()`),
                     // never a tag this check can judge.
                     crate::ast::IndexArg::Value(arg) => collect_lenient_refs(&arg.expr, scope),
                     crate::ast::IndexArg::Type(ty) => collect_type_refs(ty, scope),
@@ -6824,7 +6824,7 @@ fn collect_expr_refs(expr: &Expr, scope: &mut FileScope) {
             then,
             otherwise,
         } => {
-            // s289: an `if` where a raise would go hands that to its arms.
+            // #363: an `if` where a raise would go hands that to its arms.
             let raise = scope.tag_ctx.raise == Some(expr.span);
             collect_expr_refs(cond, scope);
             if raise {
@@ -6871,7 +6871,7 @@ fn collect_expr_refs(expr: &Expr, scope: &mut FileScope) {
             collect_block_refs(body, scope);
         }
         ExprKind::Return(value) => {
-            // s289: the operand of `return` is where a raise goes.
+            // #363: the operand of `return` is where a raise goes.
             if let Some(value) = value {
                 let saved = scope.tag_ctx.raise.replace(value.span);
                 collect_expr_refs(value, scope);
@@ -6891,7 +6891,7 @@ fn collect_expr_refs(expr: &Expr, scope: &mut FileScope) {
                     collect_type_refs(ty, scope);
                 }
             }
-            // s289: a closure's result row is its own, unseen here.
+            // #363: a closure's result row is its own, unseen here.
             let saved = scope.tag_ctx.raise.take();
             collect_lenient_refs(body, scope);
             scope.tag_ctx.raise = saved;
@@ -7074,7 +7074,7 @@ fn collect_type_refs(ty: &Type, scope: &mut FileScope) {
 
 // ---------------------------------------------------------------------------
 // The declared-scalar domain: a `byte` is `0..=255` and a `char` is one
-// Unicode scalar value, both BY CONSTRUCTION (is37 wolf-interp#62, is47 #61)
+// Unicode scalar value, both BY CONSTRUCTION (lupin 0.1.26 wolf-interp#62, #108 #61)
 // ---------------------------------------------------------------------------
 
 /// What the declared-scalar pass can say about an expression, and nothing more.
@@ -7084,15 +7084,15 @@ fn collect_type_refs(ty: &Type, scope: &mut FileScope) {
 /// known**. That is the sema boundary restated for one type. A type checker is
 /// not growing here — `[type.byte]` gives this machine a value whose domain is
 /// `0..=255` *by construction* (`Value::Byte` is a `u8`), so the only two
-/// outcomes for an `int` reaching a byte slot are a refusal and a lie. is36
+/// outcomes for an `int` reaching a byte slot are a refusal and a lie. lupin 0.1.25
 /// shipped the type and left the domain to the compilers; wolf-interp#62 is
 /// what that cost — `List[byte].push(256)` stored 256 here and the compilers
 /// answered E0401, eight wolf-std rows divergent.
 ///
-/// is47 (wolf-interp#61) adds `char` rather than a third sibling guard.
+/// #108 (wolf-interp#61) adds `char` rather than a third sibling guard.
 /// `[type.char]` and `[type.byte]` state ONE rule in two documents — a
 /// width-bearing scalar "adopts no numeric literal, in every position" — and
-/// is37 built a `byte`-only lattice deliberately, saying nothing it could not
+/// lupin 0.1.26 built a `byte`-only lattice deliberately, saying nothing it could not
 /// measure. The positions were the cost: `fn widen(c: char)` handed `65`,
 /// `fn givec() -> char { 65 }` and `var c = 'a'; c = 65` all ran here and are
 /// E0401 on wolfc, and the third SILENTLY RETYPED a live variable, so every
@@ -7114,9 +7114,9 @@ enum ScalarTy {
     ListChar,
     /// A `List` whose element is an integer type.
     ListInt,
-    /// `str` — read only by [`scalar_wide_check`] (is68, wolf-interp#138).
+    /// `str` — read only by [`scalar_wide_check`] (#172, wolf-interp#138).
     Str,
-    /// `bool` — read only by [`scalar_wide_check`] (is68, wolf-interp#138).
+    /// `bool` — read only by [`scalar_wide_check`] (#172, wolf-interp#138).
     Bool,
     /// Say nothing.
     Unknown,
@@ -7167,7 +7167,7 @@ fn scalar_clash(slot: ScalarTy, found: ScalarTy) -> bool {
     }
 }
 
-/// [`scalar_wide_check`]'s rule (is68, wolf-interp#138): a `str` or a `bool`
+/// [`scalar_wide_check`]'s rule (#172, wolf-interp#138): a `str` or a `bool`
 /// is no other scalar, so either one against a KNOWN different type is a
 /// clash; [`scalar_clash`]'s width-bearing rule is kept beside it. `Unknown`
 /// on either side still says nothing.
@@ -7340,7 +7340,7 @@ struct ScalarWalk<'a> {
     fields: &'a BTreeMap<String, BTreeMap<String, ScalarTy>>,
     /// The enclosing function's declared return type.
     ret: ScalarTy,
-    /// [`scalar_wide_check`]'s walk (is68): `str` and `bool` are types here.
+    /// [`scalar_wide_check`]'s walk (#172): `str` and `bool` are types here.
     /// `false` is the original byte/char walk, unchanged.
     wide: bool,
     /// Block nesting below the fn body (1 is the body itself): the wide walk
@@ -7441,7 +7441,7 @@ impl ScalarWalk<'_> {
             // `var c = 'a'` declares nothing and the later `c = 65` is
             // measured against `Unknown`.
             ExprKind::Char(_) => ScalarTy::Char,
-            // is68: a `str` literal (an interpolation included) and a `bool`
+            // #172: a `str` literal (an interpolation included) and a `bool`
             // literal, on the wide walk only.
             ExprKind::Str(_) if self.wide => ScalarTy::Str,
             ExprKind::Bool(_) if self.wide => ScalarTy::Bool,
@@ -7503,7 +7503,7 @@ impl ScalarWalk<'_> {
                 _ => ScalarTy::Unknown,
             };
         }
-        // `[mem.str.view]`'s producer: `s.bytes()` is a `List[byte]` (s136,
+        // `[mem.str.view]`'s producer: `s.bytes()` is a `List[byte]` (wolf-lang#236,
         // wolf-lang#231 — "a `.bytes()` element is a `byte`"). Read
         // syntactically, receiver-shaped only, so a module-level `bytes()`
         // of someone's own is never mistaken for it.
@@ -7634,7 +7634,7 @@ impl ScalarWalk<'_> {
                 // `[type.byte.op]`'s named consequence, the compound half:
                 // every arithmetic and bitwise operator widens its byte
                 // operand first, so `b += 1` assigns an `int` to a `byte`.
-                // The machine refuses it dynamically since is36; this is the
+                // The machine refuses it dynamically since lupin 0.1.25; this is the
                 // same refusal one phase earlier, where the compilers answer.
                 // (A `str`'s `+=` is concatenation, `[type.str.concat]`, and
                 // the wide walk says nothing about a compound `bool`.)
@@ -8028,7 +8028,7 @@ fn scalar_check(program: &Program) -> Option<Diag> {
     scalar_check_with(program, false)
 }
 
-/// wolf-interp#138 (is68): `str` and `bool` join the lattice. s181's program
+/// wolf-interp#138 (#172): `str` and `bool` join the lattice. wolf-lang#454's program
 /// — `let s: str = side` with `side: int`, in a sibling module — ran here
 /// (`exit(0)`) where every compiler tier answers E0401 at `side`, and so did
 /// the same body in the root module: the declared-scalar pass knew `byte`,
@@ -8163,7 +8163,7 @@ fn scalar_check_with(program: &Program, wide: bool) -> Option<Diag> {
 /// #73 is a body whose tail is `()` under a declared `-> str` / `-> !int`;
 /// #81 is a `!T` value used bare as an operand. wolf 0.2.9 refuses both
 /// before running — E0401 at the tail, E0409 at an arithmetic operator and,
-/// at is43, E0401 at a comparison (since ruled E0409 on either side by
+/// at #82, E0401 at a comparison (since ruled E0409 on either side by
 /// `[type.row.operand]`, see `RowWalk::binary_operands`) — and lupin 0.1.30
 /// ran both to completion, which
 /// made a `-> !int` `main` ending in `print(…)` exit 0 by a path the program
@@ -8207,9 +8207,9 @@ fn scalar_check_with(program: &Program, wide: bool) -> Option<Diag> {
 ///   at all. `[type.str.concat.mix]` fixes the number for the shape "this
 ///   operator is not defined on these operand types" — "Mixed operands stay
 ///   **E0409**" — so arithmetic and the bitwise/shift family answer E0409.
-///   A comparison answered E0401 at is43, naming what the other operand
+///   A comparison answered E0401 at #82, naming what the other operand
 ///   made of the term (wolf 0.2.9, measured: `` this is `!int`, but the
-///   other side of `<=` makes it `{integer}` ``); s148 wrote the rule down
+///   other side of `<=` makes it `{integer}` ``); wolf-lang#296 wrote the rule down
 ///   as `[type.row.operand]` and ruled ONE code on either side, E0409, so
 ///   the comparison moved at pin `662b14c` (wolf-interp#85).
 fn tail_check(program: &Program) -> Option<Diag> {
@@ -8242,7 +8242,7 @@ fn tail_check(program: &Program) -> Option<Diag> {
     None
 }
 
-/// `[type.fn.never]` (s213, wolf-lang#572, ruling #50 = A): a fn declared
+/// `[type.fn.never]` (#212, wolf-lang#572, ruling #50 = A): a fn declared
 /// `-> never` never returns. Its body holds no `return` — the first one is
 /// E0401 at the `return` — and its tail is not `()`: a tail [`unit_tail`]
 /// swears is unit is E0401 at the tail, the compiler's code and spans on its
@@ -8626,7 +8626,7 @@ fn nominal_of_type(ty: &Type, structs: &BTreeSet<String>) -> Option<String> {
     }
 }
 
-/// `[type.map.key]` (s152): `Map[K, V]` admits `str`, `int`, `char` and
+/// `[type.map.key]` (wolf-lang#324): `Map[K, V]` admits `str`, `int`, `char` and
 /// `bool` keys — the four whose equality the language itself defines — and
 /// every other key type is **E0418 where the key is spelled**, in
 /// `Map[K, V]()` and in a signature position alike, with the same words. A
@@ -8673,7 +8673,7 @@ fn map_key_refusal(ty: &Type, generics: &BTreeSet<String>) -> Option<Diag> {
     }
 }
 
-/// `[type.range.name]` (s158): `range[int]` and `range[char]` are the whole
+/// `[type.range.name]` (wolf-lang#357): `range[int]` and `range[char]` are the whole
 /// family. `range` with no argument is E0405 — the element type is not
 /// inferable from the name alone — and `range[T]` for any other `T` is
 /// E0401 at the argument, the family being closed at the two types `..`
@@ -8682,11 +8682,11 @@ fn map_key_refusal(ty: &Type, generics: &BTreeSet<String>) -> Option<Diag> {
 ///
 /// A RIGID generic parameter is admitted, exactly as `[type.map.key]`'s rigid
 /// `K` is (`map_key_diag`): inside a generic body the element is not spelled
-/// yet, and each instantiation is checked where it spells one. s166's
+/// yet, and each instantiation is checked where it spells one. wolf-lang#409's
 /// `[type.comb.set]` makes this reachable — `collect[T](r: range[T])` is one
 /// generic function because wolf has no overloading (wolf-lang `33ec635e`) —
 /// and without it every home module carrying `collect` was E0401 at its own
-/// signature (is51; `corpus/methods/home_range_str_map.lu`).
+/// signature (#120; `corpus/methods/home_range_str_map.lu`).
 fn range_type_refusal(ty: &Type, generics: &BTreeSet<String>) -> Option<Diag> {
     match &*ty.kind {
         TypeKind::Path { path, args } => {
@@ -8901,7 +8901,7 @@ struct RowWalk<'a> {
     /// `K` is a legal `Map` key (`[type.map.key]`'s golden rule) where a
     /// struct name is not, and `types` cannot tell the two apart.
     generics: &'a BTreeSet<String>,
-    /// `[type.trait.op]`'s inputs (wolf-lang s155; wolf-interp#92): each
+    /// `[type.trait.op]`'s inputs (wolf-lang#328; wolf-interp#92): each
     /// generic parameter's bound, alias-expanded to trait names; the
     /// module's trait members by trait; which traits each subject
     /// implements; and the names `use` binds in the module (a trait reached
@@ -8913,7 +8913,7 @@ struct RowWalk<'a> {
     /// wolf-interp#94: the declared fields of each struct this module
     /// declares, in declaration order — what a literal is checked against.
     struct_fields: &'a BTreeMap<String, Vec<String>>,
-    /// is79 (wolf-interp#275): the whole program, so a literal of an
+    /// #276 (wolf-interp#275): the whole program, so a literal of an
     /// IMPORTED struct (`net.Addr { … }`) is checked against the fields its
     /// own module declares.
     program: &'a Program,
@@ -9109,7 +9109,7 @@ impl RowWalk<'_> {
     /// structs this module declares, by name; a literal of an imported or
     /// shadowed name is left to the dynamic tier.
     ///
-    /// is79 (wolf-interp#275, wolf-std sc67): and for a struct a `use`d
+    /// #276 (wolf-interp#275, wolf-std#81): and for a struct a `use`d
     /// module declares, by its qualified name — `net.Addr { versio: 4, … }`
     /// is E0408 over the literal for the `version` it leaves out, the
     /// compiler's first diagnostic there (wolf 0.2.34: E0408 over the
@@ -9246,7 +9246,7 @@ impl RowWalk<'_> {
         ))
     }
 
-    /// `[type.trait.op]` (wolf-lang s155, #5; wolf-interp#92), the static
+    /// `[type.trait.op]` (wolf-lang#328, #5; wolf-interp#92), the static
     /// half: an operator whose LEFT operand this walk can name as a struct
     /// or a type parameter dispatches through the table's trait, and the
     /// three refusals are decided from declarations. On a type parameter
@@ -9256,7 +9256,7 @@ impl RowWalk<'_> {
     /// **E0301**; the trait in scope and no `impl Add for Money` is
     /// **E0502**; the trait's method not `fn add(self, other: Self) -> Self`
     /// is **E0514**. Every span is the left operand's (measured at pin
-    /// c9237c1 on the four s155 refusals). Never two primitives: a `str`
+    /// c9237c1 on the four wolf-lang#328 refusals). Never two primitives: a `str`
     /// or an operand this walk cannot name stays on the builtin path.
     fn operator_dispatch(&self, op: BinOp, lhs: &Expr) -> Option<Diag> {
         let (spelling, trait_name, method, result) = operator_trait(op)?;
@@ -9375,7 +9375,7 @@ impl RowWalk<'_> {
         None
     }
 
-    /// `[mem.map.absent]` (wolf-lang s152; wolf-interp#91): `m[k] op= v` is
+    /// `[mem.map.absent]` (wolf-lang#324; wolf-interp#91): `m[k] op= v` is
     /// E0417 — `m[k]` is `V ! {none}`, the entry may not exist, and a
     /// compound assignment has nothing to read-modify-write. E0416's
     /// sibling, decided the same way: from the declaration that made `m` a
@@ -9473,7 +9473,7 @@ impl RowWalk<'_> {
         None
     }
 
-    /// `[mem.str.imm]` (wolf-lang s148, #293; wolf-interp#85's second half):
+    /// `[mem.str.imm]` (wolf-lang#296, #293; wolf-interp#85's second half):
     /// a `str` never changes after it is built and `s[a..b]` / `s[i]` is a
     /// view of its bytes, not a place — `s[l - 1..l] = "{t}"` is E0416 at
     /// the place, the compiler's span (measured at pin 662b14c: the whole
@@ -9920,7 +9920,7 @@ impl RowWalk<'_> {
         None
     }
 
-    /// `[type.interp.union]`, the half s156 added (wolf-lang#323): **a format
+    /// `[type.interp.union]`, the half wolf-lang#350 added (wolf-lang#323): **a format
     /// spec does not apply to a `!T` hole** — `{m[k]:>5}` is E0413 at the
     /// spec, because the value is two values and a spec describes one. Fill
     /// and width would pad a number on one path and a tag's name on the
@@ -9938,7 +9938,7 @@ impl RowWalk<'_> {
     /// call to a fallible item ([`RowWalk::row_of`]), plus a `Map` subscript,
     /// which `[mem.map.absent]` makes `V ! {none}` and which is the clause's
     /// own example. Anything this walk cannot name a row for is left alone,
-    /// which is the sema boundary and not a concession: s156's note says both
+    /// which is the sema boundary and not a concession: wolf-lang#350's note says both
     /// compiler tiers refused this shape at RUN time before sema learned it,
     /// so the permissive direction here is the one that was already lived in.
     ///
@@ -10010,7 +10010,7 @@ impl RowWalk<'_> {
 
     /// The refusal itself: E0409 on either side, for arithmetic, the
     /// comparisons, the bitwise family and the shifts alike
-    /// (`[type.row.operand]`, wolf-lang s148 — "no operator has a `!T` in its
+    /// (`[type.row.operand]`, wolf-lang#296 — "no operator has a `!T` in its
     /// family", and the code is the one `[type.str.concat.mix]` spends on
     /// "this operator is not defined on these operands"). Until pin
     /// `662b14c` a comparison answered E0401 naming what the other side made
@@ -10235,7 +10235,7 @@ fn single_annotation_check(program: &Program) -> Option<Diag> {
     None
 }
 
-/// is79 (wolf-interp#275; wolf-std sc67, wolf-std#81): the qualified and
+/// #276 (wolf-interp#275; wolf-std#81, wolf-std#81): the qualified and
 /// literal-head half of #79 and #94 — every name that must be a TYPE
 /// resolves where it is written:
 ///
@@ -10243,7 +10243,7 @@ fn single_annotation_check(program: &Program) -> Option<Diag> {
 ///   return type, and every generic argument inside one) where `m` is a
 ///   module this one `use`s and has loaded, and `m` declares nothing named
 ///   `T`: `fn show(a: net.NoSuchType)` is E0301 at `NoSuchType` (wolf
-///   0.2.34, every compiling machine: 28..38 in sc67's `param_type.lu`);
+///   0.2.34, every compiling machine: 28..38 in wolf-std#81's `param_type.lu`);
 /// - a **struct literal's head**: a single name nothing in scope declares
 ///   (`Fake { y: 2 }` — the compiled tiers answer `unsupported`, "this
 ///   struct-literal head", at 0.2.34, where the clause's answer is E0301,
@@ -10616,12 +10616,12 @@ fn unresolved_expr_type_name<'a>(
 /// (`[type.numlit.cast.wrap]` — and note that `saturating[T]` is deliberately
 /// NOT here: no clause rules it, which is wolf-interp#79's chapter-3 case),
 /// and `Self` inside an item that has one.
-/// `range` (s158, `[type.range.name]`): a prelude name **in type position
+/// `range` (wolf-lang#357, `[type.range.name]`): a prelude name **in type position
 /// only** — there is no `range(…)` constructor, a range value being spelled
 /// `a..b` — so it lives here and NOT in `builtin::AMBIENT_NAMES`, which is
 /// what keeps `var range = true` off W0304's list of shadowed prelude names.
 ///
-/// `Scope` and `Proc` (s170, `[conc.proc.handle]` — the ruling on
+/// `Scope` and `Proc` (wolf-lang#430, `[conc.proc.handle]` — the ruling on
 /// wolf-lang#316, wolf-interp#130): the two concurrency handles' TYPE NAMES,
 /// prelude names rather than keywords in type position. A scope handle is
 /// `Scope` and takes no argument; a proc handle is `Proc[T]`, `T` the value
@@ -10922,7 +10922,7 @@ mod tests {
 
     #[test]
     fn a_struct_literal_missing_a_field_is_e0408_over_the_literal() {
-        // wolf-interp#94 (wolf-book bs42): the compiler's span is the whole
+        // wolf-interp#94 (wolf-book#37): the compiler's span is the whole
         // literal (pin c9237c1: [69,90] on the reduction).
         let source = "struct Row { kind: str, cents: int }\nfn main() -> !int {\n    \
                       let r = Row { kind: \"drink\" }\n    print(\"{r.kind}\")\n    0\n}\n";
@@ -10992,7 +10992,7 @@ mod tests {
 
     #[test]
     fn a_field_write_through_a_let_binding_is_e0410_at_the_place() {
-        // wolf-interp#99 (wolf-lang s154, #331): `let r = Row { … }` then
+        // wolf-interp#99 (wolf-lang#338, #331): `let r = Row { … }` then
         // `r.cents = 5`; one level down too; an index is left alone.
         let source = "struct Row { kind: str, cents: int }\nfn main() -> !int {\n    \
                       let r = Row { kind: \"drink\", cents: 340 }\n    r.cents = 5\n    0\n}\n";
@@ -11012,7 +11012,7 @@ mod tests {
         );
     }
 
-    // -- [type.trait.op]: the operator bridge (wolf-lang s155, wolf-interp#92) --
+    // -- [type.trait.op]: the operator bridge (wolf-lang#328, wolf-interp#92) --
 
     #[test]
     fn an_operator_on_a_bare_type_parameter_is_e0501_at_the_operand() {
@@ -11102,7 +11102,7 @@ mod tests {
         );
     }
 
-    // -- E0417 / E0418: the key protocol (wolf-lang s152, wolf-interp#91) --
+    // -- E0417 / E0418: the key protocol (wolf-lang#324, wolf-interp#91) --
 
     #[test]
     fn a_compound_assignment_through_a_map_index_is_e0417_at_the_place() {
@@ -11485,7 +11485,7 @@ mod tests {
 
     #[test]
     fn a_prefix_deref_outside_the_ring_is_e1301_at_the_deref() {
-        // wolf-interp#184 item 3: `*p` is `p[0]` ([mem.prov.expose], kw06),
+        // wolf-interp#184 item 3: `*p` is `p[0]` ([mem.prov.expose], wolf-lang#565),
         // as a read, a place and a compound place; the compiler's span on
         // all three lanes is the `*p` itself.
         for (stmt, at) in [
@@ -11531,7 +11531,7 @@ mod tests {
     fn a_raw_pointer_signature_is_e1302_at_the_parameter_name() {
         // `corpus/memory/unsafe_sig.lu`: span [329,330] there is the `p` of
         // `fn peek(p: *u8)` — the parameter NAME, the counterparty's choice.
-        // Since kw02's `[mem.unsafe.sig]` (is70, wolf-interp#181) only a
+        // Since wolf-lang#549's `[mem.unsafe.sig]` (#189, wolf-interp#181) only a
         // `pub`/`pub(pkg)` fn item and every method are judged.
         for vis in ["pub ", "pub(pkg) "] {
             let source = format!(
@@ -11700,7 +11700,7 @@ mod tests {
         assert_eq!(&source[diag.span.start..diag.span.end], "n");
     }
 
-    /// `[type.interp.union]`'s spec half (s156, wolf-lang#323): the value is
+    /// `[type.interp.union]`'s spec half (wolf-lang#350, wolf-lang#323): the value is
     /// two values and a spec describes one. The bare hole is untouched — it
     /// prints whichever half is there, which is this clause's own rule.
     #[test]
@@ -11879,7 +11879,7 @@ mod tests {
 
     #[test]
     fn a_method_annotation_is_inside_the_check_and_reads_the_impl_generics() {
-        // The half is43 left open: `sema::MethodDef` recorded the decl and
+        // The half #82 left open: `sema::MethodDef` recorded the decl and
         // the trait but not the impl block's parameters, so no method's
         // annotations could be judged at all. They can now — and `T` is in
         // scope for exactly the reason the collector change was needed.
@@ -12009,7 +12009,7 @@ mod tests {
             ("    var m = Map[str, Nonesuch]()\n    0\n", "Nonesuch"),
             ("    var xs = List[List[Nonesuch]]()\n    0\n", "Nonesuch"),
             // `List[Proc]()` stood here until 0.1.39. `Proc` is a prelude
-            // TYPE NAME since s170 (`[conc.proc.handle]`, wolf-interp#130),
+            // TYPE NAME since wolf-lang#430 (`[conc.proc.handle]`, wolf-interp#130),
             // so it no longer names nothing; wolf 0.2.16 answers this
             // expression `unsupported` (generic prelude data), not E0301.
             ("    var xs = List[Procs]()\n    0\n", "Procs"),
@@ -12088,7 +12088,7 @@ mod tests {
         }
     }
 
-    // -- `[type.list.lit]` (s158, wolf-interp#106) -----------------------
+    // -- `[type.list.lit]` (wolf-lang#357, wolf-interp#106) -----------------------
 
     fn diag_of(source: &str) -> Diag {
         resolve(source).expect("a refusal")
@@ -12184,7 +12184,7 @@ mod tests {
         );
     }
 
-    // -- `[type.range.name]` (s158, wolf-interp#106) ----------------------
+    // -- `[type.range.name]` (wolf-lang#357, wolf-interp#106) ----------------------
 
     #[test]
     fn range_int_and_range_char_are_types_in_every_signature_position() {
@@ -12225,7 +12225,7 @@ mod tests {
     fn a_rigid_generic_parameter_is_an_admitted_range_element() {
         // `[type.range.name]` with `[type.map.key]`'s rigid-parameter rule:
         // inside a generic body the element is not spelled yet, so
-        // `collect[T](r: range[T])` — s166's one generic `collect`, wolf
+        // `collect[T](r: range[T])` — wolf-lang#409's one generic `collect`, wolf
         // having no overloading — is not the family's refusal. The check
         // still fires for a spelled type that is neither, and for a name that
         // is not a parameter of THIS signature.
@@ -12246,7 +12246,7 @@ mod tests {
         );
     }
 
-    // -- `[type.err.alias]` (s158, wolf-interp#106) -----------------------
+    // -- `[type.err.alias]` (wolf-lang#357, wolf-interp#106) -----------------------
 
     #[test]
     fn an_alias_is_a_spelling_and_rows_are_rewritten_through_it_before_anything_reads_them() {

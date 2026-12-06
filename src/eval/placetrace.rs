@@ -1,4 +1,4 @@
-//! The place trace (is72): `lupin --trace-places`.
+//! The place trace (#195): `lupin --trace-places`.
 //!
 //! After every statement — and after a function body's tail expression — the
 //! machine writes one JSON line naming the state of every place in the

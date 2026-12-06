@@ -28,7 +28,7 @@ use crate::diag::Span;
 /// A `Map` key as a place step — one of the four `[type.map.key]` admits
 /// (`str`, `int`, `char`, `bool`), compared by value: two `str` keys are one
 /// key when their bytes are, two `int`/`char`/`bool` keys when their values
-/// are. Until is46 a key was its RENDERING (`Key(String)`), which was
+/// are. Until #101 a key was its RENDERING (`Key(String)`), which was
 /// faithful for `str` alone: an `int` key never reached here (the place
 /// walk projected it as an ordinal `Index`, so `squares[i] = …` "did not
 /// denote a place"), and a `char` or `bool` key rendered on the way in and

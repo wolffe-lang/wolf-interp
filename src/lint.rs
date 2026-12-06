@@ -1,19 +1,19 @@
-//! The warning analyses (s68, issue #19; s69 at 0.1.7) and the pin statics.
+//! The warning analyses (wolf-lang `955bb58`, issue #19; wolf-lang `e94b879` at 0.1.7) and the pin statics.
 //!
-//! wolfc's s68 first wave registered fifteen W-codes (spec/01 §9.2). Eleven
+//! wolfc's wolf-lang `955bb58` first wave registered fifteen W-codes (spec/01 §9.2). Eleven
 //! need nothing beyond syntax and name resolution — analyses this machine's
 //! resolve rung (sema-lite) already performs — so this module implements
 //! them, and warning parity (`[proto.cmp.warn]`) grows lint-by-lint. The
 //! remaining four are **honest-absent** (`[proto.record.warn]`): W0402 needs
 //! float typing, W0601 row typing, W0801 scrutinee case tables, W1001 region
 //! inference — none of which sema-lite has, so this machine simply never
-//! observes those codes rather than guessing. W0801's binder half (s282, a
+//! observes those codes rather than guessing. W0801's binder half (#339, a
 //! binder name that spells a variant in scope) needs resolution alone, so it
 //! runs here too ([`PARTIAL`]); its match-arm half stays absent. W0301 (partial format, s11)
 //! and W1301 (`# Safety:` comment, s22) are grandfathered wolfc lints
 //! outside the shared-analysis set.
 //!
-//! The s69 idiom wave (0.1.7, the `e94b879` re-pin) joins the same walk:
+//! The wolf-lang `e94b879` idiom wave (0.1.7, the `e94b879` re-pin) joins the same walk:
 //! W0310–W0312 (naming that lies), W0313 (docless `pub`), W0314/W0315
 //! (module shape and `pub(pkg)` hygiene, answered per module after the
 //! unit walks), W0603/W0604 (row-tag case and rowless `get`), W1002/W1003
@@ -79,17 +79,17 @@ pub const IMPLEMENTED: &[&str] = &[
 /// here so the honest-absent posture is written down beside the implemented
 /// set: W0402 (float typing), W0601 (row typing), W1001 (region inference),
 /// plus the grandfathered W0301/W1301. W0801 left this list for [`PARTIAL`]
-/// at s282 (its binder half needs resolution alone). W0316
-/// (ancestor import, s69) sat here from 0.1.6 to is18: its only witness
+/// at #339 (its binder half needs resolution alone). W0316
+/// (ancestor import, wolf-lang `e94b879`) sat here from 0.1.6 to `e2dbd40d`: its only witness
 /// shape needs the dotted `use outer.inner` nested-module loading, the
-/// detection code stood ready, and is18's module-identity work (#39) is
+/// detection code stood ready, and `e2dbd40d`'s module-identity work (#39) is
 /// what finally fed it — `lints/ancestor_import/` runs and warns now, so
-/// W0316 moved to `IMPLEMENTED` at is19 and its ledger is enforced.
+/// W0316 moved to `IMPLEMENTED` at `67f58acf` and its ledger is enforced.
 pub const HONEST_ABSENT: &[&str] = &["W0301", "W0402", "W0601", "W1001", "W1301"];
 
 /// Codes this machine runs for ONE half of the compiler's analysis, so what
 /// it observes is a subset of what the compiler does: W0801's binder half
-/// ([`crate::binder`], s282: a binder name that spells a variant of an
+/// ([`crate::binder`], #339: a binder name that spells a variant of an
 /// enum in scope, in either letter case), whose rule needs resolution alone. The
 /// match-arm half (a capitalized arm name over a scrutinee with no cases)
 /// needs case tables, which sema-lite does not have. The corpus ledger
@@ -111,7 +111,7 @@ const REGISTERED: &[&str] = &[
 ];
 
 /// Prelude names a user declaration shadows (W0304): the ambient std stub,
-/// minus the provisional corpus stand-ins the s68 triage exempts.
+/// minus the provisional corpus stand-ins the wolf-lang `955bb58` triage exempts.
 const STAND_INS: &[&str] = &["worker", "acquire", "release", "zip"];
 
 /// Why an `index` marker's shape is wrong, if it is (`[gram.attr.index]`,
@@ -259,7 +259,7 @@ pub fn analyze(program: &Program) -> Analysis {
         }
     }
 
-    // The module-shape lints (s69) — answered per module, after the walks:
+    // The module-shape lints (wolf-lang `e94b879`) — answered per module, after the walks:
     //
     // W0314 — a module holding exactly one item: a directory of ceremony
     // around a single function. Root is exempt (it has no ceremony to
@@ -470,7 +470,7 @@ struct Local {
     /// and the module's row vocabulary before they may bind, exactly as
     /// `eval::match_pattern` does dynamically.
     err_row: Option<Vec<String>>,
-    /// What the binding statically recorded (is67, `[type.row.match]`): a
+    /// What the binding statically recorded (#168, `[type.row.match]`): a
     /// `T ! {row}` annotation or initializer, or a `Map[K, V]` — what a
     /// `match` over the name reads its row from.
     known: Option<crate::rowmatch::Known>,
@@ -490,7 +490,7 @@ impl Local {
 struct Walk<'a> {
     source: &'a str,
     /// The program and the module being walked — what resolves a call's
-    /// path to a `use`d module's signature (is67's static row reader).
+    /// path to a `use`d module's signature (#168's static row reader).
     program: &'a Program,
     module: &'a crate::sema::Module,
     from_std: bool,
@@ -503,7 +503,7 @@ struct Walk<'a> {
     /// its call site (W0305's fire-at-use over the declared parameter rows).
     fn_decls: &'a BTreeMap<&'a str, &'a FnDecl>,
     /// The module's struct, enum and alias declarations — the `Copy`
-    /// question W1002's move evidence asks (is61).
+    /// question W1002's move evidence asks (#158).
     types: &'a TypeTable<'a>,
     /// Inside an `impl`: its subject type (what `self` is) and its generic
     /// parameter names.
@@ -904,7 +904,7 @@ impl Walk<'_> {
     }
 
     fn item_inner(&mut self, item: &Item) {
-        // W0313 — a plain-`pub` item with no `///` (s69): the export is a
+        // W0313 — a plain-`pub` item with no `///` (wolf-lang `e94b879`): the export is a
         // promise, the doc comment is where it is written down. `pub(pkg)`
         // is package-internal and exempt (observed: `pkg_item_unused`'s
         // undocumented `spare` draws W0315 only). Span: the `pub` keyword
@@ -985,7 +985,7 @@ impl Walk<'_> {
     }
 
     /// W0304 — a declaration shadowing a prelude/built-in name. The
-    /// provisional corpus stand-ins and the std tree are exempt (s68 triage).
+    /// provisional corpus stand-ins and the std tree are exempt (wolf-lang `955bb58` triage).
     fn shadow_check(&mut self, name: &str, span: Span) {
         static PRELUDE: std::sync::OnceLock<BTreeSet<String>> = std::sync::OnceLock::new();
         let names = PRELUDE.get_or_init(|| {
@@ -1132,7 +1132,7 @@ impl Walk<'_> {
         false
     }
 
-    /// The s69 idiom lints a signature answers by itself: W0310 (`get_`
+    /// The wolf-lang `e94b879` idiom lints a signature answers by itself: W0310 (`get_`
     /// prefix), W0311 (predicate names answer bool), W0312 (`as_` must
     /// borrow), W0604 (bare `get` promises a row), W0603 (tag case vs
     /// payload, return-position rows). Spans observed through the spec/06
@@ -1237,7 +1237,7 @@ impl Walk<'_> {
         // Spans: the mode keyword at the declaration (`[393,396]` = `mut`,
         // `[307,311]` = `take`, observed at pin `e94b879`).
         //
-        // is61 (wolf-interp#155): a name the body rebinds draws neither, as
+        // #158 (wolf-interp#155): a name the body rebinds draws neither, as
         // on the compiler; and a move out of an unwritten `mut` parameter
         // that reaches a return unused is its write — the compiler's
         // at-return E1001 names the parameter there and W1002 stands down
@@ -1434,7 +1434,7 @@ impl Walk<'_> {
                 self.list_locals.push(ident.name.clone());
             }
         }
-        // is67 (`[type.row.match]`): what the annotation or the initializer
+        // #168 (`[type.row.match]`): what the annotation or the initializer
         // statically says the name holds, read before the name is declared.
         let known = match &*binding.pattern.kind {
             PatKind::Binding(_) => crate::rowmatch::known_of_binding(
@@ -1459,7 +1459,7 @@ impl Walk<'_> {
     }
 
     /// The declared row of the `fn` a call's path names, unless a local
-    /// shadows the name (is67's static row reader, `rowmatch::callee_row`).
+    /// shadows the name (#168's static row reader, `rowmatch::callee_row`).
     fn callee_row(&self, path: &crate::ast::Path) -> Option<crate::rowmatch::RowTy> {
         if path.is_single() && self.declared(&path.segments[0].name).is_some() {
             return None;
@@ -1468,7 +1468,7 @@ impl Walk<'_> {
     }
 
     /// The row a `match` scrutinee statically carries — `Some` exactly when
-    /// the match is a row match under `[type.row.match]` (is67).
+    /// the match is a row match under `[type.row.match]` (#168).
     fn static_fallible(&self, expr: &Expr) -> Option<crate::rowmatch::RowTy> {
         crate::rowmatch::fallible_of_expr(
             expr,
@@ -1564,7 +1564,7 @@ impl Walk<'_> {
         }
     }
 
-    /// A `mut` lend of a captured binding is a write (s74, wolf-lang#71).
+    /// A `mut` lend of a captured binding is a write (wolf-lang `810973c`, wolf-lang#71).
     ///
     /// Both lend positions route here: the X1 moded receiver
     /// `(mut xs).push(1)` and the call-site argument mode `f(mut n)`. The
@@ -1693,10 +1693,10 @@ impl Walk<'_> {
             ExprKind::Match { scrutinee, arms } => {
                 self.expr(scrutinee);
                 self.empty_range_arms(arms);
-                // is67 (`[type.row.match]`): a match over a `T ! {row}` has
+                // #168 (`[type.row.match]`): a match over a `T ! {row}` has
                 // two halves, and a `_` after a value binder is live for the
                 // row half — its reachability is the compiler's usefulness
-                // question (s197), so E0802 says nothing about a row match.
+                // question (wolf-lang#510), so E0802 says nothing about a row match.
                 let fallible = self.static_fallible(scrutinee);
                 if fallible.is_none() {
                     self.match_reachability(scrutinee, arms);
@@ -1888,7 +1888,7 @@ impl Walk<'_> {
     /// Spans: the dead arm's pattern (`[464,467]` = the duplicated `"x"`;
     /// `[337,338]` = the `_` after `true`/`false`), observed at the pin.
     ///
-    /// is31 (#179) widens the same three rules to PRODUCT arms, column-wise:
+    /// lupin 0.1.20 (#179) widens the same three rules to PRODUCT arms, column-wise:
     /// a product pattern is a vector of per-column tests, an earlier
     /// unguarded arm kills a later one when it covers it column by column,
     /// and the `_`-after-`true`/`false` rule becomes "a bool COLUMN split by
@@ -1940,7 +1940,7 @@ impl Walk<'_> {
         // ONE earlier extent — "a range covered only by the union of several
         // is not reported", which is the clause's own conservatism. The
         // `range_seen` gate keeps this rule off every program that spells no
-        // range, so nothing the walk said before s147 changes.
+        // range, so nothing the walk said before wolf-lang#294 and wolf-lang#295 changes.
         let mut extents: Vec<(u8, i128, i128)> = Vec::new();
         let mut range_seen = false;
         for arm in arms {
@@ -2073,7 +2073,7 @@ impl Walk<'_> {
         // W1002 — "`xs` is `mut`, and the body never writes it" — and offered
         // to drop the `mut`, which is the OPPOSITE of the fix the mode error
         // names; a reader who took it landed on E1014. That is wolf-lang#325
-        // (s154) in this machine's vocabulary, and the corpus states it:
+        // (wolf-lang#338) in this machine's vocabulary, and the corpus states it:
         // `typecheck/receiver_bare_mut_param.lu` carries no `warns:` at all.
         // wolfc reaches the same silence from the other end, by standing
         // W1002 down where E0804 names the parameter; this machine has no
@@ -2082,7 +2082,7 @@ impl Walk<'_> {
         //
         // The method names are `eval::builtin::mutates_receiver`'s exact
         // set — `List.push`, `List.pop`, and `clear` on `List` and `Map`
-        // (`[type.method.resolve]` step 1, is51), the only arms that take
+        // (`[type.method.resolve]` step 1, #120), the only arms that take
         // their receiver's elements mutably — read statically, by name. Anything
         // else stays evidence-free, so `fn f(mut xs: List[int]) -> int
         // { xs.len }` still warns, which is what keeps this from being "any
@@ -2468,7 +2468,7 @@ fn free_names_inner(
         // arm's OWN binding read as a free name and a closure that captures
         // nothing could draw W1102 on a later write to the outer name. An arm
         // binds per arm, and a tag-pattern arm binds nothing at all
-        // (`pattern_is_tag`, is24's #44 rule, shared rather than restated).
+        // (`pattern_is_tag`, `7b136385`'s #44 rule, shared rather than restated).
         ExprKind::Match { scrutinee, arms } => {
             free_names_inner(scrutinee, locals, binders, out, row_tags);
             let scrutinee_row: Option<Vec<String>> = match &*scrutinee.kind {
@@ -2586,7 +2586,7 @@ fn free_names_stmt(
     }
 }
 
-/// One column of a product pattern's coverage (is31, E0802 over products).
+/// One column of a product pattern's coverage (lupin 0.1.20, E0802 over products).
 ///
 /// `Opaque` is the honest third answer: a shape this static walk declines to
 /// judge — a nested tag test, an or-pattern, a capitalized name that may be a
@@ -2724,7 +2724,7 @@ fn product_key(
 /// is not tag-shaped.
 ///
 /// Free-standing because two walks ask it: `Walk::arm_is_tag_pattern` for
-/// W0305's shadow subject, and `free_names` for W1102's capture set. is24
+/// W0305's shadow subject, and `free_names` for W1102's capture set. `7b136385`
 /// fixed the first and filed the second (#45); one function is what keeps the
 /// two from drifting apart.
 pub(crate) fn pattern_is_tag(
@@ -2957,9 +2957,9 @@ fn head_of(place: &Expr) -> Option<&str> {
     }
 }
 
-// ---- W1002's second evidence: the move out of the parameter (is61) -------
+// ---- W1002's second evidence: the move out of the parameter (#158) -------
 //
-// wolffe-lang/wolf-interp#155. `[mem.tier0.mode.mut]` (s184,
+// wolffe-lang/wolf-interp#155. `[mem.tier0.mode.mut]` (wolf-lang#467,
 // wolffe-lang/wolf-lang#464): a `mut` parameter is initialized at every
 // return. The compiler refuses a move out of one (the parameter, a field, an
 // element, a map value) that reaches a return with E1001 at the move, and
@@ -2984,7 +2984,7 @@ fn head_of(place: &Expr) -> Option<&str> {
 //   overlapping place (a read, a move, a `defer` run at the exit) draws its
 //   own E1001, which names no parameter, and W1002 stays. Header reads —
 //   `len`, `count()`, `is_empty()` — overlap only the container or an
-//   ancestor (s185); distinct literal indices, keys and fields never
+//   ancestor (wolf-lang#478); distinct literal indices, keys and fields never
 //   overlap; a move inside a loop meets itself on the back edge;
 // - one use is charged to ONE moved place, the first in the order the
 //   places were first named (`check_use`'s "one report per use").
@@ -3067,7 +3067,7 @@ fn places_overlap(a: &Place, b: &Place) -> bool {
 
 /// A header read of `container` (`len`, `count()`, `is_empty()`) meets a
 /// moved place only when the move emptied the container itself or an
-/// ancestor of it — never an element or field under it (s185).
+/// ancestor of it — never an element or field under it (wolf-lang#478).
 fn header_meets(moved: &Place, container: &Place) -> bool {
     moved.steps.len() <= container.steps.len() && places_overlap(moved, container)
 }
@@ -3457,7 +3457,7 @@ impl<'e> MoveFlow<'e> {
                 value,
                 take,
             } => {
-                // Index first, then the value (`[mem.model.place.rhs]`, s183).
+                // Index first, then the value (`[mem.model.place.rhs]`, wolf-lang#465).
                 self.place_operands(place);
                 if *take {
                     self.explicit_move(value);
@@ -3589,7 +3589,7 @@ impl<'e> MoveFlow<'e> {
             }
             ExprKind::StructLit { fields, .. } => {
                 // The shorthand `W { xs }` is its longhand `W { xs: xs }`
-                // (wolf-interp#159, s190): it moves, and `t16` reads so.
+                // (wolf-interp#159, wolf-lang#488): it moves, and `t16` reads so.
                 for field in fields {
                     self.expr(&field.value, Ctx::Value);
                 }
@@ -3785,7 +3785,7 @@ impl<'e> MoveFlow<'e> {
 
 /// The unwritten `mut` parameters of `decl` that a move out of reaches a
 /// return unused — the parameters the compiler's at-return E1001 names, and
-/// so the ones its W1002 stands down for (is61, wolf-interp#155).
+/// so the ones its W1002 stands down for (#158, wolf-interp#155).
 fn consumed_mut_params<'e>(
     decl: &'e FnDecl,
     body: &'e Block,
@@ -3852,7 +3852,7 @@ fn rebound_names(body: &Block) -> BTreeSet<String> {
 }
 
 /// [`rebound_names`], counted: how many binders of each name the body
-/// holds (is79: a name bound once with an annotation has one declared type
+/// holds (#276: a name bound once with an annotation has one declared type
 /// wherever it is read).
 pub(crate) fn bound_name_counts(body: &Block) -> BTreeMap<String, usize> {
     fn pattern(pat: &Pattern, out: &mut BTreeMap<String, usize>) {
@@ -4214,7 +4214,7 @@ pub(crate) fn parse_int_literal(text: &str) -> Option<i128> {
     i128::from_str_radix(digits, radix).ok()
 }
 
-// -- is76 (wolf-interp#251): a shift's two operands are one type --------------
+// -- #255 (wolf-interp#251): a shift's two operands are one type --------------
 
 /// The integer type a type SPELLS, canonically — `u64`, `int`,
 /// `wrapping[u8]` — or `None` when it spells no integer type. `int` and
@@ -4246,7 +4246,7 @@ pub(crate) fn int_spelling(ty: &Type) -> Option<String> {
     }
 }
 
-/// is79 (wolf-interp#273): the annotated integer locals of `body` that are
+/// #276 (wolf-interp#273): the annotated integer locals of `body` that are
 /// its ONLY binder of their name ([`bound_name_counts`], nested bodies and
 /// every pattern included), so one name means one declared type wherever
 /// the body reads it. A nested `fn`'s own locals are not this body's.
@@ -4288,7 +4288,7 @@ fn annotated_once(body: &Block) -> BTreeMap<String, String> {
     typed
 }
 
-/// is76 (wolf-interp#251, `[type.int.shift]` (5)): "The count has the
+/// #255 (wolf-interp#251, `[type.int.shift]` (5)): "The count has the
 /// operand's type. `<<` and `>>` take two operands of one type as `+` does
 /// (`x << n` with `x: u64` and `n: int` is E0401)". This machine has no
 /// checker, so it answers only where both types are DECLARED and certain: a
@@ -4296,7 +4296,7 @@ fn annotated_once(body: &Block) -> BTreeMap<String, String> {
 /// ([`rebound_names`]), or an `as` cast. An inferred binding, a call, a
 /// field — anything else — says nothing, and the run answers as before.
 ///
-/// is79 (wolf-interp#273): and an ANNOTATED local — `let n: int = 1` — that
+/// #276 (wolf-interp#273): and an ANNOTATED local — `let n: int = 1` — that
 /// is the body's only binder of its name and no parameter's
 /// ([`annotated_once`]): `h >> n` with `h: wrapping[u64]` is E0401 at `n` on
 /// every compiling machine (wolf 0.2.34, at the count's span), which this
@@ -4441,7 +4441,7 @@ mod tests {
             .collect()
     }
 
-    // ---- E0815 / E0802 over range arms (s147, [gram.pat.range]) ----------
+    // ---- E0815 / E0802 over range arms (wolf-lang#294 and wolf-lang#295, [gram.pat.range]) ----------
 
     /// Every E0815 the walk raised over one program, with its span.
     fn empty_range_codes(source: &str) -> Vec<(String, Span)> {
@@ -4731,7 +4731,7 @@ mod tests {
         assert!(!ordinary.iter().any(|c| c == "W0305"), "{ordinary:?}");
     }
 
-    // ---- the capture law's three spellings (s74, wolf-lang#71) ------------
+    // ---- the capture law's three spellings (wolf-lang `810973c`, wolf-lang#71) ------------
     //
     // The corpus pins the positive half at the pin's three `conc/capture_*`
     // files. What it does NOT pin is the judgement's *narrowness*, and a
@@ -4751,7 +4751,7 @@ mod tests {
         assert_eq!(found.len(), 1, "the lend spelling raises E1101: {found:?}");
     }
 
-    // ---- `[conc.task.par.capture]`: `f` is checked as a spawned closure (is51)
+    // ---- `[conc.task.par.capture]`: `f` is checked as a spawned closure (#120)
 
     #[test]
     fn a_write_to_captured_state_inside_par_is_e1101() {
@@ -4911,11 +4911,11 @@ mod tests {
         assert!(found.is_empty(), "no task, no capture law: {found:?}");
     }
 
-    // ---- W0305 v. the arm-resolution rule (is24, wolf-interp#44) ----------
+    // ---- W0305 v. the arm-resolution rule (`7b136385`, wolf-interp#44) ----------
     //
     // THE BOUNDARY. The rule (`[gram.expr.tagident]` D52; wolf-lang#30 at
     // raise position; wolf-lang#48 on the handler side; this machine's own
-    // `eval::match_pattern` since is19): over a tag-shaped scrutinee, a bare
+    // `eval::match_pattern` since `67f58acf`): over a tag-shaped scrutinee, a bare
     // lowercase identifier pattern that names a *declared* row tag — the
     // scrutinee's own row, or the module's row vocabulary — is a ROW-TAG
     // PATTERN. It dispatches on the tag and binds NOTHING. W0305's subject
@@ -5142,7 +5142,7 @@ mod tests {
 
     #[test]
     fn a_tag_arm_no_longer_masks_the_capture_law() {
-        // The same bug from the capture law's side (the is24 honesty pass):
+        // The same bug from the capture law's side (the `7b136385` honesty pass):
         // the arm-"local" the old walk registered satisfied `holds(scopes)`
         // inside the task closure, so a write to a CAPTURED outer var that
         // shares the tag's name slipped past E1101. The arm is the tag; the
@@ -5179,7 +5179,7 @@ mod tests {
 
     #[test]
     fn a_bare_receiver_call_to_a_mutating_method_is_evidence_of_the_write() {
-        // `typecheck/receiver_bare_mut_param.lu` (s154, wolf-lang#325), which
+        // `typecheck/receiver_bare_mut_param.lu` (wolf-lang#338, wolf-lang#325), which
         // arrives with the a7f517e pin carrying NO `warns:` at all. The body
         // does write `xs`; it misspelled the write — `xs.pop()` where the
         // language wants `(mut xs).pop()` — and the lint's flat scan saw only
@@ -5243,7 +5243,7 @@ mod tests {
 
     #[test]
     fn a_match_arm_binding_is_not_a_capture() {
-        // wolf-interp#45, found by is24's bounded honesty pass and filed
+        // wolf-interp#45, found by `7b136385`'s bounded honesty pass and filed
         // rather than fixed in-sprint: `free_names` had arms for `Path`,
         // `Block` and `Closure` only, so a `match` fell to the generic walk
         // and an arm's OWN binding read as a free name. The closure below
@@ -5385,7 +5385,7 @@ mod tests {
     fn the_wsm01_witness_is_verbatim_clean() {
         // wolf-interp#44's reproducer, byte-shaped as filed (the wolf-wws
         // wsm01 finding): TWO same-tag re-raises, each inside its own arm.
-        // wolfc reads this clean at 64a38f3; as of is24 this machine agrees.
+        // wolfc reads this clean at 64a38f3; as of `7b136385` this machine agrees.
         let found = shadow_codes(
             "fn f(x: int) -> int ! {refused, io} {\n\
              \x20   if x == 1 {\n\
@@ -5500,7 +5500,7 @@ mod tests {
         );
     }
 
-    // ---- E0802 over PRODUCT arms (is31, #179) -----------------------------
+    // ---- E0802 over PRODUCT arms (lupin 0.1.20, #179) -----------------------------
 
     /// Every E0802 the reachability walk raised over one program.
     fn dead_arms(source: &str) -> Vec<String> {
@@ -5611,7 +5611,7 @@ mod tests {
 
     #[test]
     fn range_is_a_type_name_and_not_a_w0304_hazard() {
-        // `[type.range.name]` (s158): `range` is bound in type position
+        // `[type.range.name]` (wolf-lang#357): `range` is bound in type position
         // only — there is no `range(…)` constructor — so a declaration named
         // `range` shadows nothing a program can spell. `List` is the
         // contrast: `List[int]()` IS an expression.

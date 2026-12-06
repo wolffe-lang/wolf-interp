@@ -89,11 +89,11 @@ pub enum UbRow {
     P6,
     L1,
     L2,
-    /// is74 (kw07, K3 = B; wolf-interp#185): a volatile access through an
+    /// #201 (wolf-lang#564, K3 = B; wolf-interp#185): a volatile access through an
     /// address that is not a multiple of the pointee's size
     /// (`[mem.unsafe.volatile.3]`).
     L3,
-    /// s209 (ruling #36 = A, wolf-lang#574): an ordinary raw access
+    /// #193 (ruling #36 = A, wolf-lang#574): an ordinary raw access
     /// through an address not aligned to its pointee
     /// (`[mem.unsafe.raw.4]`).
     L4,
@@ -448,7 +448,7 @@ impl fmt::Display for Prov {
 }
 
 /// What a raw pointer's pointee is, as far as the volatile and atomic
-/// methods ask (`[mem.unsafe.volatile.1]`, `[conc.mm.atomic.raw.1]`; is74).
+/// methods ask (`[mem.unsafe.volatile.1]`, `[conc.mm.atomic.raw.1]`; #201).
 /// The width and signedness beside it say how an access reads; this says
 /// whether the methods admit the pointee at all, which width cannot: `*int`
 /// and `*i64` have one width, `*bool`, `*byte` and `*u8` another.
@@ -500,7 +500,7 @@ pub struct RawPtr {
     pub signed: bool,
     /// The pointee's class, for the volatile and atomic methods.
     pub kind: Pointee,
-    /// s213 (`[mem.unsafe.raw.5]`, wolf-lang#577): when the pointee is a
+    /// #212 (`[mem.unsafe.raw.5]`, wolf-lang#577): when the pointee is a
     /// `#[repr(c)]` struct, its index in the machine's struct table — what
     /// `p[i].f` lays the field out by. `elem` is then the struct's C size.
     pub strukt: Option<u32>,
@@ -738,7 +738,7 @@ impl Provenance {
     }
 
     /// Host allocations that were never freed at program exit — the C-side
-    /// half of is03's leak assertion. Leaks are *defined and safe*
+    /// half of `ad995d98`'s leak assertion. Leaks are *defined and safe*
     /// (`[mem.ub.defined]`), so this is a report, never a fault.
     #[must_use]
     pub fn live_host_allocs(&self) -> Vec<AllocId> {
@@ -2089,7 +2089,7 @@ mod tests {
         );
 
         // Releasing the protector makes it prunable in turn — the release
-        // alone re-dirties the allocation, no new tag needed (is20, #41).
+        // alone re-dirties the allocation, no new tag needed (`ec4b9c45`, #41).
         prov.unprotect(protected_tag, span());
         prov.prune();
         assert!(!prov.allocs[0].tags.contains(&protected_tag));
@@ -2161,7 +2161,7 @@ mod tests {
             assert!(!row.optimization().is_empty(), "{row}");
             assert!(!row.what().is_empty(), "{row}");
         }
-        // is74 added L3, kw07's misaligned volatile access.
+        // #201 added L3, wolf-lang#564's misaligned volatile access.
         assert_eq!(UbRow::ALL.len(), 13);
     }
 }

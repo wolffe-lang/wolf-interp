@@ -1,4 +1,4 @@
-//! The corpus-wide differential runner — is05, the sprint the two-track
+//! The corpus-wide differential runner — `069d5e0f`, the sprint the two-track
 //! design exists for.
 //!
 //! Two independent implementations of one spec, mechanically compared through
@@ -26,7 +26,7 @@
 //!
 //! The two sides are compared at the **deepest rung both have a claim
 //! about**. A claim gap — the compiler rejecting at `typecheck`, a rung this
-//! machine never performs — is the accept-set boundary is02 §1 drew, and it
+//! machine never performs — is the accept-set boundary `2db56b73` §1 drew, and it
 //! goes to the **static-conservatism ledger**: expected by construction,
 //! tracked, never a CI failure by itself. A disagreement at a mutually
 //! performed rung is a real divergence and files a bug.
@@ -35,7 +35,7 @@
 //! never from error-code ranges: ours is `crate::frontend`'s mapping shipped
 //! in this binary; the compiler's pipeline is contiguous by construction, so
 //! its record's `phase_reached` bounds its claims exactly. The compiler-track
-//! finding is05 inherited: comparison keys on the protocol's `phase_reached`
+//! finding `069d5e0f` inherited: comparison keys on the protocol's `phase_reached`
 //! plus verdict, and the E-code families are diagnostics taxonomy, never
 //! comparison heuristics.
 //!
@@ -43,13 +43,13 @@
 //!
 //! `[proto.record.ub]`: one side reporting `ub(…)` where the other runs
 //! defined is the highest-severity class. Pre-M1 the compiler cannot run, so
-//! the cross-implementation form of is04's "zero UB in safe code" is: an
+//! the cross-implementation form of `b8e33ab5`'s "zero UB in safe code" is: an
 //! interpreter `ub(*)` verdict on an **unsafe-free** program that the
 //! compiler accepts as far as it checks is a soundness candidate regardless.
 //! A `ub(*)` on a program that *required* `unsafe` compares only when both
 //! sides actually run it.
 //!
-//! # Legitimate binary acquisition (integrator ruling, is05)
+//! # Legitimate binary acquisition (integrator ruling, `069d5e0f`)
 //!
 //! Building and executing the pinned compiler is legitimate: the counterparty
 //! **binary** is data the differ consumes through the protocol, exactly like
@@ -83,7 +83,7 @@ use crate::schema;
 ///
 /// Every entry is `(file, id, one-line summary)`; the id resolves in the log.
 ///
-/// DIV-2026-010 (the E0410 fail-files) CLOSED at pin `ad6cef7`: s29 moved
+/// DIV-2026-010 (the E0410 fail-files) CLOSED at pin `ad6cef7`: wolf-lang `6bfff9a` moved
 /// wolfc's emission to the resolve rung and re-pinned the corpus `phase:`
 /// directives resolve → parse, so both sides now reject at `resolve` with
 /// the same code and span — the eighth round compares clean and the
@@ -103,7 +103,7 @@ use crate::schema;
 /// same open `[proto.cmp]` question, one filing covering both files.
 ///
 /// DIV-2026-013 CLOSED at pin `13b811f` (0.1.6): wolfc's conform-run no
-/// longer E0301-rejects its own s38 fs/io files — it reports
+/// longer E0301-rejects its own wolf-lang `5be3dd2` fs/io files — it reports
 /// `unsupported@wir` there, which is never a divergence, so the three
 /// entries retired. DIV-2026-014's wiring half closed the same way (wolfc
 /// emits E0411/E0412/E0413 now); its residue is the rung question, and the
@@ -127,7 +127,7 @@ use crate::schema;
 /// answers `fail(E0809)@typecheck`, same span `[518,523]`, on
 /// `rows/negative/handler_uncovered.lu` — the E0806 answer does not
 /// reproduce at the release sha or the c09-wave pin (wolf-lang#61's own
-/// reproduction attempt had already failed at the s72 trunk; this
+/// reproduction attempt had already failed at the wolf-lang `26fa98e` trunk; this
 /// round's CLEAN build confirms). Codes agree; the rung difference
 /// (resolve vs typecheck) is `[proto.cmp.rung]` agreement. The 0.1.8
 /// observation is attributed to a wolfgang built at the intermediate
@@ -151,7 +151,7 @@ use crate::schema;
 /// filing, on all three tiers. RE-CONFIRMED AGAIN at pin `4e316ad`
 /// (0.1.12) — same two shas, same three tiers, and it is now the ONLY
 /// divergence any tier reports. wolf-lang#76 stays open across three
-/// more compiler sprints (s79, s80, s81).
+/// more compiler sprints (wolf-lang `5b73bd8`, `430f5a4`, wolf-lang `e794ea7`).
 ///
 /// DIV-2026-018 (0.1.11) is NOT in this list and cannot be: the list is
 /// keyed by corpus file and no corpus file witnesses it. `s[..]` — a bare
@@ -161,8 +161,8 @@ use crate::schema;
 /// lives in `docs/divergence-log.md` until a witness exists, as
 /// wolf-lang#71's stdout finding did. Filed upstream as wolf-lang#88.
 ///
-/// DIV-2026-021 CLOSED at pin `2e4ca769` (is53, wolf-lang **v0.2.15**):
-/// wolf-lang#228 ruled, and s163 moved the compiler to the comma. Measured at
+/// DIV-2026-021 CLOSED at pin `2e4ca769` (#133, wolf-lang **v0.2.15**):
+/// wolf-lang#228 ruled, and wolf-lang#399 moved the compiler to the comma. Measured at
 /// this pin before the entry came out —
 /// `wolf conform-run …/grammar/let_group_bare_tuple.lu --json --checked` —
 /// the counterparty answers `fail(E0201)@parse` with span `[511, 512]`, which
@@ -172,17 +172,17 @@ use crate::schema;
 /// DIV-2026-017 CLOSED at pin `3befc3e` (0.1.24): wolf-lang#76 is closed and
 /// `lints/raw_interp_braces.lu` answers `{who}\n` on `--checked`, `--native`
 /// and `--release` alike, byte-identical to this machine. DIV-2026-020
-/// CLOSED at the same pin by D71 + s134: the span IS the offending token, so
+/// CLOSED at the same pin by D71 + wolf-lang#221: the span IS the offending token, so
 /// seven of its eight files are byte-identical and the eighth was never a
 /// width question — it is DIV-2026-021 now, and it is about where a D63
 /// let-group refusal points rather than how wide the pointing is.
 ///
 /// DIV-2026-026 CLOSED at pin `ec56a08f` (0.1.42, wolf-lang **v0.2.18**):
-/// `memory/list_session_struct.lu` carries wolf-lang eg01's `copy tbl[2]`,
+/// `memory/list_session_struct.lu` carries wolf-lang#462's `copy tbl[2]`,
 /// so the `for` reads a live element and the row answers `exit(0)` printing
 /// `102 1 1408 4 184` here and on all three counterparty tiers.
 ///
-/// DIV-2026-019 CLOSED at pin `b16353e8` (is82, wolf-interp#304): a parse
+/// DIV-2026-019 CLOSED at pin `b16353e8` (#312, wolf-interp#304): a parse
 /// error inside a `(` group whose closer never comes is reported as E0202
 /// at that opener (`[proto.record.first]`'s boundary sentence, and the
 /// E0202 registry text: the parser "stops at the next declaration keyword
@@ -212,7 +212,7 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
          rendering (wolf-lang#556)",
     ),
     // DIV-2026-028 FILED at the 294d626d pin (r30, wolf-lang v0.2.24;
-    // wolffe-lang/wolf-lang#603): kw11's plain racy counter is `check: pass`
+    // wolffe-lang/wolf-lang#603): wolf-lang#593's plain racy counter is `check: pass`
     // at phase wir; this machine detects the race and traps `race`, which
     // `[conc.mm.race.3]` permits, and `pass` cannot spell it.
     (
@@ -223,7 +223,7 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
          promises only that it compiles and cannot spell the permitted \
          detection (wolf-lang#603)",
     ),
-    // DIV-2026-029 FILED at the 5f1f1c94 pin (s288; wolf-lang a57276f2,
+    // DIV-2026-029 FILED at the 5f1f1c94 pin (#356; wolf-lang a57276f2,
     // `[gram.pat.let]`): the snapshot's witness writes its `for` header's
     // `i` and pins E1002; a `for` header's name binds as `let` does now, so
     // this machine refuses the write E0410 first. wolf-lang's copy writes
@@ -240,12 +240,12 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
 ];
 
 // DIV-2026-022 (`wordcount.lu`) and DIV-2026-023
-// (`grammar/structlit_paren.lu`) stood here for exactly one release. is46
-// filed them the day the s152/s155 clauses made two seed headers stale —
+// (`grammar/structlit_paren.lu`) stood here for exactly one release. #101
+// filed them the day the wolf-lang#324 and wolf-lang#328 clauses made two seed headers stale —
 // `tally[w] += 1` is E0417 under `[mem.map.absent]`, `p == (Point { x: 0 })`
 // is E0301 under `[type.trait.op]` — and the compiler's own ledger could not
 // see either, because both headers name a phase that stops one rung before
-// the refusal. wolf-lang#341 re-pinned both files at s156 (`0bb7024`,
+// the refusal. wolf-lang#341 re-pinned both files at wolf-lang#350 (`0bb7024`,
 // `2600f34`): `wordcount.lu` teaches the clause's own spelling,
 // `tally[w] = (tally[w] else 0) + 1`, and `structlit_paren.lu` binds its
 // parenthesized literal instead of comparing it. Measured with the 0.1.34
@@ -253,7 +253,7 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
 // first sight. The waivers retire with the divergence, which is the half of
 // wolf-lang#177's lesson that only shows up when the corpus moves.
 //
-// DIV-2026-017 stood here from is05 to is34 —
+// DIV-2026-017 stood here from `069d5e0f` to lupin 0.1.23 —
 // `lints/raw_interp_braces.lu`, the compiler's raw-literal decode keeping
 // the `r"` prefix's opening quote (`"{who}` there, `{who}` here). It retires
 // at the 3befc3e pin: wolf-lang#76 is CLOSED and all four lanes now answer
@@ -261,10 +261,10 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
 // It had already stopped diverging at v0.2.2; the waiver outliving the
 // divergence is the thing wolf-lang#177 taught, so it goes.
 //
-// DIV_2026_020_FILES stood beside it from is34 — the eight E02xx parse
+// DIV_2026_020_FILES stood beside it from lupin 0.1.23 — the eight E02xx parse
 // refusals where both machines agreed on the code and the starting byte and
 // differed on the span's WIDTH. D71 ruled the strong form (the span IS the
-// offending token), s134 aligned wolfc, and wolf-lang#220's own closing
+// offending token), wolf-lang#221 aligned wolfc, and wolf-lang#220's own closing
 // comment assigns the waiver's retirement to this lane's next pin bump.
 // Seven of the eight are byte-identical here now. The eighth was never a
 // width question and is carried above under its own id.
@@ -437,7 +437,7 @@ impl Side {
 }
 
 /// One conservatism-ledger entry — tracked, reported, never a divergence
-/// (`[proto.record.unsupported]`; the accept-set boundary of is02 §1).
+/// (`[proto.record.unsupported]`; the accept-set boundary of `2db56b73` §1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LedgerEntry {
     /// A side reported `unsupported`: the file is outside its scope, with the
@@ -513,7 +513,7 @@ impl FileComparison {
     /// No divergence is not enough: a counterparty that stopped short of a
     /// rung this machine completed (`unsupported`, a rejection only one side
     /// performs, a run outcome it never checked) compared nothing there, and
-    /// a divergence filed AT that rung is not absent, only unseen. is56 met
+    /// a divergence filed AT that rung is not absent, only unseen. #142 met
     /// the shape: DIV-2026-026 lives at `run`, and the `default` tier, which
     /// reaches `run` on no entry, reported it retired. A conservatism entry
     /// on the file therefore disqualifies it.
@@ -601,7 +601,7 @@ fn claim(record: &ObservationRecord, rung: Phase, performs: impl Fn(Phase) -> bo
                 Claim::Silent
             }
         }
-        // `[proto.record.pass]` (s169): `pass` is the ladder's clean stop —
+        // `[proto.record.pass]` (wolf-lang#427): `pass` is the ladder's clean stop —
         // every rung THROUGH `phase_reached` completed with nothing to report.
         Verdict::Pass => {
             if rung <= record.phase_reached {
@@ -649,7 +649,7 @@ fn render(record: &ObservationRecord) -> String {
 /// Compares two records of one program across unequal pipeline depth.
 ///
 /// `a` is this interpreter's record; `b` is the counterparty's.
-/// `source_has_unsafe` feeds the pre-M1 soundness-candidate rule (is04's
+/// `source_has_unsafe` feeds the pre-M1 soundness-candidate rule (`b8e33ab5`'s
 /// "zero UB in safe code", cross-implementation).
 #[must_use]
 pub fn compare_deep(
@@ -679,7 +679,7 @@ pub fn compare_deep(
         }
     }
 
-    // `[proto.cmp.rung]` (s70, the DIV-2026-011 family's ruling): when both
+    // `[proto.cmp.rung]` (wolf-lang `feb29b8`, the DIV-2026-011 family's ruling): when both
     // records reject with `fail` and the FIRST diagnostic's code and span
     // agree, the records AGREE even when `phase_reached` names different
     // rungs of the shared ladder — where on the ladder an implementation
@@ -838,7 +838,7 @@ pub fn compare_deep(
             (Claim::Passed, Claim::Silent) | (Claim::Silent, Claim::Passed) => {}
 
             // `pass@run` against a run outcome. This was reported as a verdict
-            // mismatch until s169 ruled it: `[proto.cmp.pass]` — `pass`
+            // mismatch until wolf-lang#427 ruled it: `[proto.cmp.pass]` — `pass`
             // against `exit`/`trap`/`ub` is NEVER a divergence, because the
             // passing side executed nothing and the two records are not two
             // answers to one question. The run this machine made is still
@@ -894,7 +894,7 @@ fn compare_run(
             filed: filed(file).map(|(id, _)| id),
         });
     }
-    // `exit` compares its output bytes by `[proto.cmp.phase]`, and since is35
+    // `exit` compares its output bytes by `[proto.cmp.phase]`, and since lupin 0.1.24
     // so does `trap` — the widening wolf-lang#216 asks the clause for, applied
     // here as the *instrument* while the clause is decided. Two things make
     // that honest rather than private agreement. It can only ADD rows: a
@@ -967,7 +967,7 @@ pub enum Invocation {
 /// - [`Native`](CounterpartyTier::Native) — `--native`. The owned debug
 ///   backend; reaches `run`.
 /// - [`Release`](CounterpartyTier::Release) — `--release`. The LLVM release
-///   backend, with s42's mid-end and s43's whole-program layer ON; reaches
+///   backend, with wolf-lang `c055bf8`'s mid-end and s43's whole-program layer ON; reaches
 ///   `run`.
 ///
 /// The last three are what make this machine an oracle for a *transforming*
@@ -1309,7 +1309,7 @@ mod tests {
         ));
     }
 
-    /// `[proto.record.pass]` and `[proto.cmp.pass]` (wolf-lang s169;
+    /// `[proto.record.pass]` and `[proto.cmp.pass]` (wolf-lang#427;
     /// wolf-interp#129 items 3 and 4): `pass` and `unsupported` are two facts,
     /// and `claim()` used to read them as one. `pass` says the rungs through
     /// `phase_reached` completed clean; `unsupported` says this implementation
@@ -1591,7 +1591,7 @@ mod tests {
             DeepClass::Stdout
         );
 
-        // trap: kind, and — since is35, the widening wolf-lang#216 proposes —
+        // trap: kind, and — since lupin 0.1.24, the widening wolf-lang#216 proposes —
         // the output bytes written before the fault, when BOTH sides hold
         // them. Two records carrying nothing still agree by kind alone.
         let a = record(Phase::Run, Verdict::Trap(TrapKind::Bounds));
@@ -1626,7 +1626,7 @@ mod tests {
         assert_eq!(d.class, DeepClass::Stdout);
         assert!(d.detail.contains("before the fault"), "{}", d.detail);
 
-        // Same bytes: no row, which is what both of is34's movers do.
+        // Same bytes: no row, which is what both of lupin 0.1.23's movers do.
         b.stdout_sha256 = Some("aa".to_owned());
         assert_eq!(compare_deep(&a, &b, false).divergence, None);
 
@@ -1720,8 +1720,8 @@ mod tests {
 
     #[test]
     fn the_filed_list_resolves_and_annotates() {
-        // DIV-2026-001..009 all resolved: 001..006 at is06 (pin 67c977f + the
-        // resolve-rung work), 007..009 at is07 (pin 79ceec6 paid the is06
+        // DIV-2026-001..009 all resolved: 001..006 at `859df403` (pin 67c977f + the
+        // resolve-rung work), 007..009 at `7a0de96a` (pin 79ceec6 paid the `859df403`
         // debts). DIV-2026-010 CLOSED at the 0.1.4 re-pin (`ad6cef7`).
         // DIV-2026-011/-012/-014/-015 — the rung-placement family, eleven
         // entries at 0.1.6 — CLOSED at the 0.1.7 re-pin (`e94b879`):
@@ -1735,43 +1735,43 @@ mod tests {
         // moment anything is filed.
         // DIV-2026-017 and DIV-2026-020 CLOSED at the 3befc3e pin (0.1.24),
         // both upstream: wolf-lang#76 fixed the raw-literal decode, and D71 +
-        // s134 ruled the E02xx span the offending token, which retires the
+        // wolf-lang#221 ruled the E02xx span the offending token, which retires the
         // eight-file waiver by name (wolf-lang#220's own closing comment
         // assigns that retirement to this lane's pin bump). Seven of those
         // eight are byte-identical now; the eighth is DIV-2026-021, a
         // different finding wearing the same file.
-        // DIV-2026-022 and DIV-2026-023 were filed at the c9237c1 pin (is46)
-        // and CLOSED at a7f517e (is47), both upstream: two seed files whose
-        // headers predated s152 and s155 — wordcount's `tally[w] += 1`
+        // DIV-2026-022 and DIV-2026-023 were filed at the c9237c1 pin (#101)
+        // and CLOSED at a7f517e (#108), both upstream: two seed files whose
+        // headers predated wolf-lang#324 and wolf-lang#328 — wordcount's `tally[w] += 1`
         // (E0417) and structlit_paren's struct `==` (E0301) — and
-        // wolf-lang#341 re-pinned both headers at s156. Measured with the
+        // wolf-lang#341 re-pinned both headers at wolf-lang#350. Measured with the
         // 0.1.34 binary at the new pin before any edit: both match at first
         // sight, so the waivers go. The two asserts below are the other half
         // of the rule the retired list already states: a waiver that outlives
         // its divergence is a green report that means nothing.
-        // DIV-2026-024 FILED at the 30731a6 pin (is49, wolf-lang v0.2.14):
-        // `grammar/match_nullary_variant.lu` — s157's `[gram.pat.nullary]`
-        // arrived in the same pin as s158's three clauses, and this lane took
-        // s158 (wolf-interp#106) and not s157 (#107, is50's). A mirror lag,
+        // DIV-2026-024 FILED at the 30731a6 pin (#113, wolf-lang v0.2.14):
+        // `grammar/match_nullary_variant.lu` — wolf-lang#358's `[gram.pat.nullary]`
+        // arrived in the same pin as wolf-lang#357's three clauses, and this lane took
+        // wolf-lang#357 (wolf-interp#106) and not wolf-lang#358 (#107, #116's). A mirror lag,
         // waived so the corpus walk gates the rows it can see; the row stays
         // in every differential report and `retired_waivers` names the day
         // the bare-path pattern lands.
-        // DIV-2026-024 RETIRED at the same pin (is50, wolf-interp#107): the
+        // DIV-2026-024 RETIRED at the same pin (#116, wolf-interp#107): the
         // bare-path pattern landed and the witness runs `exit(0)` printing
         // `green\nfirst\n` here too, so the waiver goes the round it stops
         // being true.
-        // DIV-2026-021 RETIRED at the 2e4ca769 pin (is53, wolf-lang v0.2.15):
-        // s163 moved the compiler's let-group refusal onto the comma, so both
+        // DIV-2026-021 RETIRED at the 2e4ca769 pin (#133, wolf-lang v0.2.15):
+        // wolf-lang#399 moved the compiler's let-group refusal onto the comma, so both
         // machines now report E0201 at the same byte and the locus row has no
         // two loci left. Measured with the pinned counterparty before the
         // entry came out, not inferred from the corpus header that announces
         // it. Two became one.
-        // DIV-2026-026 FILED at is56 (unreleased, pin `93a5fe50`): the moved
+        // DIV-2026-026 FILED at #142 (unreleased, pin `93a5fe50`): the moved
         // element read back by `memory/list_session_struct.lu`'s `for` traps
         // here since #141, and the header's `exit(0)` is the compiler's
         // wolffe-lang/wolf-lang#460. One became two.
         // DIV-2026-026 RETIRED at the ec56a08f pin (r24, wolf-lang v0.2.18):
-        // the row carries eg01's `let s2 = copy tbl[2]`, so no element is
+        // the row carries wolf-lang#462's `let s2 = copy tbl[2]`, so no element is
         // moved and nothing traps. Measured with the pinned counterparty
         // before the entry came out — `wolf 0.2.18 conform-run
         // …/list_session_struct.lu --json` answers `exit(0)` printing
@@ -1779,17 +1779,17 @@ mod tests {
         // this machine answers the same (the Linux build
         // host). Two became one.
         // DIV-2026-027 FILED at the dfcc2f13 pin (r27, wolf-lang v0.2.21):
-        // s202's two failing `assert_msg_*` rows pin the dropped rendering
+        // wolf-lang#539's two failing `assert_msg_*` rows pin the dropped rendering
         // of the message; this machine renders the line, which
         // `[conf.trap.assert]` permits (wolf-lang#556). One became three.
         // DIV-2026-028 FILED at the 294d626d pin (r30, wolf-lang v0.2.24):
-        // kw11's plain racy counter is `check: pass`; this machine traps
+        // wolf-lang#593's plain racy counter is `check: pass`; this machine traps
         // `race`, which `[conc.mm.race.3]` permits (wolf-lang#603). Three
         // became four.
-        // DIV-2026-019 CLOSED at the b16353e8 pin (is82, wolf-interp#304):
+        // DIV-2026-019 CLOSED at the b16353e8 pin (#312, wolf-interp#304):
         // the broken sibling answers E0202 at the compiler's opener. Four
         // became three.
-        // DIV-2026-029 FILED at the 5f1f1c94 pin (s288): the snapshot's
+        // DIV-2026-029 FILED at the 5f1f1c94 pin (#356): the snapshot's
         // witness writes a `for` header's name, E0410 here since
         // `[gram.pat.let]`, where it pins E1002. Three became four.
         assert_eq!(FILED_DIVERGENCES.len(), 4);
@@ -1859,7 +1859,7 @@ mod tests {
     fn a_counterparty_that_stopped_short_is_no_evidence_of_a_clean_compare() {
         // The pre-M1 shape (the `default` tier on every run entry): no
         // divergence, and nothing compared at `run` — a filed divergence that
-        // lives there is unseen, not gone (is56, DIV-2026-026).
+        // lives there is unseen, not gone (#142, DIV-2026-026).
         let short = compare_deep(
             &record(Phase::Run, Verdict::Trap(TrapKind::UseAfterMove)),
             &record(Phase::Typecheck, Verdict::Unsupported),

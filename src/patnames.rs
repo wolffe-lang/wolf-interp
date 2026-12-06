@@ -1,4 +1,4 @@
-//! What one pattern binds (s288; wolf-lang#1061, #1062 and #1073): the
+//! What one pattern binds (#356; wolf-lang#1061, #1062 and #1073): the
 //! compiler's E0827, E0828 and E0401, read by `rowmatch`'s body walk at every
 //! position a pattern or a parameter list stands.
 //!

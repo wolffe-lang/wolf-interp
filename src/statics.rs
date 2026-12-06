@@ -1,5 +1,5 @@
-//! Module state and the link — lupin's half of KWC K11 = A and K6 (kw09;
-//! wolf-interp#190, is73): `[mem.static]`, `[abi.link.extern]`,
+//! Module state and the link — lupin's half of KWC K11 = A and K6 (wolf-lang#576;
+//! wolf-interp#190, #199): `[mem.static]`, `[abi.link.extern]`,
 //! `[abi.link.section]`.
 //!
 //! On this machine a module item is ordinary memory, evaluated once
@@ -11,7 +11,7 @@
 //!   `var`, or needs its own value, is E0705 at the reference (`[mem.static.3]`).
 //!   0.1.46 recursed on a cycle until the stack overflowed, with no record.
 //! - [`not_static_data`]: module state holds the integers (`wrapping[T]`
-//!   of one included, s252), `byte`, `bool`, the floats, and `str` in a
+//!   of one included, wolf-lang#824), `byte`, `bool`, the floats, and `str` in a
 //!   `let`/`const`; any other written type is refused by name.
 //! - [`section_placement`]: a program that places a section has no meaning
 //!   without an image, so it is refused by name.
@@ -331,7 +331,7 @@ pub fn init_check(program: &Program) -> Vec<Diag> {
 /// the integers, `byte`, `bool`, the floats, and `str` for a `let` or
 /// `const`. An unwritten type is not judged here.
 ///
-/// s252 (wolf-lang#814, wolf-interp#272): "the integers" include
+/// wolf-lang#824 (wolf-lang#814, wolf-interp#272): "the integers" include
 /// `wrapping[T]` over an integer type, as they do everywhere else — its
 /// item is its width's bits, and a `const` initializer folds with the
 /// type's own wrap (the run's arithmetic, which never faults; the E0706
@@ -447,7 +447,7 @@ pub fn section_placement(program: &Program) -> Option<String> {
     None
 }
 
-// -- is76 (wolf-interp#251): a module initialiser folded by the rule ----------
+// -- #255 (wolf-interp#251): a module initialiser folded by the rule ----------
 
 /// A plain integer type a module item may be written with
 /// ([`static_data`]'s integers): its width and signedness.
@@ -691,7 +691,7 @@ fn fault(span: Span, spelling: &str, ty: Plain, what: &str) -> Diag {
     )
 }
 
-/// is76 (wolf-interp#251): the first module initialiser whose fold faults —
+/// #255 (wolf-interp#251): the first module initialiser whose fold faults —
 /// E0706 at the operator, in the item's own file — in declaration order
 /// within the first module that has one. An initialiser this fold does not
 /// read is left to the run.

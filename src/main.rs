@@ -52,8 +52,8 @@ const EXIT_FAULT: u8 = 3;
 /// (`[proto.record.unsupported]` — the reason prints to stderr).
 /// `[conf.exit.refused]`: a refusal is 4, never a rejection's number.
 const EXIT_UNSUPPORTED: u8 = 4;
-// `EXIT_REJECTED = 65` (`EX_DATAERR`) stood here from is01 to 0.1.38 as the
-// `lex`/`parse` doors' rejection status. `[conf.exit]` (s169) defines a front
+// `EXIT_REJECTED = 65` (`EX_DATAERR`) stood here from `4d9ed236` to 0.1.38 as the
+// `lex`/`parse` doors' rejection status. `[conf.exit]` (wolf-lang#427) defines a front
 // door as a command that takes a program and does something with it for a
 // person, which both are, and names ONE number for a rejection: 2. 65 was a
 // rejection wearing a second number, so it retires (wolf-interp#129 item 5).
@@ -280,7 +280,7 @@ struct ConformRunArgs {
     /// spelling when a stream does not fit the 62-bit packed-seed payload.
     #[arg(long, value_name = "SEED|ev:…")]
     schedule: Option<String>,
-    /// is07: systematically explore up to N inequivalent schedules (DPOR over
+    /// `7a0de96a`: systematically explore up to N inequivalent schedules (DPOR over
     /// the sched-ev/0 decision stream) instead of observing one run. Reports
     /// schedules explored, reduction stats, and verdict stability; any
     /// schedule-dependent behavior is a finding and exits 1.
@@ -332,7 +332,7 @@ struct ConformRunArgs {
     /// One program argument as HEX (an even number of hexadecimal digits,
     /// no NUL byte; empty is an empty argument), repeated in OS argv order,
     /// argv[0] first — the checked machine's `--argv-hex`
-    /// (`[exec.checked.argv]`, s261). Without it argv is absent, never this
+    /// (`[exec.checked.argv]`, wolf-lang#904). Without it argv is absent, never this
     /// process's own arguments.
     #[arg(long = "argv-hex", value_name = "HEX", value_parser = parse_argv_hex)]
     argv_hex: Vec<ArgvHex>,
@@ -397,7 +397,7 @@ struct DiffRunArgs {
     /// Which of the counterparty's engines answers. `default` drives no flag
     /// and stops at its static pipeline (`unsupported` at `wir`), so the run
     /// tier compares nowhere; `checked`, `native` and `release` each reach
-    /// `run`. `release` runs s42's mid-end and s43's whole-program layer, so
+    /// `run`. `release` runs wolf-lang `c055bf8`'s mid-end and s43's whole-program layer, so
     /// it is the lane that tests whether optimization preserves observable
     /// behavior. `native`/`release` need `libwolf_rt.a` beside the binary.
     #[arg(long, value_enum, default_value_t = CounterpartyTierArg::Default)]
@@ -490,7 +490,7 @@ enum ConformanceCommand {
     /// + coverage matrix + MANIFEST (schema 1, docs/conformance-bundle.md).
     Export(ConformanceExportArgs),
     /// Run ANY conform-run-speaking implementation against a bundle and
-    /// report per `[proto.cmp]` — is05's differ with the counterparty
+    /// report per `[proto.cmp]` — `069d5e0f`'s differ with the counterparty
     /// pluggable. Integrity-checks the bundle first.
     Check(ConformanceCheckArgs),
 }
@@ -773,7 +773,7 @@ fn run_run(args: &RunArgs) -> u8 {
                     .as_deref()
                     .unwrap_or("outside this implementation's scope")
             );
-            // is76 (wolf-interp#249): the processes the run started that
+            // #255 (wolf-interp#249): the processes the run started that
             // the refusal ended, so a user sees why a job is gone.
             if !observation.ended.is_empty() {
                 eprintln!(
@@ -788,7 +788,7 @@ fn run_run(args: &RunArgs) -> u8 {
     }
 }
 
-/// The place trace's sink (is72): `-` is stderr, anything else a file
+/// The place trace's sink (#195): `-` is stderr, anything else a file
 /// created (or truncated) before the program runs, so a path that cannot be
 /// written is a tool error and the program never starts.
 fn place_trace_sink(path: &Path, source: &[u8]) -> Result<wolf_interp::eval::PlaceTrace, u8> {
@@ -897,7 +897,7 @@ fn run_repl(args: &ReplArgs) -> u8 {
     }
 }
 
-/// The live loop. The reader is chosen here and ONLY here (is25,
+/// The live loop. The reader is chosen here and ONLY here (lupin 0.1.14,
 /// `[repl.edit.tty]`): a piped session keeps the exact dumb reader — its
 /// captured stdout IS a valid transcript, byte-compared by three CI gates —
 /// while a TTY gets the line editor. `--no-edit` and `TERM=dumb` also keep
@@ -919,7 +919,7 @@ fn repl_loop(seed: Option<u64>, no_edit: bool) -> u8 {
     dumb_loop(&mut session, interactive)
 }
 
-/// The dumb reader — the is08 loop, verbatim. Pipe-friendly on purpose: the
+/// The dumb reader — the `7730fc52` loop, verbatim. Pipe-friendly on purpose: the
 /// prompt and (in pipe mode) the echoed input are printed, so a piped
 /// session's captured stdout IS a valid transcript — capture-then-grep in
 /// CI, no PTY anywhere.
@@ -952,7 +952,7 @@ fn dumb_loop(session: &mut wolf_interp::eval::repl::Session, interactive: bool) 
     }
 }
 
-/// The line editor's loop (is25). The editor is a READER: it hands complete
+/// The line editor's loop (lupin 0.1.14). The editor is a READER: it hands complete
 /// inputs to the same [`wolf_interp::eval::repl::Session::feed_line`] the
 /// dumb loop uses, line by line, and owns no meaning of its own.
 ///
@@ -1357,7 +1357,7 @@ fn corpus_json_with(report: &corpus::CorpusReport, observe: &mut Observe<'_>) ->
 }
 
 // ---------------------------------------------------------------------------
-// conformance — the is09 exportable suite
+// conformance — the `d540cab2` exportable suite
 // ---------------------------------------------------------------------------
 
 fn run_conformance_export(args: &ConformanceExportArgs) -> u8 {
@@ -1495,7 +1495,7 @@ fn run_conform_run(args: &ConformRunArgs) -> u8 {
         Err(code) => return code,
     };
     // One program, one process: its paths resolve against the cwd it was
-    // invoked in, as the compiler's do (`[os.fs.path]`, is55).
+    // invoked in, as the compiler's do (`[os.fs.path]`, #139).
     wolf_interp::eval::Machine::observe_in_the_process_cwd();
     // And its argv is the one `--argv-hex` spelled (wolf-interp#295).
     wolf_interp::eval::Machine::observe_with_argv(argv_of(&args.argv_hex));
@@ -1583,7 +1583,7 @@ fn run_conform_run(args: &ConformRunArgs) -> u8 {
         if let Some(reason) = record.extensions.get("x-unsupported") {
             eprintln!("  unsupported: {}", reason.as_str().unwrap_or_default());
         }
-        // is76 (wolf-interp#249): what the refusal ended on the way out.
+        // #255 (wolf-interp#249): what the refusal ended on the way out.
         if let Some(ended) = record.extensions.get("x-ended") {
             eprintln!("  ended the processes this run started: {ended}");
         }
@@ -1615,7 +1615,7 @@ fn run_conform_run(args: &ConformRunArgs) -> u8 {
     EXIT_OK
 }
 
-/// `conform-run --explore=N`: is07's bounded exhaustive interleaving search.
+/// `conform-run --explore=N`: `7a0de96a`'s bounded exhaustive interleaving search.
 fn run_explore(args: &ConformRunArgs, budget: u64) -> u8 {
     if args.phase.is_some() && args.phase != Some(Phase::Run) {
         return tool_error("--explore explores the run rung; drop --phase or pass --phase=run");
@@ -1768,7 +1768,7 @@ fn display_path(path: &Path) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// diff-run — the is05 differential runner
+// diff-run — the `069d5e0f` differential runner
 // ---------------------------------------------------------------------------
 
 /// Resolves the counterparty, or prints the loud SKIP and decides the exit.
@@ -1850,7 +1850,7 @@ fn diff_corpus(args: &DiffRunArgs, compiler: &Path) -> Result<DiffOutcome, u8> {
         // binary compared against itself agrees with itself everywhere. And
         // only a comparison that reached as far as this machine did: a tier
         // that stopped short compared nothing at the rung a filing may live
-        // at (`FileComparison::compared_clean`, is56).
+        // at (`FileComparison::compared_clean`, #142).
         if let differ::Invocation::Record(record) = &b
             && record.impl_name != wolf_interp::IMPL_NAME
             && comparison.compared_clean()
@@ -1985,7 +1985,7 @@ fn write_jsonl(path: &Path, lines: impl Iterator<Item = serde_json::Value>) -> R
 /// PROGRAM when the only thing that produced it is the profile the harness
 /// was built with — `corpus/memory/byte_list_ledger.lu` is >60s under
 /// `target/debug/lupin` and <1s under `target/release/lupin`, same source,
-/// same file, idle machine. is38 recorded that row as a load artefact and was
+/// same file, idle machine. `4d64d901` recorded that row as a load artefact and was
 /// wrong, which is the shape of the cost: the verdict is indistinguishable in
 /// the output from a divergence, so the wrong cause is the cheap one to
 /// reach for.

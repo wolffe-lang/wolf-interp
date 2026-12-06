@@ -1,4 +1,4 @@
-//! The rule registry — is02's clause-citation discipline, as data.
+//! The rule registry — `2db56b73`'s clause-citation discipline, as data.
 //!
 //! Target 7 of the sprint: *"Every dynamic rule lives in a rule registry:
 //! `{anchor, description, fault constructor}`. `--trace` logs each rule as it
@@ -86,14 +86,14 @@ pub enum Rule {
     /// checking context supplies a type.
     LiteralDefault,
     /// `char as int` is total; `int as char` traps `overflow` on a non-scalar
-    /// — negative, above `0x10FFFF`, or the surrogate gap (s121, D58).
+    /// — negative, above `0x10FFFF`, or the surrogate gap (wolf-lang `a900b8c`, D58).
     CharCast,
     /// `byte as int` widens by zero-extension; `int as byte` truncates to the
     /// low eight bits and never traps — the only narrowing `as` in the
-    /// language that does not (s135, D72).
+    /// language that does not (wolf-lang#229, D72).
     ByteCast,
 
-    // -- §3 Tier 1: regions (is03) ----------------------------------------
+    // -- §3 Tier 1: regions (`ad995d98`) ----------------------------------------
     /// `region name { }` sugar and `region(…)` values both create a region.
     RegionCreate,
     /// Region values are affine: they move, are never copied, and denote
@@ -127,7 +127,7 @@ pub enum Rule {
     RegionClosedSubtree,
     RegionCap,
 
-    // -- §4 Tier 2: `shared` and `handle` (is03) --------------------------
+    // -- §4 Tier 2: `shared` and `handle` (`ad995d98`) --------------------------
     /// `shared T` is a refcounted cell; the value drops at the last strong
     /// release.
     SharedRc,
@@ -146,7 +146,7 @@ pub enum Rule {
     /// place base.
     HandleAccess,
 
-    // -- §5 Tier 3: unsafe (is04) -----------------------------------------
+    // -- §5 Tier 3: unsafe (`b8e33ab5`) -----------------------------------------
     /// Raw pointers carry no aliasing assumptions; arithmetic, casts and copies
     /// of them are unrestricted.
     UnsafeRaw,
@@ -154,7 +154,7 @@ pub enum Rule {
     /// false assertion is UB.
     AssumeNoalias,
     /// `p.read_volatile()` / `p.write_volatile(v)`: one access of the
-    /// pointee's width per call (is74, kw07).
+    /// pointee's width per call (#201, wolf-lang#564).
     Volatile,
     /// `borrow r from ptr` and the checked `handle` are the only two doors back
     /// into the safe world.
@@ -166,7 +166,7 @@ pub enum Rule {
     /// extent.
     BoundaryFfi,
 
-    // -- §6 provenance (is04) ---------------------------------------------
+    // -- §6 provenance (`b8e33ab5`) ---------------------------------------------
     /// Every pointer carries a tag; every allocation carries a tree of them,
     /// and new tags are children of the tag they derive from.
     ProvTag,
@@ -177,7 +177,7 @@ pub enum Rule {
     /// Freeing a region Disables every tag tree it owns; freezing Frozens them.
     ProvRegion,
 
-    // -- §7 the UB enumeration (is04) --------------------------------------
+    // -- §7 the UB enumeration (`b8e33ab5`) --------------------------------------
     /// A row of the closed UB enumeration was reached.
     Ub,
     /// Every row of the enumeration names the optimization it licenses (D2).
@@ -240,7 +240,7 @@ pub enum Rule {
     /// Traps map onto the closed fourteen-kind vocabulary and terminate.
     TrapVocabulary,
 
-    // -- spec/03: the sim scheduler (is06) ---------------------------------
+    // -- spec/03: the sim scheduler (`859df403`) ---------------------------------
     /// The sched-ev/0 stream opens with its seed; `--seed=N` replays exactly.
     SchedSeed,
     /// Spawn commit: a task is created, named, under a scope and a proc.
@@ -340,14 +340,14 @@ pub enum Rule {
     /// the killed-proc sequence for every live proc and exits nonzero.
     ProcRoot,
     /// `p.join()` blocks until the proc exits and yields its value, the four
-    /// abnormal classes as row tags (s170, wolf-interp#130).
+    /// abnormal classes as row tags (wolf-lang#430, wolf-interp#130).
     ProcJoin,
 
     // -- races -------------------------------------------------------------
     /// A detected data race halts with trap kind `race`.
     RaceDetect,
     /// A raw-pointer atomic or a fence: one indivisible operation, run as
-    /// `seq_cst` whatever its order (is74, kw11).
+    /// `seq_cst` whatever its order (#201, wolf-lang#593).
     Atomic,
     /// Record/replay/free — the conforming runtime's three modes.
     DetMode,
@@ -496,7 +496,7 @@ impl Rule {
                 "frozen (`imm`) data may be referenced from anywhere, forever",
             ),
             // Both of these anchors were **repaired upstream** on 2026-08-09 in
-            // response to is03's verdict, and the machine's behaviour is now the
+            // response to `ad995d98`'s verdict, and the machine's behaviour is now the
             // normative reading rather than a proposal: openness is depth-counted
             // (`in a { … }` inside `region a { … }` is idempotent) and the open
             // set must be an antichain in the region forest.
@@ -562,7 +562,7 @@ impl Rule {
             ),
             Rule::Volatile => (
                 // `[mem.unsafe.raw.3]` names the two methods at every pin
-                // this machine has carried since kw07; `[mem.unsafe.volatile]`
+                // this machine has carried since wolf-lang#564; `[mem.unsafe.volatile]`
                 // states them in full (x-ub-clause of row L3).
                 "mem.unsafe.raw.3",
                 "volatile reads and writes are the two methods on `*T`, each exactly one access of the pointee's width, never elided, split, merged or reordered against each other",
@@ -670,10 +670,10 @@ impl Rule {
             Rule::StrInterp => (
                 // `str.interp` was a forward-namespace citation until the
                 // e9a17cb pin: no document owned it. `[type.interp.value]`
-                // (spec/10 §4c, s143) does now, and it rules exactly what this
+                // (spec/10 §4c, wolf-lang#272) does now, and it rules exactly what this
                 // rule does — a hole renders its value by the value's type,
                 // recursively, and the same bytes whether the hole is printed
-                // or built into a `str`. The is26 move, at a second address.
+                // or built into a `str`. The lupin 0.1.15 move, at a second address.
                 "type.interp.value",
                 "every string literal is an f-string; each hole evaluates in place and renders \
                  its value by the value's type, printed or built into a `str` alike",
@@ -871,7 +871,7 @@ impl Rule {
             ),
             Rule::Atomic => (
                 // `[conc.mm.atomic]` is the section at every pin; its
-                // `.raw`, `.order` and `[conc.mm.fence]` clauses are kw11's.
+                // `.raw`, `.order` and `[conc.mm.fence]` clauses are wolf-lang#593's.
                 "conc.mm.atomic",
                 "a raw-pointer atomic is one indivisible operation; this machine runs every order as `seq_cst` and treats every fence as in force, and two atomic accesses never race",
             ),

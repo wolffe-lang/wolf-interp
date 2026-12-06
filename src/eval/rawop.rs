@@ -1,4 +1,4 @@
-//! is74 — kw07's volatile access and kw11's atomics on `*T`
+//! #201 — wolf-lang#564's volatile access and wolf-lang#593's atomics on `*T`
 //! (wolf-interp#185, #194).
 //!
 //! `[mem.unsafe.volatile]`: `p.read_volatile()` / `p.write_volatile(v)` are

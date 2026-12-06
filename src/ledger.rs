@@ -11,12 +11,12 @@
 //! | [`Judgement::Match`] | the expectation is a run outcome and this machine produced it |
 //! | [`Judgement::DynamicCounterpart`] | the corpus pins a static code whose *dynamic meaning* spec/02 states, and this machine trapped with exactly that kind |
 //! | [`Judgement::Conservatism`] | the corpus expects a **static** rejection this implementation does not perform, and the program ran |
-//! | [`Judgement::OutOfScope`] | the file uses a construct outside is02; verdict `unsupported` |
+//! | [`Judgement::OutOfScope`] | the file uses a construct outside `2db56b73`; verdict `unsupported` |
 //! | [`Judgement::Mismatch`] | everything else — a finding |
 //!
 //! The middle three are `[proto.record.unsupported]`'s conservatism ledger and
 //! the sprint's "expected verdict class (static conservatism — ledgered in
-//! is05, not a bug by construction)". A `Mismatch` is never explained away
+//! `069d5e0f`, not a bug by construction)". A `Mismatch` is never explained away
 //! here: `[proto.cmp.triage]` says the spec document is the defendant first,
 //! and that triage is a human act, not a table lookup.
 
@@ -39,7 +39,7 @@ pub enum Judgement {
     /// The corpus expects a static rejection this implementation does not
     /// perform. Expected by construction; ledgered, never green-washed.
     Conservatism(String),
-    /// The file is outside is02's coverage.
+    /// The file is outside `2db56b73`'s coverage.
     OutOfScope(String),
     /// A finding.
     Mismatch(String),
@@ -245,7 +245,7 @@ pub fn dynamic_meaning(code: &str) -> Option<TrapKind> {
     match code {
         "E1001" => Some(TrapKind::UseAfterMove),
         "E1002" => Some(TrapKind::Exclusivity),
-        // Upstream `ecea37c` closed is03's §5.4-adjacent gap: `[conf.trap.map]`
+        // Upstream `ecea37c` closed `ad995d98`'s §5.4-adjacent gap: `[conf.trap.map]`
         // now states the runtime meanings of **E1004** (illegal cross-region
         // edge) and **E1005** (transfer of an open region) as `region-fault`.
         // Both were already produced by the machine and could only be ledgered
@@ -257,14 +257,14 @@ pub fn dynamic_meaning(code: &str) -> Option<TrapKind> {
         // `memory/region_escape_local.lu`'s header reads "Dynamically this
         // is a region-fault after the free" — and the counterparty's own
         // census table (`static_code_to_trap`, in the pin's xtask) pairs
-        // E1010 with `region-fault`. is16 (#25) makes this machine actually
+        // E1010 with `region-fault`. `859a23b9` (#25) makes this machine actually
         // produce the fault: containers carry their allocation-site region,
         // and any access through a freed home traps `[mem.region.intra.2]`.
         // (E1011/E1012 sit in the same upstream table; their reclassification
-        // is deliberately NOT taken here — is16's contract names E1010.)
+        // is deliberately NOT taken here — `859a23b9`'s contract names E1010.)
         "E1010" => Some(TrapKind::RegionFault),
         // **E0804** (a `mut`-receiver method on a bare call site — X1 binds
-        // receiver modes where the mutation happens). is17 (#37): this
+        // receiver modes where the mutation happens). `d5a02cff` (#37): this
         // machine demands the call-site marker at call evaluation and traps
         // the bare spelling with the mode named. The kind is the mode
         // family's, `exclusivity` — the same row E1013/E1014 land on in
@@ -273,7 +273,7 @@ pub fn dynamic_meaning(code: &str) -> Option<TrapKind> {
         // call site") plus `[mem.tier0.mode.mut]`, which the file conforms
         // to beside `ty.method.receiver-mode`.
         "E0804" => Some(TrapKind::Exclusivity),
-        // The s72 mode teeth. **E1013** (D40 iteration exclusivity):
+        // The wolf-lang `26fa98e` mode teeth. **E1013** (D40 iteration exclusivity):
         // `[conf.trap.map]` names it in the `exclusivity` row and
         // `[mem.iter.excl.2]` states the dynamic meaning outright.
         // **E1014** (D39, a callee-side write through a read binding): at
@@ -483,7 +483,7 @@ mod tests {
 
     #[test]
     fn the_region_codes_gained_their_dynamic_meanings_upstream() {
-        // is03 reported that `region-fault` had no stated static counterpart;
+        // `ad995d98` reported that `region-fault` had no stated static counterpart;
         // `ecea37c` gave E1004/E1005 theirs, so the ledger classifies them.
         for code in ["E1004", "E1005"] {
             assert!(matches!(
@@ -534,7 +534,7 @@ mod tests {
 
     #[test]
     fn the_receiver_mode_code_is_a_counterpart_when_the_machine_traps_exclusivity() {
-        // is17 (#37): a `mut`-receiver method on a bare call site is E0804
+        // `d5a02cff` (#37): a `mut`-receiver method on a bare call site is E0804
         // statically; this machine demands the marker at call evaluation and
         // traps `exclusivity` — the mode family's kind.
         assert!(matches!(

@@ -1,5 +1,5 @@
-//! The C layout and its two modifiers — lupin's half of KWC K4's rest (kw08;
-//! wolf-interp#188, is73): `[abi.layout.c]`, `[abi.layout.packed]`,
+//! The C layout and its two modifiers — lupin's half of KWC K4's rest (wolf-lang#573;
+//! wolf-interp#188, #199): `[abi.layout.c]`, `[abi.layout.packed]`,
 //! `[abi.layout.align]` and `[abi.layout.query]`.
 //!
 //! This machine has no byte-level aggregate: a whole-aggregate raw load or
@@ -280,7 +280,7 @@ fn struct_layout(
     })
 }
 
-/// Where a field path through a `#[repr(c)]` struct lands (s213,
+/// Where a field path through a `#[repr(c)]` struct lands (#212,
 /// `[mem.unsafe.raw.5]`): the byte offset from the element's start, the
 /// leaf's size and signedness, and the element struct's own alignment —
 /// the one row L4 asks of the element (`[mem.unsafe.raw.4]`).
@@ -837,7 +837,7 @@ mod tests {
     #[test]
     fn the_clause_layouts_are_cs() {
         // gcc 16.2.1 and clang 23.1.1 print these for the same declarations
-        // (kw08's `layout_query_repr_c.lu`).
+        // (wolf-lang#573's `layout_query_repr_c.lu`).
         assert_eq!(numbers(&layout(C, "C3").unwrap()), (12, 4, vec![0, 4, 8]));
         assert_eq!(numbers(&layout(C, "P3").unwrap()), (6, 1, vec![0, 1, 5]));
         assert_eq!(numbers(&layout(C, "A16").unwrap()), (16, 16, vec![0]));

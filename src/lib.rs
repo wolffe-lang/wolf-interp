@@ -9,8 +9,8 @@
 //! Two implementations that quietly share a parser cannot disagree, and
 //! disagreement is the entire product (`[proto.cmp.triage]`).
 //!
-//! At is03 wolf programs **run**, regions and all. [`lex`] and [`parse`] implement
-//! `spec/01-grammar.md` in full (is01); [`sema`] is the "sema-lite" module
+//! At `ad995d98` wolf programs **run**, regions and all. [`lex`] and [`parse`] implement
+//! `spec/01-grammar.md` in full (`4d9ed236`); [`sema`] is the "sema-lite" module
 //! machinery a call needs to find its callee, and nothing more; [`eval`] is
 //! `spec/02-memory-model.md` §2 as a dynamic machine, with every ownership rule
 //! enforced as a runtime check and every fault citing its clause
@@ -182,7 +182,7 @@ pub struct Observed {
     /// optimization it licenses, and the borrow-tree slice at the violation.
     pub ub: Option<crate::eval::prov::UbFinding>,
     pub trace: Vec<String>,
-    /// Regions still holding memory at program exit — is03's leak assertion,
+    /// Regions still holding memory at program exit — `ad995d98`'s leak assertion,
     /// exposed so CI can assert it over the whole corpus.
     pub leaks: Vec<crate::eval::region::RegionId>,
     /// `Err` when the region forest invariant broke during the run.
@@ -232,7 +232,7 @@ pub fn observe_record_seeded(
 
 /// As [`observe_record_seeded`], with the full schedule-request surface:
 /// `--seed=N` (generator or packed) or `--schedule=ev:…` (an explicit
-/// decision stream — the is07 explorer's counterexample spelling when the
+/// decision stream — the `7a0de96a` explorer's counterexample spelling when the
 /// stream does not fit the 62-bit packed payload). Any explicit request is
 /// deterministic replay, so the record declares `seeded: true`
 /// (`[proto.seed.equal]`).
@@ -285,7 +285,7 @@ fn record_of(
     // the inline text up to 4096 bytes.
     //
     // "Whenever the program wrote output" is read literally, and that is a
-    // change (wolf-interp#55, is34). Through 0.1.22 this read "whenever an
+    // change (wolf-interp#55, lupin 0.1.23). Through 0.1.22 this read "whenever an
     // `exit` verdict wrote output", on the argument that only `exit` has a
     // comparison surface the protocol defines — the clause makes the pair
     // REQUIRED for `exit(0-255)`, and `[proto.cmp.phase]` compares stdout
@@ -379,7 +379,7 @@ fn record_of(
             serde_json::Value::from(reason.clone()),
         );
     }
-    // is76 (wolf-interp#249): a refusal met DURING the run says so. The
+    // #255 (wolf-interp#249): a refusal met DURING the run says so. The
     // record's `phase_reached` is the deepest phase that completed —
     // `resolve` here, as the checked machine answers `mem`, its own deepest
     // static rung, for a run-time refusal — and `[proto.record.phase]`
@@ -439,7 +439,7 @@ fn record_of(
     }
 
     // `[proto.record.warn]`: since 0.1.6 this implementation runs warning
-    // analyses (the s68 subset — `lint::IMPLEMENTED`), so a record whose
+    // analyses (the wolf-lang `955bb58` subset — `lint::IMPLEMENTED`), so a record whose
     // program loaded carries the array, and the same observations ride
     // `diagnostics` with `"severity": "warning"` — after the error, whose
     // first position `[proto.cmp.phase]` compares. A program that never
@@ -501,7 +501,7 @@ fn record_of(
 }
 
 /// Explores every inequivalent schedule of the program rooted at `file` —
-/// `conform-run --explore=N` (is07's systematic interleaving search; see
+/// `conform-run --explore=N` (`7a0de96a`'s systematic interleaving search; see
 /// [`explore`]). The program must clear the SAME admission ladder `run`
 /// clears ([`frontend::admit`] — issue #22: the E11xx statics included); a
 /// rejection comes back as `Err` with the diagnostic rendered, because a

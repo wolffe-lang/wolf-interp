@@ -1,4 +1,4 @@
-//! is74 — the static half of kw07's volatile access and kw11's atomics
+//! #201 — the static half of wolf-lang#564's volatile access and wolf-lang#593's atomics
 //! (wolf-interp#185, #194): the three codes the compiler reports at resolve.
 //!
 //! - **E1307** (`[mem.unsafe.volatile.1]`): `read_volatile`/`write_volatile`

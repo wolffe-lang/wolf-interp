@@ -10,7 +10,7 @@
 //! > `unsupported` — never the incomplete phase. A `fail(CODE)` verdict reports
 //! > the phase that failed as `phase_reached`.
 //!
-//! # The ladder mapping (is02–is03)
+//! # The ladder mapping (`2db56b73` to `ad995d98`)
 //!
 //! The canonical ladder is `none, lex, parse, resolve, typecheck, mem, wir,
 //! run`. It is the *compiler's* pipeline; an interpreter does not have all of
@@ -19,13 +19,13 @@
 //!
 //! | rung | wolf-interp | note |
 //! |---|---|---|
-//! | `lex` | the mode-stack lexer | is01 |
-//! | `parse` | the full-surface parser | is01 |
-//! | `resolve` | **sema-lite** — the D32 module graph, item collection, visibility, and (since is06) the module laws E0302–E0305 | is02, is06 |
+//! | `lex` | the mode-stack lexer | `4d9ed236` |
+//! | `parse` | the full-surface parser | `4d9ed236` |
+//! | `resolve` | **sema-lite** — the D32 module graph, item collection, visibility, and (since `859df403`) the module laws E0302–E0305 | `2db56b73`, `859df403` |
 //! | `typecheck` | *not implemented* | the type checker is the compiler's half (`sema` docs) |
 //! | `mem` | *not implemented* | the borrow/region checkers are the compiler's half |
 //! | `wir` | *not implemented* | there is no IR here; a tree-walk has no lowering |
-//! | `run` | the tree-walk evaluator: is03's region machine, is04's provenance oracle, is06's sim scheduler (spec/03) | is02–is06 |
+//! | `run` | the tree-walk evaluator: `ad995d98`'s region machine, `b8e33ab5`'s provenance oracle, `859df403`'s sim scheduler (spec/03) | `2db56b73` to `859df403` |
 //!
 //! Two consequences, both deliberate:
 //!
@@ -66,7 +66,7 @@ pub struct Observation {
     /// The diagnostic behind a `fail`, with its message and clause anchor —
     /// for humans, never for the wire.
     pub detail: Option<Diag>,
-    /// The warning observations (`[proto.record.warn]`, s68 — issue #19):
+    /// The warning observations (`[proto.record.warn]`, wolf-lang `955bb58` — issue #19):
     /// `Some` once the lint pass has run (the program loaded), `None` before
     /// it could — honest-absent, never an empty array the analyses did not
     /// stand behind.
@@ -84,7 +84,7 @@ pub struct Observation {
     pub ub: Option<UbFinding>,
     /// `--trace`'s rule log, when it was asked for.
     pub trace: Vec<String>,
-    /// Regions still holding memory when the program ended (is03's leak
+    /// Regions still holding memory when the program ended (`ad995d98`'s leak
     /// assertion). Empty for every phase that does not run.
     pub leaks: Vec<crate::eval::region::RegionId>,
     /// C allocations never freed. Leaks are defined and safe
@@ -104,13 +104,13 @@ pub struct Observation {
     /// The `files` index of each entry of `warnings`, for the warning-severity
     /// diagnostics the record builds from them. Empty when `files` is `None`.
     pub warning_file_index: Vec<u64>,
-    /// is76 (wolf-interp#249): the verdict is `unsupported` and the refusal
+    /// #255 (wolf-interp#249): the verdict is `unsupported` and the refusal
     /// came DURING the run — the program had started (and may have printed,
     /// spawned, written). `phase_reached` still names the deepest phase
     /// that completed (`[proto.record.phase]`), so the record says this on
     /// `x-unsupported-at`.
     pub refused_in_run: bool,
-    /// is76 (wolf-interp#249): the processes the run started and this
+    /// #255 (wolf-interp#249): the processes the run started and this
     /// machine ended because it refused (`eval::Run::ended`), by id.
     pub ended: Vec<u32>,
 }
@@ -196,14 +196,14 @@ pub fn admit(program: &sema::Program) -> Option<Refusal> {
 /// [`admit`] over an already-computed lint analysis, so `observe_with` (which
 /// also needs the warnings half) runs the walk once.
 fn admit_with(program: &sema::Program, statics: Vec<crate::diag::Diag>) -> Option<Refusal> {
-    // is70 (wolf-interp#174): an attribute nothing reads, or an ABI string
+    // #189 (wolf-interp#174): an attribute nothing reads, or an ABI string
     // that is not `"c"`, is refused before name resolution judges anything
     // else — every one of them, as the compiler lists them.
     let attributes = crate::attrs::check(program);
     if !attributes.is_empty() {
         return Some(Refusal::RejectAll(attributes));
     }
-    // is73 (wolf-interp#190): `extern "c" let`'s shape (E0821), then the
+    // #199 (wolf-interp#190): `extern "c" let`'s shape (E0821), then the
     // module initializers as the comptime engine reads them (E0705), then
     // module state that is not static data, refused by name — before the
     // module-`var` E1301 the tier walk reports (`statics::not_static_data`
@@ -222,7 +222,7 @@ fn admit_with(program: &sema::Program, statics: Vec<crate::diag::Diag>) -> Optio
     if let Some(diag) = crate::variadic::check(program) {
         return Some(Refusal::Reject(Box::new(diag)));
     }
-    // s288: a check that judges one family reports every finding of it, as
+    // #356: a check that judges one family reports every finding of it, as
     // the compiler lists them (`sema::resolve_refusal`).
     if let Some(mut diags) = sema::resolve_refusal(program) {
         return Some(if diags.len() == 1 {
@@ -231,7 +231,7 @@ fn admit_with(program: &sema::Program, statics: Vec<crate::diag::Diag>) -> Optio
             Refusal::RejectAll(diags)
         });
     }
-    // is73 (wolf-interp#188): the layout queries' static half (E0708,
+    // #199 (wolf-interp#188): the layout queries' static half (E0708,
     // E0403) and a lent packed field (E0819), every site listed.
     let queries = crate::layout::query_check(program);
     if !queries.is_empty() {
@@ -241,7 +241,7 @@ fn admit_with(program: &sema::Program, statics: Vec<crate::diag::Diag>) -> Optio
     if !lends.is_empty() {
         return Some(Refusal::RejectAll(lends));
     }
-    // is76 (wolf-interp#251, `[type.int.shift]`): a module initialiser
+    // #255 (wolf-interp#251, `[type.int.shift]`): a module initialiser
     // folded by the rule the run uses (E0706 at the operator that faults).
     if let Some(diag) = crate::statics::fold_check(program) {
         return Some(Refusal::Reject(Box::new(diag)));
@@ -257,13 +257,13 @@ fn admit_with(program: &sema::Program, statics: Vec<crate::diag::Diag>) -> Optio
     if let Some(reason) = sema::raise_check(program) {
         return Some(Refusal::Unsupported(reason));
     }
-    // is67 (`[type.row.match]`): the shapes the clause refuses by name — an
+    // #168 (`[type.row.match]`): the shapes the clause refuses by name — an
     // or-pattern mixing the halves, an `@` at the top of an arm — are refused
     // before anything runs; the checker spends no code on them either.
     if let Some(reason) = crate::rowmatch::by_name_refusal(program) {
         return Some(Refusal::Unsupported(reason));
     }
-    // is73 (`[abi.link.section]`): a placed section needs an image, which
+    // #199 (`[abi.link.section]`): a placed section needs an image, which
     // this machine does not have — refused by name after every refusal
     // with a code, as the checked machine orders them.
     if let Some(reason) = crate::statics::section_placement(program) {
@@ -341,7 +341,7 @@ pub fn observe_live(
     observe_live_traced(file, source, request, std_root, None)
 }
 
-/// [`observe_live`] with the place trace (is72, `lupin --trace-places`):
+/// [`observe_live`] with the place trace (#195, `lupin --trace-places`):
 /// `places` receives one JSON line per statement, on its own sink and never
 /// on the program's stdout. The observation is the one [`observe_live`]
 /// makes; the trace decides nothing in it.
@@ -385,7 +385,7 @@ pub fn observe_buffer(
     )
 }
 
-/// [`observe_file`] at the `run` rung with the place trace on (is72): the
+/// [`observe_file`] at the `run` rung with the place trace on (#195): the
 /// in-process door `tests/place_trace.rs` holds against [`observe_file`]
 /// over the corpus, so "the trace never changes behaviour" is a test.
 #[must_use]
@@ -428,7 +428,7 @@ fn observe_with(
     observation
 }
 
-/// `[proto.record.diag]`'s file index (wolf-lang#437, the shape s181 fixed on
+/// `[proto.record.diag]`'s file index (wolf-lang#437, the shape wolf-lang#454 fixed on
 /// the issue). A span is a byte range in ONE file and a package is a
 /// directory of files, so when any diagnostic — the rejection or a
 /// warning-severity observation — lies outside the entry, the record names
@@ -580,7 +580,7 @@ fn observe_with_spans(
             );
         }
     };
-    // The lint pass (s68, issue #19) and the pin-13b811f statics run the
+    // The lint pass (wolf-lang `955bb58`, issue #19) and the pin-13b811f statics run the
     // moment the program is loaded: every observation from here on carries
     // the warnings array — `[proto.record.warn]`'s "includes the array
     // whenever it runs warning analyses", and it now does.
@@ -636,7 +636,7 @@ fn observe_with_spans(
     if live {
         machine = machine.live_stdout();
         // The same front door also means the program is standing in the
-        // user's own directory (is48): its files land there, not in a
+        // user's own directory (#109): its files land there, not in a
         // private observation root.
         #[cfg(not(target_family = "wasm"))]
         {
@@ -721,7 +721,7 @@ mod tests {
 
     #[test]
     fn the_concurrency_rung_moved_at_is06() {
-        // `scope s { … }` was `unsupported` through is05; the sim scheduler
+        // `scope s { … }` was `unsupported` through `069d5e0f`; the sim scheduler
         // runs it now — spawn commit, join, and all (spec/03 §2).
         let obs = observe(CONCURRENCY.as_bytes(), None);
         assert_eq!(obs.verdict, Verdict::Exit(0));
@@ -739,7 +739,7 @@ mod tests {
 
     #[test]
     fn a_region_block_runs_at_is03_and_leaks_nothing() {
-        // The rung moved: `region r { … }` was `unsupported` at is02 and is a
+        // The rung moved: `region r { … }` was `unsupported` at `2db56b73` and is a
         // run outcome now, with the sprint's leak assertion clean.
         let obs = observe(REGIONS.as_bytes(), None);
         assert_eq!(obs.verdict, Verdict::Exit(0));

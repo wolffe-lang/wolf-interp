@@ -172,10 +172,10 @@ fn a_whole_value_and_one_of_its_fields_conflict() {
 
 #[test]
 fn a_copy_read_argument_beside_a_mut_one_is_two_phase() {
-    // `[mem.tier0.excl.4]` (ruling #17, is63): a `mut` argument's claim takes
+    // `[mem.tier0.excl.4]` (ruling #17, #161): a `mut` argument's claim takes
     // effect at call entry, and a bare `Copy` place passed `read` is a read
     // that ends before it — `f(mut p.x, p.x)` sees 1, and `a + b` is 2. Until
-    // is63 this was D39's caller-side overlap trap.
+    // #161 this was D39's caller-side overlap trap.
     assert_eq!(
         outcome(
             "struct P { x: int }\n\
@@ -673,7 +673,7 @@ fn a_returned_region_transfers_to_the_caller() {
     // region is an affine first-class value (X4) and a return is a move, so
     // the callee's scope teardown must NOT free a region its return value
     // carries out — the caller's binding adopts identity + handle (the s20
-    // ret-region rig) and opens it. Through is16 this trapped
+    // ret-region rig) and opens it. Through `859a23b9` this trapped
     // `[mem.region.intra.2]` at the caller's `in`.
     let run = run("fn make() -> region {\n\
          \x20   let r = region()\n\
@@ -822,7 +822,7 @@ fn a_write_through_a_frozen_value_path_traps_region_fault() {
     // `[mem.region.freeze.1]` on tier-0 value paths (wolf-interp#2): the
     // struct is homed in the region the sugar froze, so the write through
     // `cfg.limit` is E1012's shape executed — a trap, never a landed write.
-    // is79 (wolf-interp#271): `Config` holds a `List`, so it is the frozen
+    // #276 (wolf-interp#271): `Config` holds a `List`, so it is the frozen
     // region's data; a scalar-only one names no region (`[mem.region.scalar]`)
     // and the write lands in `cfg`'s own words (below).
     let trap = trap_of(
@@ -1220,7 +1220,7 @@ fn the_s37_str_surface_answers_the_corpus_shapes() {
     );
     // A negative repeat is a caller contract violation: the deterministic
     // `assert` trap on every lane, never a modular wrap ([mem.str.repeat],
-    // s71 — the sc03-era `bounds` spelling retired with the clause).
+    // wolf-lang `3d5cee6` — the sc03-era `bounds` spelling retired with the clause).
     assert_eq!(
         trap_kind(
             "fn main() -> int {\n    let n = 0 - 2\n    let s = \"ab\".repeat(n)\n    0\n}\n"
@@ -1427,7 +1427,7 @@ fn a_closure_used_after_a_write_to_its_captured_place_refuses_the_stale_read() {
     // test used to pin the OPPOSITE — "a later write to the captured local
     // is invisible inside it", exit on the stale copy — which is exactly the
     // divergence the issue filed: the compiler's closure env BORROWS its
-    // captures (s98, `[abi.native.closure]`) and refuses the write with
+    // captures (wolf-lang `de9b737`, `[abi.native.closure]`) and refuses the write with
     // E1002 whenever the closure is still needed. A dynamic machine learns
     // "still needed" at the use, so the use is where it faults, naming the
     // write.
@@ -1571,15 +1571,15 @@ fn an_ambiguous_definition_declines_to_dispatch() {
 #[test]
 fn a_construct_outside_this_tier_names_the_tier_that_owns_it() {
     for (source, owner) in [
-        // Tier 1 and Tier 2 moved *into* coverage at is03; what is left
+        // Tier 1 and Tier 2 moved *into* coverage at `ad995d98`; what is left
         // outside is the unsafe tier and concurrency.
         (
             "fn main() -> int {\n    var a = 1\n    let p = &a\n    let q = *p\n    0\n}\n",
             "Tier 3",
         ),
-        // `unsafe { }` itself moved *into* coverage at is04; what is left
+        // `unsafe { }` itself moved *into* coverage at `b8e33ab5`; what is left
         // outside it is the opaque C body, whose meaning is c10's.
-        // (Concurrency left this list at is06: `scope s { … }` runs now.)
+        // (Concurrency left this list at `859df403`: `scope s { … }` runs now.)
         ("fn main() -> int {\n    unsafe c [] { }\n    0\n}\n", "c10"),
     ] {
         let Outcome::Unsupported(reason) = outcome(source) else {
@@ -1755,7 +1755,7 @@ fn an_index_read_lends_the_container_and_leaves_it_where_it_was() {
              \x20   0\n\
              }\n"
         ),
-        // An absent key is the `none` row (`[mem.map.absent]`, s152) and a
+        // An absent key is the `none` row (`[mem.map.absent]`, wolf-lang#324) and a
         // hole renders the miss as its row — `none`, never `()`.
         "1 2 3 3\n7 none 1\n"
     );
@@ -2113,7 +2113,7 @@ fn the_marked_spellings_of_a_mut_receiver_still_run() {
 
 #[test]
 fn the_recoverable_list_reads_answer_the_none_row() {
-    // `[mem.list.pop]` (wolf-lang#274, s144): `pop` on an empty list, `get`
+    // `[mem.list.pop]` (wolf-lang#274, wolf-lang#277): `pop` on an empty list, `get`
     // outside `0..len`, and `first`/`last` on an empty list are the
     // payload-free tag `none`. No third outcome: none of the four faults on
     // any input, and the tag is `none` in every case — never `OutOfBounds`,
@@ -2521,7 +2521,7 @@ fn a_donor_pop_leaves_the_snapshot_whole() {
 // -- #25: the container knows its home ---------------------------------------
 //
 // `Value::List` carries the region charged at its allocation site, exactly as
-// `Value::Struct` has since is08, and every access consults it: a `Freed` home
+// `Value::Struct` has since `7730fc52`, and every access consults it: a `Freed` home
 // faults `[mem.region.intra.2]` at the access, a `Frozen` one faults writes
 // `[mem.region.freeze.1]`. The compiler's half is E1010, a static refusal at
 // `mem`; these litmuses pin the dynamic complement — and the negatives pin
@@ -2590,9 +2590,9 @@ fn a_list_escaping_its_freed_region_faults_on_write() {
 #[test]
 fn a_struct_escaping_its_freed_region_faults_the_same_way() {
     // `corpus/memory/region_escape_local.lu`'s shape — the struct sibling.
-    // The home machinery existed since is08; is16 makes ACCESS consult it,
-    // so the read of `keep.value` faults instead of answering 7. is79
-    // (wolf-interp#271): over a `List`-holding `Node`, as s252 rewrote the
+    // The home machinery existed since `7730fc52`; `859a23b9` makes ACCESS consult it,
+    // so the read of `keep.value` faults instead of answering 7. #276
+    // (wolf-interp#271): over a `List`-holding `Node`, as wolf-lang#824 rewrote the
     // row; the scalar-only `Node` names no region (`[mem.region.scalar]`)
     // and crosses the free as an `int` does.
     let trap = trap_of(
@@ -2764,7 +2764,7 @@ fn a_nested_fn_capturing_an_enclosing_local_refuses_by_name() {
 fn the_nested_fn_scoped_out_shapes_refuse_by_name() {
     // Generics and an error row on the nested return are the compiler's
     // refused set too — refusing THERE and here is parity. Parameter modes
-    // left the set at s186 (wolf-lang#466) and here at is68
+    // left the set at wolf-lang#485 (wolf-lang#466) and here at #172
     // (wolf-interp#169): `a_nested_fn_with_a_mode_is_a_module_fns_call`.
     for (source, needle) in [
         (
@@ -2791,7 +2791,7 @@ fn the_nested_fn_scoped_out_shapes_refuse_by_name() {
 
 #[test]
 fn a_nested_fn_with_a_mode_is_a_module_fns_call() {
-    // s186 (wolf-lang#466), mirrored at is68 (wolf-interp#169): a nested fn's
+    // wolf-lang#485 (wolf-lang#466), mirrored at #172 (wolf-interp#169): a nested fn's
     // `mut` parameter is the module fn's — the write reaches the caller's
     // place — and a call that does not spell the mode is E1007's static rule,
     // which the evaluator refuses by name rather than run unwritten-back.
@@ -3006,7 +3006,7 @@ fn a_nested_destructure_moves_leaf_wise() {
     assert_eq!(stdout(source), "3 4 5\n");
 }
 
-// -- s129: struct patterns (`[gram.pat.struct]`, #179) -----------------------
+// -- wolf-lang#186: struct patterns (`[gram.pat.struct]`, #179) -----------------------
 
 #[test]
 fn a_struct_pattern_binds_shorthand_renamed_reordered_and_rest() {
@@ -3202,10 +3202,10 @@ fn an_empty_struct_pattern_is_refused_toward_the_wildcard() {
 
 #[test]
 fn a_struct_pattern_in_a_match_arm_is_a_conjunction_of_field_tests() {
-    // is31 (#179): s130 retired the c06 deferral on the counterparty's side
+    // lupin 0.1.20 (#179): wolf-lang#194 retired the c06 deferral on the counterparty's side
     // and this machine's symmetric deferral died with it. The arm tests the
     // literal fields and binds the rest —
-    // `corpus/grammar/struct_pattern_match_arm.lu`, phase `run` since s130.
+    // `corpus/grammar/struct_pattern_match_arm.lu`, phase `run` since wolf-lang#194.
     let source = "struct Flag { on: bool, n: int }\n\
                   fn main() -> !int {\n\
                   \x20   let f = Flag { on: true, n: 3 }\n\
@@ -3372,7 +3372,7 @@ fn a_struct_pattern_binds_from_a_value_by_field_name() {
     assert_eq!(stdout(source), "8 9\n");
 }
 
-// -- §3 region caps (`[mem.region.cap]`, is33) ------------------------------
+// -- §3 region caps (`[mem.region.cap]`, lupin 0.1.22) ------------------------------
 
 #[test]
 fn a_charge_that_steps_past_the_cap_traps_alloc_contract_at_its_site() {
@@ -3470,7 +3470,7 @@ fn a_capped_region_that_never_charges_lives_happily_under_cap_zero() {
     // — legal, so a region that charges nothing runs clean, and the account
     // query answers on it exactly as on an uncapped region. The query's
     // answer leaves the block as its value and is printed OUTSIDE it: since
-    // s153 a holed interpolation is itself a charge (`[mem.region.escape]`,
+    // wolf-lang#322 a holed interpolation is itself a charge (`[mem.region.escape]`,
     // the test below), so `print("{…}")` inside `idle` would be the breach.
     let source = "fn main() -> !int {\n\
                   \x20   let n = region idle(cap: 0) {\n\
@@ -3501,11 +3501,11 @@ fn the_cap_is_the_birth_regions_even_when_the_growth_happens_elsewhere() {
     assert_eq!(stdout(source), "0\n");
 }
 
-// -- `[mem.region.escape]`: a built str is an allocation (s153, #88) --------
+// -- `[mem.region.escape]`: a built str is an allocation (wolf-lang#322, #88) --------
 
 #[test]
 fn a_built_str_charges_the_ambient_region_and_a_literal_does_not() {
-    // `[mem.region.escape]` / `[exec.checked.budget]` (s153): `s + u` and an
+    // `[mem.region.escape]` / `[exec.checked.budget]` (wolf-lang#322): `s + u` and an
     // interpolation with a hole are allocations in the ambient region; a
     // literal's bytes are static. Measured on wolf 0.2.11 (pin c9237c1)
     // `--checked`: both charging forms trap `alloc-contract` under `cap: 0`,
@@ -3539,7 +3539,7 @@ fn a_built_str_charges_the_ambient_region_and_a_literal_does_not() {
 
 #[test]
 fn a_str_built_in_a_region_dies_with_it() {
-    // wolf-interp#88 (wolf-lang#310, s153): the block's own value built by
+    // wolf-interp#88 (wolf-lang#310, wolf-lang#322): the block's own value built by
     // `+` in the region it frees is the `[mem.region.intra.2]` fault at the
     // `}`; a `str` sent out of the region and read after is the same fault
     // at the read — `corpus/memory/region_str_concat_return.lu` and
@@ -3598,7 +3598,7 @@ fn cap_is_contextual_and_still_an_ordinary_name() {
     assert_eq!(stdout(source), "7\n");
 }
 
-// -- `[type.list.lit.value]` (s158, wolf-interp#106) ------------------------
+// -- `[type.list.lit.value]` (wolf-lang#357, wolf-interp#106) ------------------------
 
 #[test]
 fn a_list_literal_is_a_fresh_list_of_its_elements_in_order() {
@@ -3676,7 +3676,7 @@ fn a_list_literal_s_elements_are_evaluated_once_each_left_to_right() {
     assert_eq!(stdout(source), "123 3\n");
 }
 
-// -- `[type.range]` (s158, wolf-interp#106) ----------------------------------
+// -- `[type.range]` (wolf-lang#357, wolf-interp#106) ----------------------------------
 
 #[test]
 fn start_and_end_read_the_endpoints_and_end_is_exclusive_always() {
@@ -3761,7 +3761,7 @@ fn a_char_range_has_char_endpoints_and_iterates_by_scalar_value() {
     assert_eq!(stdout(source), "a d e abc 'a'..'d'\n");
 }
 
-// -- `[gram.pat.nullary]`: a bare dotted path is a pattern (s157, #107) -----
+// -- `[gram.pat.nullary]`: a bare dotted path is a pattern (wolf-lang#358, #107) -----
 
 #[test]
 fn a_bare_dotted_path_matches_a_payload_less_variant() {
@@ -3821,7 +3821,7 @@ fn a_bare_path_over_a_variant_that_carries_values_declines_by_name() {
     assert_eq!(stdout(other), "1\n");
 }
 
-// -- `[mem.tier0.mode.read]`: `take` of a `read` parameter (s157, #107) ------
+// -- `[mem.tier0.mode.read]`: `take` of a `read` parameter (wolf-lang#358, #107) ------
 
 #[test]
 fn take_of_a_read_parameter_traps_exclusivity_at_the_call_site() {
@@ -3893,7 +3893,7 @@ fn take_of_a_local_or_a_take_parameter_still_moves() {
     assert_eq!(stdout(plain), "1\n");
 }
 
-// -- `[mem.region.escape]`: the materializing `str` producers (s160, #111) ----
+// -- `[mem.region.escape]`: the materializing `str` producers (wolf-lang#373, #111) ----
 
 fn scratch_return(expr: &str) -> String {
     format!(
@@ -3940,8 +3940,8 @@ fn a_view_product_is_no_site_and_escapes_clean() {
     // The other side of `[mem.str.view]`, "unchanged and allocates nothing":
     // a view of a LITERAL returned out of the region runs on both compiler
     // tiers and here. A view of a region-BUILT `str` is the other case since
-    // s171 (wolf-lang#392): it carries its receiver's sites, E1010 on every
-    // compiler tier and `region-fault` here (is68, wolf-interp#126,
+    // wolf-lang#422 (wolf-lang#392): it carries its receiver's sites, E1010 on every
+    // compiler tier and `region-fault` here (#172, wolf-interp#126,
     // `a_view_of_a_built_str_dies_with_its_region` below).
     for (expr, want) in [
         ("\"  re  \".trim()", "re\n"),
@@ -3953,7 +3953,7 @@ fn a_view_product_is_no_site_and_escapes_clean() {
 
 #[test]
 fn a_view_of_a_built_str_dies_with_its_region() {
-    // `[mem.region.escape]`, s171's extension: "a `[mem.str.view]` product
+    // `[mem.region.escape]`, wolf-lang#422's extension: "a `[mem.str.view]` product
     // carries its receiver's sites" — the family `trim`/`trim_start`/
     // `trim_end`, `get`, `strip_prefix`/`strip_suffix` and the pieces of
     // `split`/`words`/`lines`, and the slice. wolf 0.2.20 answers E1010 on
@@ -4105,7 +4105,7 @@ fn a_produced_str_held_outside_its_region_or_sent_from_a_proc_faults() {
     assert!(trap.message.contains("proc:worker"), "{}", trap.message);
 }
 
-// -- [type.method.resolve] step (1): the builtin table (is51) ---------------
+// -- [type.method.resolve] step (1): the builtin table (#120) ---------------
 
 #[test]
 fn every_builtin_method_the_table_names_dispatches() {
@@ -4208,7 +4208,7 @@ fn map_clear_drains_and_a_bare_receiver_is_the_mode_refusal() {
     assert_eq!(trap_kind(bare), TrapKind::Exclusivity);
 }
 
-// -- [conc.task.par]: the one builtin combinator (is51) ---------------------
+// -- [conc.task.par]: the one builtin combinator (#120) ---------------------
 
 #[test]
 fn par_answers_in_input_order_whatever_the_chunking() {
@@ -4306,7 +4306,7 @@ fn par_refuses_a_second_argument_by_the_counterpartys_code() {
     assert!(reason.contains("E0402"), "{reason}");
 }
 
-// -- the moved element (is56, wolffe-lang/wolf-interp#141) -----------------
+// -- the moved element (#142, wolffe-lang/wolf-interp#141) -----------------
 //
 // `[mem.tier0.move.2]` under `[mem.model.place.elem]`: `move xs[0]` empties
 // that one element, and reading it back traps `use-after-move` on EVERY path
@@ -4343,7 +4343,7 @@ fn an_index_read_of_a_moved_element_traps() {
 
 #[test]
 fn a_member_read_through_a_moved_element_traps() {
-    // eg00's witness, `elem_move_same_const_read`: `xs[0].len` reaches the
+    // wolf-lang#461's witness, `elem_move_same_const_read`: `xs[0].len` reaches the
     // element through the index read, not through a place path.
     moved_element_trap(
         r#"fn main() -> !int {
@@ -4509,7 +4509,7 @@ fn a_slice_covering_a_moved_element_traps_and_so_does_one_beside_it() {
     );
     // A slice reads the whole container whatever range it names (the
     // maintainer's ruling of 2026-09-30, wolffe-lang/wolf-interp#149): the
-    // one beside the moved element ran here until is60, and traps now.
+    // one beside the moved element ran here until #154, and traps now.
     use_after_move_after(
         r#"fn main() -> !int {
             var xs = [1, 2, 3]
@@ -4591,7 +4591,7 @@ fn what_reads_no_moved_element_is_untouched() {
     // 2026-09-30, wolffe-lang/wolf-interp#149) — and a store that revives the
     // moved element, after which `push` and `get` read a whole container
     // again. Before the ruling this test pushed and `get`-ed beside the moved
-    // element; those are whole reads and trap (is60's tests below).
+    // element; those are whole reads and trap (#154's tests below).
     assert_eq!(
         stdout(
             r#"fn main() -> !int {
@@ -4617,7 +4617,7 @@ fn what_reads_no_moved_element_is_untouched() {
     );
 }
 
-// -- the four mirrors (is58, wolffe-lang/wolf-interp#143 #144 #145 #146) ----
+// -- the four mirrors (#150, wolffe-lang/wolf-interp#143 #144 #145 #146) ----
 //
 // wolf 0.2.18's gates pin lupin 0.1.41's answers on these by version; each
 // test below is one read or store path a fix reaches, red at trunk `0cfc0cf`
@@ -4897,7 +4897,7 @@ fn a_map_with_a_moved_value_traps_whole() {
 fn what_projects_through_a_partly_moved_place_is_untouched() {
     // The header (the member and the header methods), another element, a
     // field beside the moved one, a `mut` lend of another element, and a
-    // place revived whole or at the moved element: all run. (Until is60 this
+    // place revived whole or at the moved element: all run. (Until #154 this
     // also pushed and `get`-ed beside the moved element; those read the
     // whole container and trap by the ruling of 2026-09-30, #149.)
     assert_eq!(
@@ -5395,7 +5395,7 @@ fn a_map_value_of_a_mut_parameter_read_out_is_moved_in_the_caller() {
     );
 }
 
-// -- is60: the header reads and the whole reads (the ruling of
+// -- #154: the header reads and the whole reads (the ruling of
 // 2026-09-30, wolffe-lang/wolf-lang#474 and wolffe-lang/wolf-interp#149) ----
 //
 // `len`, `count` and `is_empty` read a container's header; every other method,
@@ -5547,7 +5547,7 @@ fn a_flow_out_of_an_argument_list_withdraws_the_calls_claims_and_protectors() {
     );
 }
 
-/// is76 (wolf-interp#245): the wasm build declines the hosted-only process
+/// #255 (wolf-interp#245): the wasm build declines the hosted-only process
 /// and signal tier by name, and the reason fits a call that spawns nothing.
 /// The arm itself is wasm-only; its words are this function, asserted here
 /// on the host and read on the site's wasm module by the lane's witness.

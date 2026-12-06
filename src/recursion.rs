@@ -1,4 +1,4 @@
-//! `[type.rec]` (s288; wolf-lang#1062, the second case): a type may contain
+//! `[type.rec]` (#356; wolf-lang#1062, the second case): a type may contain
 //! itself only through storage that is not inline.
 //!
 //! A struct's fields, an enum's payloads and a tuple's elements are laid out

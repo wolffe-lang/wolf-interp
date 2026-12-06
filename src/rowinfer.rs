@@ -1,4 +1,4 @@
-//! The private row of a `-> !T` function, inferred from its body (is69,
+//! The private row of a `-> !T` function, inferred from its body (#177,
 //! wolffe-lang/wolf-interp#176).
 //!
 //! `01-grammar.md`: "`-> !T` error union with inferred private row". The
@@ -12,7 +12,7 @@
 //! raises nothing has the EMPTY row and a lone value arm covers it
 //! (wolf-lang's `rows/eu_bind_empty_row_handled.lu`).
 //!
-//! lupin 0.1.44 read every such row as the open row `{..}` (is67's reader
+//! lupin 0.1.44 read every such row as the open row `{..}` (#168's reader
 //! had no inference), so a `match` with no `_` was E0801 whatever the body
 //! raised. This module is the inference; [`crate::rowmatch::callee_row`] is
 //! its one reader, which serves sema's E0801 judge, the evaluator's

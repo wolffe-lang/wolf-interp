@@ -1,5 +1,5 @@
-//! The s40 process trio — `os_spawn` / `os_wait` / `os_kill` over
-//! `std::process` (is18).
+//! The wolf-lang `73ea338` process trio — `os_spawn` / `os_wait` / `os_kill` over
+//! `std::process` (`e2dbd40d`).
 //!
 //! # Independence, stated where it lives
 //!
@@ -41,14 +41,14 @@ use std::process::{Child, Command, Stdio};
 #[derive(Default)]
 pub(crate) struct ChildTable {
     slots: Vec<Option<Child>>,
-    /// Number from the last spawn's program step (s260, #291).
+    /// Number from the last spawn's program step (wolf-lang#896, #291).
     spawn_error: i128,
-    /// s225 (`[os.env.unset]`): the machine's environment overlay, as a
+    /// #224 (`[os.env.unset]`): the machine's environment overlay, as a
     /// child is handed it — the host's environment with every `env_set`
     /// set and every `env_unset` removed, as a native child is handed its
     /// parent's.
     overlay: BTreeMap<String, Option<String>>,
-    /// is76 (wolf-interp#249): the slots whose child LEADS a process group
+    /// #255 (wolf-interp#249): the slots whose child LEADS a process group
     /// of its own (`os_spawn_job` with group 0) — the groups this run made,
     /// and so the only ones [`ChildTable::end_unreaped`] may end whole.
     leaders: std::collections::BTreeSet<usize>,
@@ -66,14 +66,14 @@ pub(crate) struct Ended {
 pub(crate) type Row = &'static str;
 
 impl ChildTable {
-    /// s225: record one overlay write (`Some`) or removal (`None`) for the
+    /// #224: record one overlay write (`Some`) or removal (`None`) for the
     /// children spawned after it.
     pub(crate) fn overlay(&mut self, name: &str, value: Option<&str>) {
         self.overlay
             .insert(name.to_owned(), value.map(str::to_owned));
     }
 
-    /// s225: hand `command` the overlay.
+    /// #224: hand `command` the overlay.
     fn hand_env(&self, command: &mut Command) {
         for (name, value) in &self.overlay {
             match value {
@@ -155,7 +155,7 @@ impl ChildTable {
     }
 
     /// [`ChildTable::spawn`] in `cwd` — the program's moved working
-    /// directory (s215, `[os.fs.chdir]`: a spawned child starts in it).
+    /// directory (#213, `[os.fs.chdir]`: a spawned child starts in it).
     pub(crate) fn spawn_in(
         &mut self,
         argv: &[String],
@@ -206,7 +206,7 @@ impl ChildTable {
     /// `signal` for a child that died without an exit code (the reap still
     /// happened — the slot is spent either way); `io` for a forged or
     /// already-reaped handle, or a wait the host refuses.
-    /// s215 (`[os.proc.fds]`): spawn `argv` with the child's descriptors
+    /// #213 (`[os.proc.fds]`): spawn `argv` with the child's descriptors
     /// 0, 1 and 2 set from `stdio` — `Some(file)` the child receives that
     /// file AS the descriptor, `None` the clause's posture for an unmapped
     /// one, `[os.proc.spawn]`'s: 0 the null device, 1 and 2 inherited — in
@@ -223,7 +223,7 @@ impl ChildTable {
         self.spawn_job(argv, stdio, cwd, None)
     }
 
-    /// s219 (`[os.proc.job]`): `spawn_fds` with a process group — `Some(0)`
+    /// #217 (`[os.proc.job]`): `spawn_fds` with a process group — `Some(0)`
     /// leads a new group, `Some(g)` joins `g` — through std's own
     /// `process_group`, the one job-control step stable Rust offers without
     /// `unsafe`. The terminal handoff and the default dispositions are the
@@ -291,7 +291,7 @@ impl ChildTable {
         }
     }
 
-    /// is76 (wolf-interp#249): end every child this run started and has not
+    /// #255 (wolf-interp#249): end every child this run started and has not
     /// reaped, and reap it — called when the run ends in this machine's OWN
     /// refusal (`unsupported`), never on an exit or a trap.
     ///
@@ -299,7 +299,7 @@ impl ChildTable {
     /// on with: the program that started a job and then called
     /// `os_signal_send` (refused by name, ruling #79 R8) would have signalled
     /// and waited its job there. Left alone, the job outlived the
-    /// interpreter (s240 measured a `sh` and its `sleep` running in their
+    /// interpreter (wolf-lang#759 measured a `sh` and its `sleep` running in their
     /// group after lupin 0.1.52 exited). An exit or a trap is the program's
     /// own end, and its children outlive it exactly as a native process's
     /// do, so those are left alone.
@@ -353,7 +353,7 @@ impl ChildTable {
     /// # Errors
     ///
     /// `io` for a forged, reaped, or already-exited handle.
-    /// s219 (`[os.proc.status]`): the child's process id; `io` for a forged
+    /// #217 (`[os.proc.status]`): the child's process id; `io` for a forged
     /// or reaped handle.
     pub(crate) fn pid(&mut self, handle: i128) -> Result<i128, Row> {
         match self.slot(handle)?.as_ref() {
@@ -362,14 +362,14 @@ impl ChildTable {
         }
     }
 
-    /// s219 (`[os.proc.status]`): `wait`, but a death by signal N answers
+    /// #217 (`[os.proc.status]`): `wait`, but a death by signal N answers
     /// `-N` (the platform's number) where `wait` raises `signal` — core or
     /// not (ruling #88 R3 D).
     pub(crate) fn wait_status(&mut self, handle: i128) -> Result<i128, Row> {
         self.wait_status_as(handle, false)
     }
 
-    /// s246 (`[os.proc.status]`, ruling #88 R3 D; wolf-interp#263): the
+    /// wolf-lang#789 (`[os.proc.status]`, ruling #88 R3 D; wolf-interp#263): the
     /// same wait, every answer and row [`ChildTable::wait_status`]'s,
     /// except that a death by signal N that dumped core (std's
     /// `ExitStatusExt::core_dumped`, the host's `WCOREDUMP`) answers
@@ -414,7 +414,7 @@ impl ChildTable {
         }
     }
 
-    /// s242 (`[os.proc.poll]`): the children not yet reaped — every slot
+    /// #254 (`[os.proc.poll]`): the children not yet reaped — every slot
     /// still holding one, ended or not.
     pub(crate) fn live(&self) -> usize {
         self.slots.iter().filter(|s| s.is_some()).count()
@@ -571,7 +571,7 @@ mod tests {
         assert_eq!(table.wait(handle), Err("io"));
     }
 
-    /// s219: a child that exits has its code; one killed has -N; a second
+    /// #217: a child that exits has its code; one killed has -N; a second
     /// wait and a forged handle are `io`; the pid is the child's.
     #[cfg(unix)]
     #[test]
@@ -597,7 +597,7 @@ mod tests {
         assert_eq!(t.pid(4096), Err("io"));
     }
 
-    /// s246 (wolf-interp#263): the sibling wait answers as the released one
+    /// wolf-lang#789 (wolf-interp#263): the sibling wait answers as the released one
     /// for an exit and for a signal that writes no core (`KILL`); a second
     /// wait and a forged handle are `io`. (The core itself is
     /// `tests/core_is77.rs`'s, in a container.)

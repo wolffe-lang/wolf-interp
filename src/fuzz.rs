@@ -1,4 +1,4 @@
-//! Fuzzer-driven generation for the differential runner (is05 §3).
+//! Fuzzer-driven generation for the differential runner (`069d5e0f` §3).
 //!
 //! A grammar-aware program generator seeded from `spec/grammar.ebnf`'s
 //! surface, with a semantic-plausibility layer — declared-before-use,
@@ -20,7 +20,7 @@
 //! Determinism is a contract: the PRNG is SplitMix64 over explicit `u64`
 //! state, program text is a pure function of `(seed, index, mode)`, and no
 //! platform-varying input (paths, pointer values, map iteration order) feeds
-//! generation — the path-hash lesson from is01, kept.
+//! generation — the path-hash lesson from `4d9ed236`, kept.
 //!
 //! Reduction is AST-aware (treereduce posture): the generator keeps its tree,
 //! and [`reduce`] shrinks *the tree* — drop statements, unwrap blocks,

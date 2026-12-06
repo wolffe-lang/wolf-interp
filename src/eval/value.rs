@@ -8,7 +8,7 @@
 //! anywhere: there is no sharing to model at Tier 0, so a Rust `clone` *is* a
 //! wolf `copy` and a Rust move *is* a wolf move.
 //!
-//! is03 adds the values that *do* have identity, and every one of them is an
+//! `ad995d98` adds the values that *do* have identity, and every one of them is an
 //! **index into [`super::region::Store`]** rather than a Rust pointer:
 //! [`Value::Region`], [`Value::PoolRef`], [`Value::Handle`], [`Value::Shared`]
 //! and [`Value::Weak`]. Keeping identity in a side table rather than in the
@@ -322,7 +322,7 @@ pub struct ClosureValue {
     /// Free variables, captured when the closure was built (`[gram.expr.closure]`).
     pub captures: Vec<(String, Value)>,
     /// The loan records for the places the body actually uses (#36): the
-    /// compiler's closure env BORROWS its captures (the s98 loan design,
+    /// compiler's closure env BORROWS its captures (the wolf-lang `de9b737` loan design,
     /// `[abi.native.closure]`), and these are what let this machine notice —
     /// at a later call — that a captured place was written after the capture,
     /// which is the one observation that could tell copy from reference apart.
@@ -335,7 +335,7 @@ pub struct ClosureValue {
     /// declaration, and a call runs it with the module fn's convention —
     /// the `read` barrier, the `mut` write-back, a `take` that consumes, a
     /// parameter moved out and never stored back moved-out in the caller
-    /// (s186, wolf-lang#466; wolf-interp#169). `None` for every closure and
+    /// (wolf-lang#485, wolf-lang#466; wolf-interp#169). `None` for every closure and
     /// for a nested fn with no mode, which keep the closure recipe.
     pub decl: Option<Box<crate::ast::FnDecl>>,
 }
@@ -414,7 +414,7 @@ impl RangeElem {
 
 /// A container element's declared type, where the syntax stated one.
 ///
-/// Until is37 this was a bare `Option<IntTy>`, and that is precisely how
+/// Until lupin 0.1.26 this was a bare `Option<IntTy>`, and that is precisely how
 /// wolf-interp#62 happened: the element context could spell integer widths and
 /// nothing else, so `List[byte]()` was indistinguishable from `List()` at
 /// runtime and `push(256)` stored 256. A `byte` is not an integer type
@@ -462,7 +462,7 @@ impl ElemTy {
 
 /// A `str` value: the text, and where its bytes live.
 ///
-/// `[mem.region.escape]` (wolf-lang s153, #310; wolf-interp#88): **every
+/// `[mem.region.escape]` (wolf-lang#322, #310; wolf-interp#88): **every
 /// built `str`** — `s + u`, `s += u` (`[type.str.concat]`), an interpolation
 /// with at least one hole — is an allocation in the ambient region of the
 /// building expression, never in an operand's; a `str` is `Copy` (its
@@ -470,11 +470,11 @@ impl ElemTy {
 /// built, so a `str` read from a binding carries that binding's sites out
 /// with it. A literal's bytes are static and a literal is no site (`home`
 /// `None`); a slice and every `[mem.str.view]` product allocate nothing but
-/// carry their RECEIVER's home (s171, wolf-lang#392; wolf-interp#126): they
+/// carry their RECEIVER's home (wolf-lang#422, wolf-lang#392; wolf-interp#126): they
 /// are subslices of the receiver's storage, so they live where it lives.
-/// Until is46 this machine's `str` was a bare `String` with no home, which
+/// Until #101 this machine's `str` was a bare `String` with no home, which
 /// is why `region scratch { let s = "re" + "gions"; s }` returned from a
-/// function printed `regions` from freed bytes; until is68 the same was true
+/// function printed `regions` from freed bytes; until #172 the same was true
 /// of `s.trim()`.
 ///
 /// Equality, ordering and hashing are over the TEXT alone: two `str`s are
@@ -672,11 +672,11 @@ pub enum Value {
     /// Insertion-ordered; wolf's `Map` has no specified iteration order, and
     /// insertion order is the one that makes output reproducible.
     Map(Vec<(Value, Slot)>, Option<RegionId>),
-    /// A range VALUE (`[type.range]`, s158): two present, plain endpoints
+    /// A range VALUE (`[type.range]`, wolf-lang#357): two present, plain endpoints
     /// and **an exclusive `end`, always**. `a..=b` normalized to `b + 1` at
     /// construction under the checked arithmetic `[mem.iter.range]` rules
     /// (`[type.range.accessor]`), so no consumer ever asks which spelling
-    /// built it. Before s158's mirror this carried `inclusive: bool` to the
+    /// built it. Before wolf-lang#357's mirror this carried `inclusive: bool` to the
     /// `for` loop, which is the claim wolf-interp#106 made about this
     /// machine and the one this lane measured false before fixing.
     Range {
@@ -697,7 +697,7 @@ pub enum Value {
     /// with behavior attached, and it moves when the real std surface lands.
     Builtin(&'static str),
 
-    // -- Tier 1 & 2: the granules with identity (is03) ---------------------
+    // -- Tier 1 & 2: the granules with identity (`ad995d98`) ---------------------
     /// `region()`, `region(rc)`, and the sugar's binder (`[mem.region.create.1]`).
     Region(RegionValue),
     /// A `Pool[T]`, anchored to the region that was current when it was built.
@@ -709,13 +709,13 @@ pub enum Value {
     /// A `weak T` reference, which keeps nothing alive (`[mem.shared.rc.3]`).
     Weak(CellId),
 
-    // -- Tier 3: raw pointers (is04) ---------------------------------------
+    // -- Tier 3: raw pointers (`b8e33ab5`) ---------------------------------------
     /// A `*T` raw pointer: `(address, tag)` (`[mem.prov.tag]`). Copies of it
     /// are unrestricted and share its tag — `[mem.unsafe.raw.1]` says so, and
     /// that is exactly what makes the raw tier *simpler* than the safe one.
     Raw(super::prov::RawPtr),
 
-    // -- is06: the concurrency granules (spec/03) --------------------------
+    // -- `859df403`: the concurrency granules (spec/03) --------------------------
     /// A structured-concurrency scope handle (`[conc.task.scope]`): an
     /// ordinary, passable value — the nursery-as-capability shape D16 names.
     Scope(usize),
@@ -764,7 +764,7 @@ impl Value {
 
     /// The region this value is homed in, when it carries one — the region
     /// charged at its allocation site (`[mem.model.alloc]`). `Value::Struct`
-    /// has carried a home since is08; `Value::List` gains one at is16 (#25).
+    /// has carried a home since `7730fc52`; `Value::List` gains one at `859a23b9` (#25).
     /// Tuples carry none: `[mem.model.alloc]` names struct literals,
     /// collection constructors and closures as the allocation sites — a
     /// tuple is a value composite, and its elements carry their own homes.
@@ -773,7 +773,7 @@ impl Value {
         match self {
             Value::Struct { home, .. } => *home,
             Value::List(_, _, home) | Value::Map(_, home) => *home,
-            // `[mem.region.escape]` (s153): a built `str` is an allocation
+            // `[mem.region.escape]` (wolf-lang#322): a built `str` is an allocation
             // in the ambient region of the building expression, and the
             // view carries that site out with it.
             Value::Str(s) => s.home,
@@ -893,7 +893,7 @@ impl fmt::Display for Value {
             Value::Int(v, _) => write!(f, "{v}"),
             Value::Float(v) => {
                 // The SHORTEST decimal that reads back as the same bits, in
-                // the layout `corpus/strings/float_format.lu` pins (s38) —
+                // the layout `corpus/strings/float_format.lu` pins (wolf-lang `5be3dd2`) —
                 // `3.0` renders `3`, `0.5` renders `0.5`, division by zero
                 // is `inf` (a value, never a trap: X3 is integer law).
                 f.write_str(&crate::fmtspec::f64_shortest(*v))
@@ -1065,7 +1065,7 @@ mod tests {
 
     #[test]
     fn floats_render_shortest_round_trip() {
-        // The s38 realignment: the 0.1.4 "integral floats keep a `.0`"
+        // The wolf-lang `5be3dd2` realignment: the 0.1.4 "integral floats keep a `.0`"
         // reading retired when `corpus/strings/float_format.lu` pinned the
         // shortest-decimal layout. The full grammar and its pins live in
         // `crate::fmtspec`; this asserts only that `Display` routes there.

@@ -1,4 +1,4 @@
-//! The REPL session — is08's line REPL over the interpreter.
+//! The REPL session — `7730fc52`'s line REPL over the interpreter.
 //!
 //! One implicit module growing over time, with the incremental-definition
 //! semantics written down as the `[repl.*]` notes in `docs/repl.md` rather
@@ -110,7 +110,7 @@ impl Session {
         let program = crate::sema::load_source("repl", "").expect("the empty program always loads");
         let mut machine = Machine::with_seed(&program, seed);
         // A REPL is a person at a prompt in a directory of their own, so
-        // `fs_write_text("notes.txt", …)` writes THERE (is48). Without this
+        // `fs_write_text("notes.txt", …)` writes THERE (#109). Without this
         // the session would write into a private observation root and delete
         // the file when it ended, which is data loss dressed as isolation.
         #[cfg(not(target_family = "wasm"))]
@@ -175,7 +175,7 @@ impl Session {
         }
     }
 
-    /// Abandons any buffered continuation lines (is25: the line editor's
+    /// Abandons any buffered continuation lines (lupin 0.1.14: the line editor's
     /// `Ctrl-C` door, `[repl.edit.cancel]`). The session's world is
     /// untouched — only the unfinished INPUT is discarded, which is the
     /// `[repl.trap.alive]` temperament applied to editing.
@@ -184,7 +184,7 @@ impl Session {
     }
 
     /// The surface names the session currently binds — the completion
-    /// source (is25, `[repl.edit.complete]`). Root-scope locals plus the
+    /// source (lupin 0.1.14, `[repl.edit.complete]`). Root-scope locals plus the
     /// implicit module's items; the generational internals
     /// (`f#2`, `Point#1` — `[repl.def.shadow]`/`[repl.type.gen]`) are
     /// excluded: the user types the surface name, the session resolves the
@@ -280,7 +280,7 @@ impl Session {
         .collect()
     }
 
-    /// The `:keys` listing (is25): the line editor's bindings, written down.
+    /// The `:keys` listing (lupin 0.1.14): the line editor's bindings, written down.
     /// Static text — the editor engages only at a TTY (`[repl.edit.tty]`),
     /// but the listing answers identically everywhere, so transcripts that
     /// mention it replay.
@@ -673,7 +673,7 @@ impl Session {
             }
             ItemKind::ImportC(header) => {
                 // `import c "…"` is the C membrane (D17), not a module rule:
-                // it works at the prompt so the is04 provenance machine is
+                // it works at the prompt so the `b8e33ab5` provenance machine is
                 // reachable from a `:trace` session.
                 let name: String = header.parts.iter().fold(String::new(), |acc, part| {
                     if let crate::ast::StrPart::Text(text) = part {
@@ -720,7 +720,7 @@ impl Session {
         if let Some(root) = program.modules.get_mut("") {
             root.items.insert(name.to_owned(), (def, true));
         }
-        // A new or replaced fn can change any inferred row (is69).
+        // A new or replaced fn can change any inferred row (#177).
         program.inferred_rows = std::sync::OnceLock::new();
     }
 

@@ -1,4 +1,4 @@
-//! is25 — the line editor's own layer: completion, validation, history
+//! lupin 0.1.14 — the line editor's own layer: completion, validation, history
 //! policy, and yank-last-arg, as pure logic.
 //!
 //! The editor (rustyline, MIT — see `[repl.edit.dep]` in `docs/repl.md`)
@@ -92,7 +92,7 @@ pub fn is_surface_name(name: &str) -> bool {
 /// candidates replace from, and the candidates, sorted. Ambiguity is the
 /// caller's UI concern (the editor lists candidates rather than guessing).
 ///
-/// The three sources, per the is25 contract:
+/// The three sources, per the lupin 0.1.14 contract:
 /// 1. `:` directives and their subcommands (`:trace on|off|show|clear`,
 ///    `:rules <prefix>` over `anchors`);
 /// 2. the session's own bound names (`names` — surface names only);
@@ -502,7 +502,7 @@ impl ConditionalEventHandler for YankLastArg {
 
 /// The editor's helper: completion over the three sources, validation over
 /// the lexer's continuation predicate, no hinting, no highlighting (named
-/// residue — is25 explicitly leaves color out).
+/// residue — lupin 0.1.14 explicitly leaves color out).
 pub struct EditHelper {
     names: Vec<String>,
     anchors: Vec<String>,

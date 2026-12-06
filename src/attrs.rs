@@ -1,9 +1,9 @@
 //! The closed attribute set (`[gram.item.attr.set]`), conditional
 //! compilation (`[gram.item.attr.cfg]`) and the one ABI string
 //! (`[abi.c.seams]`) — lupin's half of KWC K13 and K7 (STATUS #31,
-//! wolf-lang#519 and #524; wolf-interp#174, is70).
+//! wolf-lang#519 and #524; wolf-interp#174, #189).
 //!
-//! Until is70 this machine read no attribute but the origin marker and
+//! Until #189 this machine read no attribute but the origin marker and
 //! `allow`: an unknown or unimplemented attribute ran as if absent (looser
 //! than every wolfgang lane, which refuses it E0817), `extern "S"` for any
 //! `S` ran (E0818 there), and `#[cfg(target = "…")]` kept every gated node,
@@ -297,7 +297,7 @@ fn judge(attrs: &[Attribute], at: Position, out: &mut Vec<Diag>) {
                     }
                 }
             }
-            // `[abi.link.section]` (kw09): one section name, on a function
+            // `[abi.link.section]` (wolf-lang#576): one section name, on a function
             // or a module `let`/`var`; the program is then refused by name
             // (`statics::section_placement`), this machine having no image.
             "section" => {
@@ -363,7 +363,7 @@ fn e0820(span: crate::diag::Span, message: String) -> Diag {
     Diag::new("E0820", span, "abi.layout.c", message)
 }
 
-/// E0820 (`[abi.layout.align]`, `[abi.layout.packed]`; kw08): a
+/// E0820 (`[abi.layout.align]`, `[abi.layout.packed]`; wolf-lang#573): a
 /// representation the closed set implements but that cannot be laid out as
 /// written — one per struct, at the compiler's spans (measured with wolf
 /// 0.2.23, `tests/rulings_is73/`): an `align` item whose argument is not one

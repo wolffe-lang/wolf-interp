@@ -6,7 +6,7 @@
 //! protocol verdicts alike. (`deadlock` is the deliberate twelfth, added by
 //! the pinned `[conc.deadlock.trap]` amendment — the spec revision that
 //! closed set demanded, and the resolution of finding S-3. `stack-overflow`
-//! (`[conf.trap.stack]`) and `argument-utf8` (`[os.env.argv]`, s261) are the
+//! (`[conf.trap.stack]`) and `argument-utf8` (`[os.env.argv]`, wolf-lang#904) are the
 //! thirteenth and fourteenth; this machine raises the second (wolf-interp
 //! #295) and reads the first in a counterparty's records, R-is82-3.)
 

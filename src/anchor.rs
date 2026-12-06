@@ -17,28 +17,28 @@
 use std::fmt;
 
 /// Namespaces with an owning spec document today (`[conf.anchor.ns]`).
-/// `diag` joined at the f0da6e6 pin (s67 — `[diag.sev]`/`[diag.level]`
+/// `diag` joined at the f0da6e6 pin (wolf-lang `5fb500e` — `[diag.sev]`/`[diag.level]`
 /// land in spec/01 §9 and the anchor registry).
-/// `ct` joined at the da8582d pin (s112 — `spec/09-constant-time.md` lands
+/// `ct` joined at the da8582d pin (wolf-lang `da8582d` — `spec/09-constant-time.md` lands
 /// with `[ct.attr]`/`[ct.taint]`, and every `ct.*` anchor is in
 /// `anchors.json`, so the namespace is checkable, not forward).
-/// `type` joined at the 77466a3 pin (s113 — `spec/10-types.md` lands with
+/// `type` joined at the 77466a3 pin (wolf-lang `77466a3` — `spec/10-types.md` lands with
 /// D54's `[type.numlit]` family, and every `type.*` anchor is in
 /// `anchors.json`, so the namespace is checkable, not forward). The chapter
 /// spells its namespace `type`, not the older reserved `ty`.
-/// `pkg` joined at the 90c90df pin (s115 amends `[conf.anchor.ns]` for #120
+/// `pkg` joined at the 90c90df pin (wolf-lang `64a38f3` amends `[conf.anchor.ns]` for #120
 /// — the clause letter now admits 08-package.md's namespace, so the
 /// standing waiver in `export::FILED_REGISTRY_FINDINGS` dies with the
 /// filing and the namespace is registered like any other).
-/// `os` joined at the 90c90df pin (s114 — `spec/11-os.md` lands with the
+/// `os` joined at the 90c90df pin (wolf-lang `d99d81a` — `spec/11-os.md` lands with the
 /// `[os.signal]` family, and every `os.*` anchor is in `anchors.json`, so
 /// the namespace is checkable, not forward).
 ///
-/// `sched` joined at the v0.2.8 pin (`5c729e8`; s139 ruled
+/// `sched` joined at the v0.2.8 pin (`5c729e8`; wolf-lang#248 ruled
 /// `spec/07-schedule-points.md` normative and admitted the namespace at
 /// `ed8f526`, #246, anchors 424 -> 431 — **one merge after the `v0.2.6`
-/// tag this list previously pinned**, which is why is39 deferred it and
-/// said so here). is40 takes the pin that carries it and appends in the
+/// tag this list previously pinned**, which is why #65 deferred it and
+/// said so here). #70 takes the pin that carries it and appends in the
 /// SAME change, which is what `[conf.anchor.ns.admit]` asks: the clause's
 /// registered list and this list move together or one of them is silent.
 /// Deferring it past this pin would have been the *restrictive* half —
@@ -46,7 +46,7 @@ use std::fmt;
 /// `corpus/test/conc_schedules_test.lu` now carries as a real tag instead
 /// of the prose comment it wore at `398e5f5`.
 ///
-/// `exec` appended 2026-09-11 by is46 at the pin that carries s153
+/// `exec` appended 2026-09-11 by #101 at the pin that carries wolf-lang#322
 /// (c9237c1, wolf-lang v0.2.11): `[exec.checked.budget]` went normative in
 /// 05-conformance.md §5 and the clause's registered list took `exec` in
 /// the same change (`[conf.anchor.ns.admit]`); without it this walker
@@ -62,13 +62,13 @@ pub const REGISTERED_NAMESPACES: [&str; 13] = [
 pub const RESERVED_NAMESPACES: [&str; 16] = [
     "str", "err", "task", "proc", "sync", "generics", "arith", "ffi", "unsafe", "comptime", "perf",
     "mod", "std", "ty",
-    // `test` appended 2026-08-11 by s39 (pin 13b811f) for the built-in test
+    // `test` appended 2026-08-11 by wolf-lang `dae8ea0` (pin 13b811f) for the built-in test
     // framework's litmus tier — `[conf.anchor.ns]`'s own additive contract,
     // D34/D36 own the future spec document.
     "test",
-    // is08: the REPL-spec notes' own namespace (`docs/repl.md`). The REPL
+    // `7730fc52`: the REPL-spec notes' own namespace (`docs/repl.md`). The REPL
     // extends the spec — its incremental-definition rules are deliberately
-    // NOT spec/01..05 clauses — and is09 exports the notes.
+    // NOT spec/01..05 clauses — and `d540cab2` exports the notes.
     "repl",
 ];
 

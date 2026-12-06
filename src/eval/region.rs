@@ -8,12 +8,12 @@
 //! > 4. **Scope stack**: the currently-open regions and active borrows.
 //!
 //! (Component 1's liveness bit lives here too, as [`RegionState::Freed`] plus
-//! the per-slot generation; component 2, the provenance forest, is is04's.)
+//! the per-slot generation; component 2, the provenance forest, is `b8e33ab5`'s.)
 //!
 //! # What has identity and what does not
 //!
 //! `[mem.model.value]` says values "have no identity beyond their current
-//! place", and is02 took that literally: [`super::value::Value`] is a plain
+//! place", and `2db56b73` took that literally: [`super::value::Value`] is a plain
 //! owned Rust tree, so a wolf assignment *is* a Rust move and a wolf `copy` *is*
 //! a Rust clone. That decision has a consequence this sprint has to state out
 //! loud: **an aggregate cannot dangle**, because copying it out of a region
@@ -24,7 +24,7 @@
 //! can be dangling references, which is the honest reading of
 //! `[mem.region.intra.2]` under MVS.
 //!
-//! is16 (#25) adds the compiled world's other half without disturbing that:
+//! `859a23b9` (#25) adds the compiled world's other half without disturbing that:
 //! the aggregate's *bytes* still cannot dangle here, but a struct or `List`
 //! carries the region charged at its allocation site (`Value::home`), and
 //! every access consults that region's state — so a value that escaped a
@@ -61,7 +61,7 @@ pub type CellId = usize;
 /// units question, written down so the number is reproducible rather than
 /// incidental.
 ///
-/// There is no arena here. is02 made [`super::value::Value`] a plain owned
+/// There is no arena here. `2db56b73` made [`super::value::Value`] a plain owned
 /// Rust tree, so the bytes a wolf program "occupies" in this machine are a
 /// Rust allocator's business and would be neither stable across builds nor
 /// meaningful to a wolf program. The ledger therefore counts a **model** of
@@ -269,7 +269,7 @@ pub struct Region {
     /// not a flag.
     pub depth: u32,
     /// Which task may touch this region, once it has crossed a task boundary
-    /// (is06, spec/03 §3: a region `move`d through a channel transfers
+    /// (`859df403`, spec/03 §3: a region `move`d through a channel transfers
     /// wholesale, and any later touch by the sender faults). `None` means the
     /// region has never been transferred and the single-task rules apply.
     pub claim: Option<TaskClaim>,
@@ -367,7 +367,7 @@ pub struct Pool {
 ///
 /// `[mem.shared.rc.4]` makes RC operations unobservable *except* through
 /// destructor timing, so the interpreter runs the naive version and lets the
-/// compiler's Perceus elision be judged against it (is05).
+/// compiler's Perceus elision be judged against it (`069d5e0f`).
 #[derive(Debug, Clone)]
 pub struct Cell {
     pub strong: u32,
@@ -516,7 +516,7 @@ impl Store {
         id
     }
 
-    /// Claims a region subtree for a task or a channel (spec/03 §3, is06).
+    /// Claims a region subtree for a task or a channel (spec/03 §3, `859df403`).
     /// A `move` send claims for the channel; the receive claims for the
     /// receiving task; `freeze` clears the claim (`imm` shares by reference).
     pub fn claim(&mut self, id: RegionId, claim: Option<TaskClaim>) {
@@ -535,7 +535,7 @@ impl Store {
 
     /// Opens a region for a task that is *not* the running one — the fresh
     /// proc's own region, entered before its root task ever runs. No stack
-    /// push here: the task's seeded stack carries it (is06).
+    /// push here: the task's seeded stack carries it (`859df403`).
     pub fn force_open(&mut self, id: RegionId) {
         if let Some(region) = self.regions.get_mut(id) {
             region.state = RegionState::Open;
@@ -631,7 +631,7 @@ impl Store {
     /// A container's storage charges the region that was ambient at its
     /// *allocation* site, so growing a root-born list inside `in r { … }`
     /// moves `r`'s ledger not one byte. The allocation-site counter does not
-    /// move: `allocations` has counted allocation *sites* since is02, and a
+    /// move: `allocations` has counted allocation *sites* since `2db56b73`, and a
     /// growth realloc is the same site asking for more.
     /// The cap is the BIRTH region's, for the same reason the charge is
     /// (`[mem.region.cap.1]` bounds `[mem.region.account.1]`'s ledger, and
@@ -977,7 +977,7 @@ impl Store {
 
     /// Every region still holding memory at program exit.
     ///
-    /// The sprint's leak assertion, and is06's crash-cleanup oracle reads it:
+    /// The sprint's leak assertion, and `859df403`'s crash-cleanup oracle reads it:
     /// a clean exit must free every region. `Frozen` regions are not leaks —
     /// `[mem.region.freeze.1]` makes them immutable *forever* by construction,
     /// so "never freed" is their specified end state.
@@ -1293,7 +1293,7 @@ pub fn references(value: &Value, out: &mut Vec<Ref>) {
         // The concurrency granules are scheduler-owned identities, not region
         // storage: a channel endpoint or scope handle stores nothing in a
         // region, and cross-task transfer of *regions* is checked at the
-        // `send` itself (spec/03 §3, is06), not by §3's edge table.
+        // `send` itself (spec/03 §3, `859df403`), not by §3's edge table.
         | Value::Scope(_)
         | Value::Chan(_)
         | Value::MutexRef(_)

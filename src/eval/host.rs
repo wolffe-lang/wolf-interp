@@ -1,4 +1,4 @@
-//! s253's host calls (wolf-lang#847; wolf-interp#277): which OS and which
+//! wolf-lang#847's host calls (wolf-lang#847; wolf-interp#277): which OS and which
 //! architecture the program runs on (`[os.uname]`), and the core a
 //! process's end may leave (`[os.proc.core]`).
 //!

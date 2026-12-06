@@ -1,4 +1,4 @@
-//! The s39 net builtin family — blocking TCP v0 over `std::net` (is18).
+//! The wolf-lang `dae8ea0` net builtin family — blocking TCP v0 over `std::net` (`e2dbd40d`).
 //!
 //! # Independence, stated where it lives
 //!
@@ -6,17 +6,17 @@
 //! `net_port(int) -> int ! {io}`; `net_accept(int) -> int ! {timeout, io}`;
 //! `net_connect(str) -> int ! {refused, timeout, io}`; `net_read(int, int)
 //! -> str ! {closed, timeout, utf8, io}`; `net_write(int, str) -> unit !
-//! {closed, io}`; the s106 byte pair `net_read_bytes(int, int) ->
+//! {closed, io}`; the wolf-lang `7b5897b` byte pair `net_read_bytes(int, int) ->
 //! List[int] ! {closed, timeout, io}` and `net_write_bytes(int, List[int])
-//! -> unit ! {closed, invalid, io}` (is30, wolf-interp#52 / wolf-std
+//! -> unit ! {closed, invalid, io}` (lupin 0.1.19, wolf-interp#52 / wolf-std
 //! F-0102 — no `utf8` row anywhere on the byte tier, and `invalid` is the
 //! WHOLE pre-write check: an element outside 0..=255 rejects before
 //! anything reaches the wire); `net_close(int) -> unit ! {io}`;
 //! `net_deadline(int, int)
-//! -> unit ! {io}`; the s141 pair whose clauses the SPEC pins outright —
+//! -> unit ! {io}`; the wolf-lang#262 pair whose clauses the SPEC pins outright —
 //! `net_writev(int, List[List[byte]]) -> unit ! {closed, io}` and
 //! `net_nodelay(int, bool) -> unit ! {io}`, `[os.net.writev]` and
-//! `[os.net.nodelay]`; and s160's `net_writev_head(int, str,
+//! `[os.net.nodelay]`; and wolf-lang#373's `net_writev_head(int, str,
 //! List[List[byte]]) -> unit ! {closed, io}`, `[os.net.writev.head]`), the
 //! corpus witnesses under `corpus/net/`, and
 //! empirical probes of the compiled lanes — never `wolf_rt::net`. The
@@ -186,7 +186,7 @@ impl NetSock {
 enum SockKind {
     Listener(TcpListener),
     Stream(TcpStream),
-    /// `[os.net.unix]` (s136, wolf-lang#227): an `AF_UNIX` stream listener,
+    /// `[os.net.unix]` (wolf-lang#236, wolf-lang#227): an `AF_UNIX` stream listener,
     /// carrying the path it bound. The path rides the socket because the
     /// clause's cleanup posture is "the runtime created the socket file, so
     /// the runtime removes it" — `net_close` of a LISTENER unlinks, and
@@ -458,7 +458,7 @@ impl NetTable {
     }
 
     /// One receive poll of up to `n` RAW bytes — the byte tier's read
-    /// (s106, F-0102). No `utf8` row anywhere: a lone `0x80` is data.
+    /// (wolf-lang `7b5897b`, F-0102). No `utf8` row anywhere: a lone `0x80` is data.
     fn poll_read_bytes(&mut self, fd: i128, n: usize) -> NetResult<Poll<Vec<u8>>> {
         let sock = self.sock(fd)?;
         // Whatever a `net_wait` had to take in order to answer comes back
@@ -621,7 +621,7 @@ impl NetTable {
         Ok(true)
     }
 
-    /// `[os.net.write.some]` (s290's second lane, wolf-lang#1102): ONE send
+    /// `[os.net.write.some]` (wolf-lang#1102's second lane, wolf-lang#1102): ONE send
     /// of `bytes`, all of them or a first part, answering how many the host
     /// took.
     ///
@@ -658,7 +658,7 @@ impl NetTable {
         }
     }
 
-    /// `[os.net.peer.cred]` (s290's second lane): what this machine can say
+    /// `[os.net.peer.cred]` (wolf-lang#1089 and wolf-lang#1102's second lane): what this machine can say
     /// of the credentials of `fd`'s peer before the host is asked. A forged,
     /// closed or negative handle, a TCP stream and a listener of either family
     /// are `io` — the kind is the runtime's to check, because the hosts answer
@@ -676,7 +676,7 @@ impl NetTable {
         Err(NetErr::Row("io"))
     }
 
-    /// s290's second lane (`[os.ready.wait]`): does `fd` name a live socket
+    /// wolf-lang#1089 and wolf-lang#1102's second lane (`[os.ready.wait]`): does `fd` name a live socket
     /// of this table — a listener or a stream of either family? A forged,
     /// spent or closed number names none. Asked without touching the socket.
     pub(crate) fn names_a_socket(&mut self, fd: i128) -> bool {
@@ -752,7 +752,7 @@ impl NetTable {
         let path = socket_path(path, "net_listen_unix", base)?;
         // "an existing path is `exists`": `bind(2)` answers `EADDRINUSE` for
         // a live socket and for a stale file alike, and the clause makes
-        // both the same row. Until is76 this machine asked the path first
+        // both the same row. Until #255 this machine asked the path first
         // and answered `exists` without the host — so `os_error()` read 0
         // where every compiler machine reads the host's EADDRINUSE (98 on
         // linux, measured on the Linux build host); the bind answers it now
@@ -802,7 +802,7 @@ impl NetTable {
 /// `unsupported` ROW, which would be a lie about the host).
 ///
 /// This rule was written when the machine declined the host's filesystem
-/// outright (wolf-interp#18 item 6, `[proto.cmp.defined-divergence]`). is48
+/// outright (wolf-interp#18 item 6, `[proto.cmp.defined-divergence]`). #109
 /// built the fs tier on the ruling, and the rule OUTLIVED its
 /// original premise rather than retiring with it, for the reason that
 /// survives — the corpus walk, the differ, the explorer and the fuzzer all
@@ -812,9 +812,9 @@ impl NetTable {
 /// 2026-09-24) made them one object: "`[os.net.unix]`'s socket path is the
 /// same object and takes the same answer". So both ask
 /// [`super::fs::resolves_inside`] now, and both answer the resolved path
-/// rather than the lexical one (is55).
+/// rather than the lexical one (#139).
 ///
-/// `base` is the OBSERVATION root when there is one (is48): a socket file is
+/// `base` is the OBSERVATION root when there is one (#109): a socket file is
 /// a filesystem object, so it belongs in the same directory as everything
 /// else an observed program writes, or `fs_exists` and `net_listen_unix`
 /// would disagree about where it is — see
@@ -827,7 +827,7 @@ fn socket_path(path: &str, name: &str, base: Option<&Path>) -> NetResult<PathBuf
     // `[os.fs.path.domain]`: "`[os.net.unix]`'s socket path is the same
     // object and takes the same answer" — resolved against the tree, `..`
     // applied and symlinks followed, as [`super::fs::resolves_inside`] does
-    // for the fs family (is55; lexical until then).
+    // for the fs family (#139; lexical until then).
     let root = match base {
         Some(base) => base.to_path_buf(),
         None => std::env::current_dir().map_err(|_| {
@@ -894,7 +894,7 @@ fn peek_is_ready(peeked: std::io::Result<usize>) -> bool {
 }
 
 thread_local! {
-    /// is76 (wolf-interp#250, `[os.net.error]`, ruling #80): the host's
+    /// #255 (wolf-interp#250, `[os.net.error]`, ruling #80): the host's
     /// number for the net call in flight — `fs.rs`'s `HOST_ERROR`, one
     /// family over. [`Machine::net_call`] clears it on entry and copies it
     /// into the task's word on the way out; [`host`] sets it where the host
@@ -937,10 +937,10 @@ impl Machine {
     /// arguments no typed program produces); everything else is a row
     /// VALUE, never a trap.
     pub(crate) fn net_call(&mut self, name: &str, args: &[Value], span: Span) -> EvalOut {
-        // `[os.net.error]` (s239, ruling #80; is76, wolf-interp#250): every
+        // `[os.net.error]` (wolf-lang#760, ruling #80; #255, wolf-interp#250): every
         // net call leaves the task its host number, as the fs family does —
         // cleared on entry, the host's number when the host refused, 0
-        // otherwise. Until is76 this family left the word alone (0 after a
+        // otherwise. Until #255 this family left the word alone (0 after a
         // refused accept at the descriptor limit, where every compiler
         // machine reads EMFILE).
         NET_HOST_ERROR.with(|c| c.set(0));
@@ -965,7 +965,7 @@ impl Machine {
                 };
                 self.net_answer(name, answer.map(|fd| Value::Int(fd, IntTy::INT)), span)
             }
-            // `[os.net.listen.opts]` (s137, wolf-lang#234). The clause's own
+            // `[os.net.listen.opts]` (wolf-lang#240, wolf-lang#234). The clause's own
             // equality holds here call for call: `net_listen_with(addr,
             // false, 0)` IS `net_listen(addr)` — same bind, same handle,
             // same rows minus the two this call can also answer.
@@ -985,8 +985,8 @@ impl Machine {
                 let answer = self.net().listen_with(&addr, reuse_port, backlog);
                 self.net_answer(name, answer.map(|fd| Value::Int(fd, IntTy::INT)), span)
             }
-            // `[os.proc.inherit]`'s child half (s137, wolf-lang#235).
-            // Refused BY NAME with the construct s137 published, and the
+            // `[os.proc.inherit]`'s child half (wolf-lang#240, wolf-lang#235).
+            // Refused BY NAME with the construct wolf-lang#240 published, and the
             // refusal has TWO reasons that arrive at the same place: this is
             // the interpreter running the program, so a descriptor handed to
             // "the program's child" would be handed to the interpreter's;
@@ -996,7 +996,7 @@ impl Machine {
             "net_adopt_listener" => Err(Signal::Unsupported(
                 "listener adoption in checked execution".to_owned(),
             )),
-            // `[os.net.wait]` (s137, wolf-lang#127). Alone in s137 this
+            // `[os.net.wait]` (wolf-lang#240, wolf-lang#127). Alone in wolf-lang#240 this
             // clause names no host and no refusal, so it serves on every
             // lane this machine has.
             "net_wait" => {
@@ -1050,7 +1050,7 @@ impl Machine {
                 // measurable from inside a program.
                 #[cfg(unix)]
                 let answer = {
-                    // is48: an observed program's socket lands under its own
+                    // #109: an observed program's socket lands under its own
                     // private root, beside the files it writes, so the fs and
                     // net families never disagree about where the path is.
                     let path = path.clone();
@@ -1080,12 +1080,12 @@ impl Machine {
                 let answer = self.net().port(fd);
                 self.net_answer(name, answer.map(|port| Value::Int(port, IntTy::INT)), span)
             }
-            // `[os.net.accept]` (s138, wolf-lang#242 — the clause arrived at
+            // `[os.net.accept]` (wolf-lang#244, wolf-lang#242 — the clause arrived at
             // the v0.2.6 pin and names this machine's posture directly: "its
             // budgeted accept polls a non-blocking listener and retries
             // `would_block` against the same budget"). Nothing moved to meet
             // it, because that posture is what `poll_accept` + `net_park`
-            // have been since is18: the listener is non-blocking, a take that
+            // have been since `e2dbd40d`: the listener is non-blocking, a take that
             // finds nothing is `Poll::NotYet` and NOT a row, and `net_park`
             // measures from ONE `started` against ONE `armed(fd)` — a lost
             // race re-waits inside the budget the call began with, never a
@@ -1135,10 +1135,10 @@ impl Machine {
                 self.net_answer(name, answer.map(|()| Value::Unit), span)
             }
             "net_read_bytes" => {
-                // The byte tier's read (s106; wolf-interp#52 / wolf-std
+                // The byte tier's read (wolf-lang `7b5897b`; wolf-interp#52 / wolf-std
                 // F-0102): one receive of up to `n` RAW bytes as
-                // `List[byte]` (s136, wolf-lang#231 — `List[int]` from s115
-                // to s135). The str call's own shape minus the `utf8` row —
+                // `List[byte]` (wolf-lang#236, wolf-lang#231 — `List[int]` from wolf-lang `64a38f3`
+                // to wolf-lang#229). The str call's own shape minus the `utf8` row —
                 // bytes are data and validate nothing — and the read's result
                 // is the write's argument BY TYPE, so an echo converts
                 // nothing (`corpus/net/echo_bytes.lu`).
@@ -1175,9 +1175,9 @@ impl Machine {
                 self.net_answer(name, answer, span)
             }
             "net_write_bytes" => {
-                // The byte tier's write (s106; wolf-interp#52 / wolf-std
+                // The byte tier's write (wolf-lang `7b5897b`; wolf-interp#52 / wolf-std
                 // F-0102): the whole `List[byte]` is written or the call
-                // raises (s136, wolf-lang#231 — `List[int]` before). The
+                // raises (wolf-lang#236, wolf-lang#231 — `List[int]` before). The
                 // `invalid` row survives the retype without a caller who can
                 // reach it from typed source: an element outside `0..=255` is
                 // now unrepresentable, since a `byte` IS the octet, so the
@@ -1214,7 +1214,7 @@ impl Machine {
                 })?;
                 self.net_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // `[os.net.writev]` (s141, wolf-lang#254): the gathered write.
+            // `[os.net.writev]` (wolf-lang#262, wolf-lang#254): the gathered write.
             // `net_write_bytes` with the payload one level deeper, and one
             // syscall where the parts would have been several.
             "net_writev" => {
@@ -1226,7 +1226,7 @@ impl Machine {
                 })?;
                 self.net_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // `[os.net.writev.head]` (s160, wolf-lang#299): "`[os.net.writev]`
+            // `[os.net.writev.head]` (wolf-lang#373, wolf-lang#299): "`[os.net.writev]`
             // in every respect (the same drain, the same park, the same
             // rows), with the head carried as the `{ptr, len}` pair a `str`
             // already is instead of as a list. An empty head contributes no
@@ -1254,7 +1254,7 @@ impl Machine {
                 })?;
                 self.net_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // `[os.net.write.some]` (s290's second lane, wolf-lang#1102): one
+            // `[os.net.write.some]` (wolf-lang#1102's second lane, wolf-lang#1102): one
             // send that says what it took — the server's half of a write
             // loop over many clients, which keeps the rest in the client's
             // queue. The payload is checked whole before the socket is
@@ -1288,7 +1288,7 @@ impl Machine {
                 let answer = self.net().write_some(fd, &bytes);
                 self.net_answer(name, answer.map(|n| Value::Int(n, IntTy::INT)), span)
             }
-            // `[os.net.peer.cred]` (s290's second lane, wolf-lang#1102): the
+            // `[os.net.peer.cred]` (wolf-lang#1102's second lane, wolf-lang#1102): the
             // pid and the effective ids of a Unix-domain stream's peer. A
             // windows observation target answers the family's `unsupported`
             // row first, whatever the handle; then every handle that is not a
@@ -1313,7 +1313,7 @@ impl Machine {
                         .to_owned(),
                 ))
             }
-            // `[os.net.nodelay]` (s141, wolf-lang#254). The DEFAULT half is
+            // `[os.net.nodelay]` (wolf-lang#262, wolf-lang#254). The DEFAULT half is
             // in `adopt_tcp`, on every TCP stream this table mints; this is
             // the call that sets it either way afterwards.
             "net_nodelay" => {
@@ -1468,7 +1468,7 @@ impl Machine {
                 // The armed budget fired first: the parking call resolves
                 // as its row's `timeout` tag — WHERE THE CALL DECLARES ONE.
                 //
-                // `[os.net.io]` (s141) is the clause that made this
+                // `[os.net.io]` (wolf-lang#262) is the clause that made this
                 // distinction visible, and it is the only source motion the
                 // clause cost this machine. A write's budget now covers the
                 // whole drain, so `net_write`/`net_write_bytes`/`net_writev`

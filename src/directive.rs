@@ -52,7 +52,7 @@ use crate::trap::TrapKind;
 
 /// The five directive keys. Anything else on a `//!` line is prose.
 ///
-/// `warns:` joined at pin `f0da6e6` (s67, the warning ledger): the exact set
+/// `warns:` joined at pin `f0da6e6` (wolf-lang `5fb500e`, the warning ledger): the exact set
 /// of warning codes an entry file is expected to produce —
 /// `[proto.record.warn]` observations by another name. Its ABSENCE is the
 /// empty set: a file with no `warns:` must be warning-clean
@@ -82,7 +82,7 @@ pub enum ExitSpec {
     /// `exit=N` — a plain process exit status.
     Code(u8),
     /// `exit=nonzero` — the program must FAIL, and the corpus deliberately
-    /// does not say with which status (s163; wolf-interp#121's pin item).
+    /// does not say with which status (wolf-lang#399; wolf-interp#121's pin item).
     ///
     /// A witness whose point is "this is refused at run time" should not have
     /// to pin the number a particular machine happens to answer with: the
@@ -692,7 +692,7 @@ mod tests {
         assert_eq!(d.phase, Some(Phase::Parse));
     }
 
-    // ---- `[gram.lex.shebang]` (s53, pin `f8dca42`) ------------------------
+    // ---- `[gram.lex.shebang]` (wolf-lang `de9ad24`, pin `f8dca42`) ------------------------
 
     #[test]
     fn a_leading_shebang_is_trivia_to_the_header_too() {
@@ -781,7 +781,7 @@ mod tests {
         );
     }
 
-    /// s163's spelling, and the reason wolf-interp#121's pin item exists: r20
+    /// wolf-lang#399's spelling, and the reason wolf-interp#121's pin item exists: r20
     /// tested re-pinning to `12ca8acc`, this directive was unparseable, and
     /// the pin was reverted. Taken here rather than discovered at the next
     /// release.

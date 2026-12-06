@@ -1,4 +1,4 @@
-//! The conformance bundle — is09, the track's publishable artifact.
+//! The conformance bundle — `d540cab2`, the track's publishable artifact.
 //!
 //! `wolf-interp conformance export` turns the discipline the whole track has
 //! been paying for — every semantic rule tagged with its spec clause, every
@@ -10,7 +10,7 @@
 //! documented in `docs/conformance-bundle.md` as the `[proto]` extension it
 //! is; schema version 1 is frozen.
 //!
-//! `lupin conformance check <bundle> --impl <cmd>` is is05's differ
+//! `lupin conformance check <bundle> --impl <cmd>` is `069d5e0f`'s differ
 //! generalized: the counterparty is *any* conform-run-speaking command, and
 //! the interpreter side of the comparison is replayed from the bundle's
 //! recorded reference outcomes rather than recomputed — which is what makes
@@ -52,8 +52,8 @@ pub const BUNDLE_SCHEMA: u64 = 1;
 /// the manifest must make visible rather than absorb.
 pub const STYLE_VERSION: u64 = 1;
 
-/// The local suites that ride along with the pinned corpus: is04's UB
-/// triggers and twins, is03's fault litmuses, is07's model-check witnesses.
+/// The local suites that ride along with the pinned corpus: `b8e33ab5`'s UB
+/// triggers and twins, `ad995d98`'s fault litmuses, `7a0de96a`'s model-check witnesses.
 /// All are written in the corpus's own directive dialect (upstream-ready
 /// as-is), which is what lets one walker consume both trees.
 pub const SUITES: [&str; 3] = ["ub", "faults", "witness"];
@@ -71,7 +71,7 @@ pub struct ExportOptions {
     pub spec: PathBuf,
     /// The directory holding the local suites (`tests/`).
     pub suites: PathBuf,
-    /// The `[repl.*]` notes that ride along as documentation (is08).
+    /// The `[repl.*]` notes that ride along as documentation (`7730fc52`).
     pub repl_doc: PathBuf,
     /// The pin file naming the upstream commit the corpus and spec are at.
     pub pin: PathBuf,
@@ -80,7 +80,7 @@ pub struct ExportOptions {
 }
 
 /// The target the bundle's reference outcomes are observed as, on every OS:
-/// since is70 `cfg(target = "…")` is read (`[gram.item.attr.cfg]`,
+/// since #189 `cfg(target = "…")` is read (`[gram.item.attr.cfg]`,
 /// wolf-interp#174), and pinned rows gate code by architecture (`ffi.lu`'s
 /// asm, `grammar/cfg_target_*.lu`), so a host observing as itself could
 /// record a different outcome (an outcome or a diagnostic span) and the
@@ -345,7 +345,7 @@ fn read_registry(spec: &Path) -> Result<BTreeMap<String, String>, String> {
 /// the namespace becomes legal, the row comes out and the check resumes
 /// gating.
 /// Empty at the 90c90df pin: the one standing waiver (wolf-lang#120, the
-/// `pkg` namespace) died when s115 amended `[conf.anchor.ns]` to admit
+/// `pkg` namespace) died when wolf-lang `64a38f3` amended `[conf.anchor.ns]` to admit
 /// 08-package.md — `pkg` is in `anchor::REGISTERED_NAMESPACES` and the
 /// cross-check gates it like any other namespace again.
 pub const FILED_REGISTRY_FINDINGS: &[(&str, &str)] = &[];
@@ -358,7 +358,7 @@ pub const FILED_REGISTRY_FINDINGS: &[(&str, &str)] = &[];
 /// it, and the row comes out — the check resumes gating — when the
 /// registry re-gains the anchor.
 ///
-/// Empty at the c88ab64 pin (2026-08-31, is30): the one standing hole —
+/// Empty at the c88ab64 pin (2026-08-31, lupin 0.1.19): the one standing hole —
 /// `gram.lex.ident`, registered at every pin through e561c6f, dropped by
 /// c1f54f2's "anchors + ebnf regen" while spec/01 §1.3 still defined it
 /// verbatim (wolf-lang#177) — died when upstream r03 fixed the spec-extract
@@ -390,7 +390,7 @@ pub fn cross_check_registry(
         let text = String::from_utf8_lossy(&bytes).into_owned();
         for token in bracketed_tokens(&text) {
             // A bare namespace token names the namespace, not a clause —
-            // spec/01 §9's heading writes `[diag]` (s67) and the registry
+            // spec/01 §9's heading writes `[diag]` (wolf-lang `5fb500e`) and the registry
             // keys clauses only, so the cross-check compares dotted anchors.
             // (Whether the registry should ALSO key bare namespaces is
             // routed upstream with the #18 closure notes.)
@@ -920,7 +920,7 @@ pub fn open_bundle(root: &Path) -> Result<VerifiedBundle, String> {
 
 /// Checks an implementation against a verified bundle: every expected record
 /// against the counterparty's observation of the same program, compared per
-/// `[proto.cmp]` exactly as is05's differ does — the counterparty is just
+/// `[proto.cmp]` exactly as `069d5e0f`'s differ does — the counterparty is just
 /// pluggable now.
 ///
 /// # Errors
@@ -979,7 +979,7 @@ pub fn check(
     Ok(out)
 }
 
-/// The safe-tier filter (is04's "zero UB in safe code", cross-implementation):
+/// The safe-tier filter (`b8e33ab5`'s "zero UB in safe code", cross-implementation):
 /// a program with no `unsafe`, no `asm`, and no C import is safe-tier by
 /// construction.
 #[must_use]
@@ -1093,7 +1093,7 @@ mod tests {
 
         // The waiver rule: a FILED namespace turns fatally-missing-from-spec
         // into a notice naming the filing. At 90c90df the findings table is
-        // EMPTY (the pkg waiver died when s115 amended [conf.anchor.ns] for
+        // EMPTY (the pkg waiver died when wolf-lang `64a38f3` amended [conf.anchor.ns] for
         // #120), so a planted `pkg.*` hole is fatal again like any other
         // registered namespace — the check resumed gating, which is the
         // "waiver dies with the filing" clause proven from the other side.

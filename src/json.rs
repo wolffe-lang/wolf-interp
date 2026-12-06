@@ -1,10 +1,10 @@
 //! lupin's OWN RFC 8259 reading — the `json_*` builtin tier's kernels
-//! (is18).
+//! (`e2dbd40d`).
 //!
 //! # Independence, stated where it lives
 //!
 //! The counterparty's reference is `wolf_mem::json` and the track's rule
-//! forbids porting it: this module is written against RFC 8259, the s40
+//! forbids porting it: this module is written against RFC 8259, the wolf-lang `73ea338`
 //! prelude signatures (`json_valid(str) -> bool`; `json_get`/`json_type
 //! (str, str) -> str ! {parse, missing}`; `json_len(str, str) -> int !
 //! {parse, missing, kind}`), and the two corpus witnesses

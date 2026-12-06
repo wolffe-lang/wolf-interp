@@ -33,10 +33,10 @@ pub const REQUIRED_FIELDS: [&str; 9] = [
 ];
 
 /// Fields that are optional, but reserved: `null` or a value of the right
-/// shape, never a stranger key. `warnings` is `[proto.record.warn]` (s67,
+/// shape, never a stranger key. `warnings` is `[proto.record.warn]` (wolf-lang `5fb500e`,
 /// additive within protocol 1): validators accept records with or without it.
 ///
-/// `trap_message` is `[proto.record.trap]` (wolf-lang s169, spec/06 §2;
+/// `trap_message` is `[proto.record.trap]` (wolf-lang#427, spec/06 §2;
 /// wolf-interp#129), additive in the same way and for the same reason. It
 /// carries the program's OWN words for its fault — today exactly the second
 /// argument of `assert(cond, msg)`. wolfgang emits it on the `--checked`
@@ -52,7 +52,7 @@ pub const REQUIRED_FIELDS: [&str; 9] = [
 /// drops it must not become a divergence for doing so.
 ///
 /// `files` is `[proto.record.diag]`'s file index (wolf-lang#437, ruled
-/// 2026-09-24; the shape s181 fixed on the issue), additive in the same way:
+/// 2026-09-24; the shape wolf-lang#454 fixed on the issue), additive in the same way:
 /// a package-relative path per file a diagnostic's span lies in, the entry at
 /// index 0, present only when some diagnostic lies outside the entry — so
 /// every single-file record is byte-identical to before. Its partner is the
@@ -587,7 +587,7 @@ mod tests {
         assert!(message.contains("must begin with `x-`"), "{message}");
     }
 
-    /// wolf-lang#437 (ruled 2026-09-24; the shape s181 fixed on the issue):
+    /// wolf-lang#437 (ruled 2026-09-24; the shape wolf-lang#454 fixed on the issue):
     /// a top-level optional `files` array of package-relative paths, index 0
     /// the entry, and an optional integer `file` on each diagnostic indexing
     /// it — both absent for a single-file package, a record without them

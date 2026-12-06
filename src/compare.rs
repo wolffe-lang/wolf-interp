@@ -4,7 +4,7 @@
 //! protocol is a spec, not code — so this is the second implementation of the
 //! comparison, written from the document, exactly like everything else here.
 //!
-//! Why it lives in is01 rather than waiting for a compiler to talk to: the
+//! Why it lives in `4d9ed236` rather than waiting for a compiler to talk to: the
 //! sprint's acceptance asks for the divergence-filing rule to be exercised end
 //! to end, *seeded if no genuine divergence surfaced* — "prove the pipeline,
 //! not the luck". A comparison that only runs when a real disagreement appears
@@ -89,7 +89,7 @@ pub fn compare(a: &ObservationRecord, b: &ObservationRecord) -> Option<Divergenc
         return None;
     }
 
-    // `[proto.cmp.pass]` (s169): `pass` against a DYNAMIC verdict is never a
+    // `[proto.cmp.pass]` (wolf-lang#427): `pass` against a DYNAMIC verdict is never a
     // divergence — the passing side stopped without executing, so the two
     // records are not two answers to one question — and `pass` against `pass`
     // agrees at whatever rungs the two lanes stopped. `pass` against `fail`
@@ -191,7 +191,7 @@ pub fn compare(a: &ObservationRecord, b: &ObservationRecord) -> Option<Divergenc
         });
     }
 
-    // `[proto.cmp.warn]` (s67): when BOTH records carry the `warnings` array,
+    // `[proto.cmp.warn]` (wolf-lang `5fb500e`): when BOTH records carry the `warnings` array,
     // the sorted `{code, span}` sets must agree. Absent on either side is
     // never a divergence — `[proto.record.warn]`'s honest-absent, so parity
     // grows lint-by-lint as each implementation builds its analyses.

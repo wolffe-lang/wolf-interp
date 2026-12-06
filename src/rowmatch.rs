@@ -1,8 +1,8 @@
 //! A `match` over a fallible value, and a `?` under a `defer` — the static
-//! readings of the rulings #21 and #19 of 2026-10-02 (is67;
+//! readings of the rulings #21 and #19 of 2026-10-02 (#168;
 //! wolffe-lang/wolf-lang#497 and #498).
 //!
-//! **`[type.row.match]`** (ruling #21, the clause s197 writes): the scrutinee
+//! **`[type.row.match]`** (ruling #21, the clause wolf-lang#510 writes): the scrutinee
 //! has type `T ! {row}`; an arm is a *row arm* (a tag of the row by name,
 //! binding its payload when it has one: `none => …`, `Io(e) => …`) or a
 //! *value arm* (any pattern over `T`); an identifier that names a tag of the
@@ -11,11 +11,11 @@
 //! and the whole of `T`, and E0801 names the missing tag or the uncovered
 //! value half; the row is consumed; a tag that is also a constructor name
 //! reachable from `T` is **E0816**, refused by name whether or not an arm
-//! spells it, never guessed (s197, wolf-lang PR #510); an or-pattern mixing
+//! spells it, never guessed (wolf-lang#510, wolf-lang PR #510); an or-pattern mixing
 //! a row arm with a value pattern, or an `@`-binding at the top of an arm,
 //! is refused by name.
 //!
-//! **`[type.row.defer]`** (ruling #19, s196 — wolf-lang PR #509): a `?`
+//! **`[type.row.defer]`** (ruling #19, wolf-lang#509 — wolf-lang PR #509): a `?`
 //! inside a `defer` or `errdefer` expression is **E0611** at compile time on
 //! every machine; the refusal reads the whole deferred expression (a call
 //! argument, an interpolation hole, a binding, a block), and a `?` inside a
@@ -156,7 +156,7 @@ pub fn fallible_of_decl(decl: &FnDecl) -> Option<RowTy> {
 }
 
 /// The row a module `fn` returns, as a caller reads it: the spelled row, or
-/// — for `-> !T` — the private row its body infers (is69,
+/// — for `-> !T` — the private row its body infers (#177,
 /// wolffe-lang/wolf-interp#176; `rowinfer`), closed. A body this machine
 /// cannot read keeps `{..}`, 0.1.44's reading.
 #[must_use]
@@ -410,7 +410,7 @@ pub fn known_of_binding(
 ) -> Option<Known> {
     if let Some(ty) = &binding.ty {
         // `let a: !int = f()` — the annotation spells no row, so the binding
-        // holds its initializer's where that is known (is69, #176); `{..}`
+        // holds its initializer's where that is known (#177, #176); `{..}`
         // otherwise.
         if let TypeKind::ErrorUnion(ok) = &*ty.kind
             && let Some(Known::Fallible(row)) = known_of_expr(&binding.value, locals, callee)
@@ -475,7 +475,7 @@ pub fn arm_half(pattern: &Pattern, tags: &[String]) -> Half {
     }
 }
 
-/// How one bare name in a `match` arm reads, statically (s288).
+/// How one bare name in a `match` arm reads, statically (#356).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArmName {
     /// It tests a case and binds nothing (`[gram.pat.nullary.scope]`).
@@ -603,7 +603,7 @@ fn held<'e>(expr: &'e Expr, reader: &ArmReader<'_>) -> Held<'e> {
 }
 
 /// How every bare name of one `match` arm's pattern reads, keyed by the
-/// name's span (s288). The evaluator's rule, statically and only as far as
+/// name's span (#356). The evaluator's rule, statically and only as far as
 /// it is certain:
 ///
 /// - a name that spells a variant of an enum the module declares tests, at
@@ -736,7 +736,7 @@ enum Finding {
     /// A refusal by name — `[proto.record.unsupported]`'s conservatism
     /// class, before anything runs.
     Unsupported(String),
-    /// s288: what a pattern or a parameter list binds — E0827, E0828,
+    /// #356: what a pattern or a parameter list binds — E0827, E0828,
     /// E0401 ([`pattern_names_check`]).
     Pattern(Diag),
 }
@@ -770,7 +770,7 @@ pub fn by_name_refusal(program: &Program) -> Option<String> {
         })
 }
 
-/// s288: `[gram.pat.names]`'s E0827 and `[gram.pat.or]`'s E0828 and E0401,
+/// #356: `[gram.pat.names]`'s E0827 and `[gram.pat.or]`'s E0828 and E0401,
 /// at every pattern and parameter list the body walk reaches (items, impl
 /// methods, nested fns, closures), every one, earliest span first —
 /// `crate::patnames` says what each judges. The checker reports them at its
@@ -789,7 +789,7 @@ pub fn pattern_names_check(program: &Program) -> Vec<Diag> {
     diags
 }
 
-/// `[type.row.defer]` (s196, E0611): a `?` anywhere inside a `defer` or
+/// `[type.row.defer]` (wolf-lang#509, E0611): a `?` anywhere inside a `defer` or
 /// `errdefer` expression, outside a closure literal, at the `?` expression's
 /// span. Every body is walked — items, impl methods, nested fns, closures.
 #[must_use]
@@ -1206,7 +1206,7 @@ pub(crate) fn each_child_with_blocks<'a>(expr: &'a Expr, v: &mut dyn FnMut(Child
 // ---------------------------------------------------------------------------
 
 /// One local: its name, what its binding recorded, and the type it
-/// declared, when it declared one (s288).
+/// declared, when it declared one (#356).
 type LocalEntry = (String, Option<Known>, Option<Type>);
 
 /// The walk's view of one module: what resolves a callee and names an enum.
@@ -1220,7 +1220,7 @@ struct Scope<'a> {
     /// Locals, innermost last; a name maps to what its binding recorded.
     locals: Vec<Vec<LocalEntry>>,
     findings: Vec<Finding>,
-    /// s288: the module's type declarations, for what a pattern binds
+    /// #356: the module's type declarations, for what a pattern binds
     /// (`crate::patnames`).
     index: &'a crate::patnames::TypeIndex<'a>,
     /// wolf-interp#400: the row a `?` here propagates into, innermost last —
@@ -1244,7 +1244,7 @@ impl Scope<'_> {
             .and_then(|(_, known, _)| known.clone())
     }
 
-    /// s288: the type a local's binding declared, when it declared one.
+    /// #356: the type a local's binding declared, when it declared one.
     fn declared(&self, expr: &Expr) -> Option<Type> {
         match &*expr.kind {
             ExprKind::Group(inner) => self.declared(inner),
@@ -1297,7 +1297,7 @@ impl Scope<'_> {
         }
     }
 
-    /// s288: what a pattern or a parameter list binds (`crate::patnames`),
+    /// #356: what a pattern or a parameter list binds (`crate::patnames`),
     /// its refusals kept as findings of their own kind.
     fn names(&mut self, judge: impl FnOnce(&crate::patnames::TypeIndex<'_>, &str, &mut Vec<Diag>)) {
         let mut out = Vec::new();
@@ -1543,7 +1543,7 @@ impl Scope<'_> {
                         .any(|tag| decl.generics.iter().any(|g| g.name.name == *tag));
                     return (!tail && !self.names_a_generic(&row)).then_some(row);
                 }
-                // `-> !T`: the row its body infers, closed (is69's
+                // `-> !T`: the row its body infers, closed (#177's
                 // `rowinfer`); a body that reader cannot read is not judged.
                 crate::rowinfer::inferred_ok(ret)?;
                 let tags = crate::rowinfer::row_of(self.program, &home, &decl.name.name)?;
@@ -2126,7 +2126,7 @@ mod tests {
             diag.message
         );
         assert_eq!(&source[diag.span.start..diag.span.end], "match probe(1)");
-        // s197's row: no arm spells `Line`, and the match is still refused.
+        // wolf-lang#510's row: no arm spells `Line`, and the match is still refused.
         let silent = program(
             "enum Shape { Dot, Line(int) }\nfn pick(n: int) -> Shape ! {Line(int)} { Shape.Dot }\nfn main() -> !int {\n    match pick(1) { Dot => 0, _ => 1 }\n}\n",
         );

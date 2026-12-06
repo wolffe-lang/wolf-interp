@@ -5,7 +5,7 @@
 //! The first error wins. There are no error nodes, no resynchronisation points,
 //! no "expected `)`, inserting one" heuristics. A parse either yields a tree or
 //! yields exactly one [`Diag`] — span, code, and the `[gram.…]` clause whose
-//! production failed. This is a deliberate is01 non-target: divergence from the
+//! production failed. This is a deliberate `4d9ed236` non-target: divergence from the
 //! compiler's *recovered* parse of ill-formed input is acceptable and
 //! interesting, and the differential protocol only compares the first
 //! diagnostic anyway (`[proto.cmp.phase]`).
@@ -135,13 +135,13 @@ pub const CHOICES: &[(&str, &str)] = &[
     ),
 ];
 
-/// Choices is01 published that the pin bump to `[gram.lex.rails]` + the seven
+/// Choices `4d9ed236` published that the pin bump to `[gram.lex.rails]` + the seven
 /// sibling amendments **closed**. Kept as a table, not deleted, because the
 /// point of the divergence pipeline is that a filed gap has a visible fate:
 /// each row names the clause that now decides it, and a test asserts the
 /// implementation still behaves the way the amendment says.
 ///
-/// This is the is01→is02 CHOICES ledger update in machine-readable form.
+/// This is the `4d9ed236`→`2db56b73` CHOICES ledger update in machine-readable form.
 pub const CHOICES_RESOLVED: &[(&str, &str)] = &[
     (
         "gram.lex.rails",
@@ -183,12 +183,12 @@ pub const CHOICES_RESOLVED: &[(&str, &str)] = &[
 
 /// How deep syntactic nesting may go before the parser refuses.
 ///
-/// **Normative since the `[gram.lex.rails]` amendment**, which is01's fuzz
+/// **Normative since the `[gram.lex.rails]` amendment**, which `4d9ed236`'s fuzz
 /// smoke provoked: "expression/statement recursion depth **256** — deeper input
 /// is rejected with a diagnostic at the point the rail is hit. Both
 /// implementations enforce identical rail values (differential-tested)."
 ///
-/// is01 railed at 32 (the string rail's number, reused so there was one figure
+/// `4d9ed236` railed at 32 (the string rail's number, reused so there was one figure
 /// to argue about) and filed the gap; the amendment picked 256 and made it a
 /// differential-comparison surface, so the number here is the spec's, not a
 /// tolerance. The rail is still enforced with E0207 — the *code* remains this
@@ -332,7 +332,7 @@ pub enum Tier {
 /// runs even when the lexer failed — over the lexer's recovered token
 /// stream — and a parse error, an unclosed delimiter (reported at its
 /// opener, [`unclosed_delimiter`]) or a deferred lex finding that starts
-/// before the first lex error is the file's first diagnostic. Until is70
+/// before the first lex error is the file's first diagnostic. Until #189
 /// this machine stopped at the first lex error, wherever it sat.
 ///
 /// # Errors
@@ -342,7 +342,7 @@ pub fn first_of(lexed: &Lexed) -> Result<Parsed, Box<(Diag, Tier)>> {
     let parsed = parse(lexed);
     // The parse tier's candidates, in tie-break order (`min_by_key` keeps the
     // first of equals): a deferred lex finding (E0007) before the parse
-    // error at the same offset, as before is70; an unclosed delimiter next.
+    // error at the same offset, as before #189; an unclosed delimiter next.
     let mut parse_tier: Vec<Diag> = lexed.deferred.clone();
     if let Err(error) = &parsed {
         parse_tier.extend(unclosed_delimiter(&lexed.tokens, Some(error.span.start)));
@@ -556,7 +556,7 @@ fn group_closes(tokens: &[Token], from: usize, kind: char) -> bool {
 /// **E0202 at the opener** of a delimiter the parser can never close — "a
 /// boundary sits at its opener" (`[proto.record.first]`'s named
 /// consequence; wolf-interp#175 and #304). Two readings of the compiler's
-/// wreck, measured black-box against wolf 0.2.36 (is82: 45 shapes in
+/// wreck, measured black-box against wolf 0.2.36 (#312: 45 shapes in
 /// `tests/fixtures/is82/delims/`, pinned by `tests/mirror_is82.rs`), and
 /// the earliest report of either wins:
 ///
@@ -817,7 +817,7 @@ impl<'a> Parser<'a> {
     fn expected_type(&self, anchor: &'static str) -> Diag {
         match self.tok() {
             None => self.unexpected(anchor, "a type"),
-            // `[conc.proc.handle]` (s170, wolf-interp#130): the lowercase
+            // `[conc.proc.handle]` (wolf-lang#430, wolf-interp#130): the lowercase
             // `scope`/`proc` are the block and spawn KEYWORDS, never types,
             // and the refusal's help names the capitalised spelling.
             Some(Tok::Kw("scope")) => Diag::new(
@@ -1261,7 +1261,7 @@ impl<'a> Parser<'a> {
         }
 
         let (kind, anchor) = match self.tok() {
-            // `extern "c" let NAME: *T` (`[abi.link.extern]`, kw09): the
+            // `extern "c" let NAME: *T` (`[abi.link.extern]`, wolf-lang#576): the
             // binding keyword after the ABI string decides the form; the
             // `var`/`const` misspellings are read too, for E0821.
             Some(Tok::Kw("extern")) if self.extern_binding_ahead() => (
@@ -1324,7 +1324,7 @@ impl<'a> Parser<'a> {
                 self.expect_term("gram.item.use")?;
                 (ItemKind::ImportC(Box::new(literal)), "gram.item.use")
             }
-            // `[gram.item.error]` (s158): `error` is CONTEXTUAL — the
+            // `[gram.item.error]` (wolf-lang#357): `error` is CONTEXTUAL — the
             // keyword only in item position with an `IDENT` and an `=` after
             // it. Two tokens of lookahead decide, so `error(reason)`, a field
             // or a binding named `error` and `error = 1` all keep parsing as
@@ -1760,7 +1760,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `error_item ::= 'error' IDENT '=' error_row TERM?` — `[gram.item.error]`
-    /// (s158, wolf-lang#36; wolf-interp#106).
+    /// (wolf-lang#357, wolf-lang#36; wolf-interp#106).
     ///
     /// The right-hand side is exactly `error_row`, so an alias composes by
     /// naming another alias in an entry; the checker flattens at use
@@ -1907,7 +1907,7 @@ impl<'a> Parser<'a> {
         let name = self.expect_ident(anchor)?;
         let generics = self.parse_generics()?;
         // `trait_item ::= 'trait' IDENT generics? ('{' trait_member* '}' |
-        // '=' bound TERM?)` — the `=` form is the alias bound (s155,
+        // '=' bound TERM?)` — the `=` form is the alias bound (wolf-lang#328,
         // `[type.trait.op.alias]`): `trait Num = Add + Sub + … + Ord`
         // declares no members. Its TERM is optional exactly as a type
         // alias's is (`type_item ::= … TERM?`).
@@ -2080,7 +2080,7 @@ impl<'a> Parser<'a> {
     }
 
     /// A postfix row position admits a bare `path` (`[gram.item.error]`,
-    /// s158): `! IoErrors` is `! {IoErrors}`, the same one-entry row with
+    /// wolf-lang#357): `! IoErrors` is `! {IoErrors}`, the same one-entry row with
     /// the braces off. A path there that names no alias is one tag, exactly
     /// as `{tag}` is — resolution decides, the same way in both spellings.
     fn parse_row_or_bare_path(&mut self) -> PResult<ErrorRow> {
@@ -2296,7 +2296,7 @@ impl<'a> Parser<'a> {
         // lookahead keeps `!` unambiguous: only `! {` continues a type —
         // `!=` lexes as one token, and a bare `!` after a type is the next
         // construct's business (`[gram.amb.bang]`).
-        // s158 (`[gram.item.error]`): `! IDENT` continues a type too — the
+        // wolf-lang#357 (`[gram.item.error]`): `! IDENT` continues a type too — the
         // bare spelling of a one-entry row. `!=` still lexes as one token
         // and a bare `!` after a type is still the next construct's.
         while self.at(&Tok::Bang)
@@ -2367,7 +2367,7 @@ impl<'a> Parser<'a> {
     /// at bracket depth zero — looking for a **binary** arithmetic operator. It
     /// is binary exactly when the token before it could end an operand, which
     /// is what keeps `Foo[*u8]`'s prefix `*` a raw-pointer type and makes
-    /// `Buf[N *2]`'s a multiplication. No backtracking: is01's parser has none
+    /// `Buf[N *2]`'s a multiplication. No backtracking: `4d9ed236`'s parser has none
     /// and this does not introduce any.
     fn type_arg_is_const_expr(&self) -> bool {
         let mut depth = 0i32;
@@ -2554,7 +2554,7 @@ impl<'a> Parser<'a> {
                 } else if path.is_single() {
                     PatKind::Binding(path.segments.into_iter().next().expect("single"))
                 } else {
-                    // `[gram.pat.nullary]` (s157, wolf-lang#162): a bare
+                    // `[gram.pat.nullary]` (wolf-lang#358, wolf-lang#162): a bare
                     // dotted path is a pattern — a payload-less enum variant
                     // or row tag. Until the v0.2.14 pin the grammar had no
                     // bare `path` production and this parser answered E0201
@@ -3400,7 +3400,7 @@ impl<'a> Parser<'a> {
     ///
     /// The **primary span is the opening `{`**, per the amended §9 reservation
     /// ("E0006 (struct literal in condition; primary span = the opening `{`)").
-    /// is01 spanned the whole `Point { x: 0 }` and reported the ambiguity
+    /// `4d9ed236` spanned the whole `Point { x: 0 }` and reported the ambiguity
     /// upward; the amendment picked the brace, because the brace is the token
     /// whose reading is contested — the path before it is a perfectly good
     /// expression under either reading.
@@ -3581,7 +3581,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `list_lit ::= '[' (expr (',' expr)* ','?)? ']'` — `[gram.expr.list]`
-    /// (s158, wolf-lang#154; wolf-interp#106).
+    /// (wolf-lang#357, wolf-lang#154; wolf-interp#106).
     ///
     /// **Position settles the clash with indexing, and nothing else does.**
     /// This is reached only from [`Self::parse_primary`], so the `[` here
@@ -3653,7 +3653,7 @@ impl<'a> Parser<'a> {
     /// `if_expr ::= 'if' expr 'then'? block ('else' (if_expr | block))?`
     ///          `| 'if' expr 'then' expr  ('else' (if_expr | expr))?`
     ///
-    /// The two spellings of `if` (`[gram.expr.if]`, wolf-lang#307, s151;
+    /// The two spellings of `if` (`[gram.expr.if]`, wolf-lang#307, wolf-lang#317;
     /// wolf-interp#90). The braced form is `if c { a } else { b }`; a `then`
     /// before the block is optional and dropped. The bare form is
     /// `if c then a else b`: `then` is required there because it is the token
@@ -3674,7 +3674,7 @@ impl<'a> Parser<'a> {
     /// a bool named `then` reads the identifier as the condition, and
     /// `less.then(greater)` is a member the postfix parser consumed before
     /// this position was reached. §6.2 (`[gram.inv.ctx]`) names it since
-    /// s154 (wolf-lang#318), so it sits in [`lex::CONTEXTUAL`] with the other
+    /// wolf-lang#338 (wolf-lang#318), so it sits in [`lex::CONTEXTUAL`] with the other
     /// eleven; `tests/spec_extract.rs` holds that list to §6.2's prose in
     /// both directions.
     ///
@@ -3999,7 +3999,7 @@ impl<'a> Parser<'a> {
         let start = self.expect_kw("region", anchor)?.start;
 
         // Value form: `region()`, `region(rc)`, `region(pool(Node))`, and
-        // s132's cap arms `region(cap: n)` / `region(rc, cap: n)` —
+        // wolf-lang#204's cap arms `region(cap: n)` / `region(rc, cap: n)` —
         // strategy first, cap last (`[mem.region.cap.1]`).
         if self.at(&Tok::LParen) {
             self.advance();
@@ -4410,7 +4410,7 @@ pub const PRECEDENCE_TIERS: usize = 13;
 /// One node per line: `span  clause-anchor  node`, indented by tree depth. The
 /// clause anchor is the point: every line names the `[gram.…]` production that
 /// built it, so a divergence report can be read against the spec document
-/// without a decoder ring, and is02 inherits the citation for free.
+/// without a decoder ring, and `2db56b73` inherits the citation for free.
 #[must_use]
 pub fn trace(unit: &Unit) -> String {
     let mut out = String::new();
@@ -4786,7 +4786,7 @@ mod tests {
         assert_eq!(tiers.last(), Some(&15));
     }
 
-    // -- `[gram.item.trait]`'s `=` form: the alias bound (s155, #92) --------
+    // -- `[gram.item.trait]`'s `=` form: the alias bound (wolf-lang#328, #92) --------
 
     #[test]
     fn a_trait_alias_parses_as_a_memberless_trait_carrying_its_bound() {
@@ -4834,7 +4834,7 @@ mod tests {
 
     #[test]
     fn a_bare_dotted_path_is_a_pattern() {
-        // `[gram.pat.nullary]` (s157): `closed_pattern ::= … | path`. Through
+        // `[gram.pat.nullary]` (wolf-lang#358): `closed_pattern ::= … | path`. Through
         // the v0.2.12 pin this was E0201 ("a dotted path in a pattern must
         // carry a payload") on both machines; the clause retired the refusal,
         // in or-patterns and `else |pat|` handlers as much as in arms.
@@ -4929,7 +4929,7 @@ mod tests {
 
     #[test]
     fn a_struct_pattern_parses_in_binder_positions() {
-        // `[gram.pat.struct]` (s129, #179): `path '{' field_pat
+        // `[gram.pat.struct]` (wolf-lang#186, #179): `path '{' field_pat
         // (',' field_pat)* ','? '..'? '}'` — shorthand, explicit
         // `field: pattern`, nesting, the trailing `..`, and a `for` header.
         let unit = parses(
@@ -5035,7 +5035,7 @@ mod tests {
         assert_eq!(d.code, diag::E_STRUCT_LIT_IN_COND);
     }
 
-    /// wolf-interp#159 (s190's reading): `W { xs }` is `W { xs: xs }` — the
+    /// wolf-interp#159 (wolf-lang#488's reading): `W { xs }` is `W { xs: xs }` — the
     /// shorthand carries the value node the longhand spells, the path `xs` at
     /// the name's span, so no pass can read it as anything else.
     #[test]
@@ -5093,7 +5093,7 @@ mod tests {
     }
 
     /// `fn_body ::= block | TERM /* absent only before the enclosing '}' */`
-    /// — s154's amendment to §2.3 (wolf-lang#332), and BOTH of its halves.
+    /// — wolf-lang#338's amendment to §2.3 (wolf-lang#332), and BOTH of its halves.
     ///
     /// lupin 0.1.32 accepted `trait Add { fn add(self, other: Self) -> Self }`
     /// on one line while wolfc answered E0201 with the caret on the trait's
@@ -5104,7 +5104,7 @@ mod tests {
     /// with another declaration after it on the same line is still E0201.
     /// Nothing in this tree pinned that, so a permissive drift on the second
     /// half would have looked exactly like the first half landing
-    /// (wolf-interp#100 §2; is46 measured the row matching wolfc at [28,30]).
+    /// (wolf-interp#100 §2; #101 measured the row matching wolfc at [28,30]).
     #[test]
     fn a_bodyless_trait_member_may_omit_its_term_only_before_the_closing_brace() {
         parses("trait Add {\n    fn add(self, other: Self) -> Self\n}\n");
@@ -5113,7 +5113,7 @@ mod tests {
 
         // E0201, the generic unexpected-token code, at the `fn` that should
         // have been a TERM — the same code wolfc answers on its own reduction
-        // (is46 measured it at [28,30]), not E0204 "expected a function body".
+        // (#101 measured it at [28,30]), not E0204 "expected a function body".
         let d = rejects("trait Two { fn a(self) -> int fn b(self) -> int }\n");
         assert_eq!(d.code, diag::E_UNEXPECTED_TOKEN, "{d:?}");
         assert_eq!(d.anchor, "gram.item.fn");
@@ -5223,7 +5223,7 @@ mod tests {
         // token with the right anchor — that half is the differential's and
         // it must not move. What was missing is the half a LEARNER needs:
         // the counterparty grew a machine-applicable "add the comma" in
-        // s131/s132 and the strict implementation, the one that has always
+        // wolf-lang#202 and wolf-lang#204 and the strict implementation, the one that has always
         // demanded the comma, was the one that would not say so.
         //
         // Each row: the source, the anchor, the byte the E0201 sits on (the
@@ -5340,7 +5340,7 @@ mod tests {
         assert_eq!(unit.items.len(), 1);
     }
 
-    /// `[gram.expr.region]`, s132's amendment: the cap production, both arms.
+    /// `[gram.expr.region]`, wolf-lang#204's amendment: the cap production, both arms.
     #[test]
     fn the_region_cap_production_parses_on_both_creation_forms() {
         for source in [
@@ -5386,7 +5386,7 @@ mod tests {
         assert_eq!(d.code, diag::E_UNEXPECTED_TOKEN);
     }
 
-    // --- `[gram.expr.if]`: the two spellings of `if` (s151, wolf-interp#90) --
+    // --- `[gram.expr.if]`: the two spellings of `if` (wolf-lang#317, wolf-interp#90) --
 
     /// The bare `if` in value position: a brace-less block per branch.
     fn bare_if_shape(source: &str) -> (Block, Option<Expr>) {
@@ -5623,7 +5623,7 @@ mod tests {
         }
         // At the end of the file the `(` never closes, and the compiler's
         // E0202 at the opener is the first diagnostic, before the keyword's
-        // E0206 (is82, wolf-interp#304: wolf 0.2.36 answers `[4,5]` on both).
+        // E0206 (#312, wolf-interp#304: wolf 0.2.36 answers `[4,5]` on both).
         for source in ["fn f(p: proc", "fn f(p: "] {
             let d = rejects(source);
             assert_eq!(d.code, diag::E_UNEXPECTED_EOF, "{source}");
@@ -5631,7 +5631,7 @@ mod tests {
         }
     }
 
-    // -- `[gram.expr.list]` (s158, wolf-interp#106) -----------------------
+    // -- `[gram.expr.list]` (wolf-lang#357, wolf-interp#106) -----------------------
 
     fn body_tail(unit: &Unit) -> &Expr {
         let ItemKind::Fn(decl) = &unit.items[0].kind else {
@@ -5707,7 +5707,7 @@ mod tests {
     fn a_list_literal_left_open_is_e0202_at_its_opener() {
         // `[proto.record.first]` (wolf-interp#175): a `[` a later `}` leaves
         // open is E0202 at the `[`, which starts before the `}` the parser
-        // stops at — the compiler's answer, measured. Until is70, E0201 at
+        // stops at — the compiler's answer, measured. Until #189, E0201 at
         // the `}`.
         let source = "fn f() -> int { [1, 2 }\n";
         let diag = rejects(source);
@@ -5720,7 +5720,7 @@ mod tests {
         );
     }
 
-    // -- `[gram.item.error]` (s158, wolf-interp#106) ----------------------
+    // -- `[gram.item.error]` (wolf-lang#357, wolf-interp#106) ----------------------
 
     #[test]
     fn an_error_item_names_a_set_of_tags_and_error_is_contextual() {
@@ -5768,7 +5768,7 @@ mod tests {
         assert_eq!(&source[diag.span.start..diag.span.end], "..");
         assert_eq!(diag.anchor, "gram.item.error");
         // `error` with no `=` after the name is not the item — the identifier,
-        // which starts no declaration at the top level: E0203 since is70
+        // which starts no declaration at the top level: E0203 since #189
         // (wolf-interp#175), the compiler's answer at [0,5], measured.
         let diag = rejects("error Loose {none}\n");
         assert_eq!(diag.code, diag::E_EXPECTED_DECLARATION);

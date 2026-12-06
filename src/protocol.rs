@@ -132,7 +132,7 @@ pub struct Diagnostic {
     /// Byte-offset half-open span `[start, end)`.
     pub span: [u64; 2],
     pub severity: String,
-    /// `[proto.record.diag]`'s file index (wolf-lang#437, the shape s181
+    /// `[proto.record.diag]`'s file index (wolf-lang#437, the shape wolf-lang#454
     /// fixed): the index into the record's `files` table of the file this
     /// span is an offset into. Present on EVERY diagnostic when the record
     /// carries `files`, absent on all of them otherwise — and absent names
@@ -141,7 +141,7 @@ pub struct Diagnostic {
     pub file: Option<u64>,
 }
 
-/// One warning observation: `{code, span}` (`[proto.record.warn]`, s67).
+/// One warning observation: `{code, span}` (`[proto.record.warn]`, wolf-lang `5fb500e`).
 ///
 /// Severity is not repeated — the array is warnings by definition. The same
 /// observations ride `diagnostics` with `"severity": "warning"`.
@@ -181,7 +181,7 @@ pub struct ObservationRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warnings: Option<Vec<Warning>>,
     pub verdict: Verdict,
-    /// `[proto.record.trap]` (s169; wolf-interp#129 item 2): the program's
+    /// `[proto.record.trap]` (wolf-lang#427; wolf-interp#129 item 2): the program's
     /// own words for its fault — a failing `assert(cond, msg)`'s `msg` —
     /// present only on a `trap(kind)` verdict and only where this machine
     /// holds the text; honest-absent otherwise. Never compared

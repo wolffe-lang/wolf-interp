@@ -20,7 +20,7 @@
 //!
 //! Trivia is dropped: comments and whitespace produce no tokens. The
 //! interpreter never reprints source (the formatter is compiler-side), so
-//! there is nothing for losslessness to buy (is01 non-target).
+//! there is nothing for losslessness to buy (`4d9ed236` non-target).
 //!
 //! Totality: the lexer runs to the end of the input over arbitrary bytes,
 //! producing error tokens and diagnostics rather than stopping. It performs
@@ -50,10 +50,10 @@ pub const KEYWORDS: [&str; 50] = [
 /// therefore absent from this list, which holds only the words a production
 /// tests for.
 ///
-/// `then` (`[gram.expr.if]`, wolf-lang s151) was contextual by the clause's
+/// `then` (`[gram.expr.if]`, wolf-lang#317) was contextual by the clause's
 /// own word — "contextual, not reserved" — while §6.2 did not name it, so it
-/// sat outside this list from is45 with the omission filed upstream
-/// (wolf-lang#318, wolf-interp#100). s154 amended §6.2: it reads "`self`
+/// sat outside this list from #93 with the omission filed upstream
+/// (wolf-lang#318, wolf-interp#100). wolf-lang#338 amended §6.2: it reads "`self`
 /// (receiver), `then` (after a complete `if` condition, `[gram.expr.if]`)"
 /// at this pin, and the word joins the list in the same change as the pin
 /// that carries the sentence. Nothing in the parser moves — `then` was always
@@ -517,7 +517,7 @@ pub fn lex(src: &str) -> Lexed {
     }
 }
 
-/// The REPL's continuation predicate (is08): is `src`, as typed so far, a
+/// The REPL's continuation predicate (`7730fc52`): is `src`, as typed so far, a
 /// complete input?
 ///
 /// This runs the real lexer and asks the real `[gram.lex.newline]` machinery
@@ -1200,7 +1200,7 @@ impl<'a> Lexer<'a> {
 
     // -- char literals -----------------------------------------------------
 
-    /// `[gram.lex.char]` (s121, D58): one Unicode scalar value between single
+    /// `[gram.lex.char]` (wolf-lang `a900b8c`, D58): one Unicode scalar value between single
     /// quotes, with the string escape set plus `\'`. Malformed shapes are
     /// **E0110** with an [`Tok::Error`] token, one report each: an empty `''`;
     /// more than one scalar (a base-plus-combining-accent pair included — a

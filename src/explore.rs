@@ -1,11 +1,11 @@
-//! The schedule explorer — is07: bounded exhaustive interleaving search over
-//! the is06 machine's reified `sched-ev/0` decision stream.
+//! The schedule explorer — `7a0de96a`: bounded exhaustive interleaving search over
+//! the `859df403` machine's reified `sched-ev/0` decision stream.
 //!
 //! # Architecture: stateless, replay-based (VeriSoft lineage)
 //!
 //! No interpreter state is ever checkpointed. To explore a sibling branch the
 //! explorer re-executes from the root with the decision prefix *forced*
-//! ([`crate::eval::sched::Plan`]); is06's determinism makes the replay exact,
+//! ([`crate::eval::sched::Plan`]); `859df403`'s determinism makes the replay exact,
 //! and the completeness assertion makes it *checked*: every forced decision
 //! carries the alternatives the recording run saw, and any mismatch — a
 //! decision that escaped the registered schedule points — is a hard error,
@@ -14,7 +14,7 @@
 //!
 //! # The branch alphabet
 //!
-//! Exactly is06's enumeration ([`crate::eval::sched`]): everything that blocks
+//! Exactly `859df403`'s enumeration ([`crate::eval::sched`]): everything that blocks
 //! or chooses flows through `State::decide`, which the machine reaches at two
 //! kinds of point — **which ready task runs next** (spawn commits, unparks,
 //! channel pairings, `when` grants, timer fires, cancellation and exit
@@ -58,14 +58,14 @@
 //! guard). Pruning never suppresses an outcome: every *executed* schedule is
 //! still run to completion and judged by every oracle.
 //!
-//! # Seeds — the s36 correspondence contract, one-sided today
+//! # Seeds — the wolf-lang `9c337ba` correspondence contract, one-sided today
 //!
 //! A failing schedule is emitted as a `--seed=N` value whenever its choices
 //! pack into the 62-bit payload ([`crate::eval::sched::pack_schedule`]):
 //! `[proto.seed.equal]` then holds — equal seeds replay byte-identical
 //! records, output included. Streams that do not fit print the explicit
 //! `--schedule=ev:c0,c1,…` spelling. The encoding is provisional until the
-//! accepted s36 Phase A hook-design doc lands upstream; the compiler
+//! accepted wolf-lang `9c337ba` Phase A hook-design doc lands upstream; the compiler
 //! runtime's format has priority and this side re-pins to it.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -128,7 +128,7 @@ pub struct ScheduleOutcome {
     /// `exit(N)` / `trap(kind)` / `ub(anchor)` / `unsupported`.
     pub verdict: String,
     pub stdout: Vec<u8>,
-    /// The per-schedule leak assertion (is03's oracle, per explored schedule).
+    /// The per-schedule leak assertion (`ad995d98`'s oracle, per explored schedule).
     pub leaks: usize,
     pub live_cells: usize,
     pub host_leaks: usize,
@@ -200,7 +200,7 @@ pub struct Report {
     /// Distinct observable outcomes, in first-seen order. One entry =
     /// observably deterministic; more = schedule-dependent behavior.
     pub outcomes: Vec<ScheduleOutcome>,
-    /// The completeness violation, when a replay diverged — is06 leaked a
+    /// The completeness violation, when a replay diverged — `859df403` leaked a
     /// decision; a top-severity interpreter bug, never a program finding.
     pub divergence: Option<String>,
     /// Per-schedule oracle failures (leaks, forest breaks), with replays.

@@ -1,5 +1,5 @@
-//! The s38/s90 file family over REAL files — `[os.fs]`, `spec/11-os.md` §6
-//! (is48).
+//! The wolf-lang `5be3dd2` and wolf-lang `17ba766` file family over REAL files — `[os.fs]`, `spec/11-os.md` §6
+//! (#109).
 //!
 //! # Why this module exists at all
 //!
@@ -65,7 +65,7 @@
 //! `[os.fs.path.domain]` (wolf-lang#386, ruled 2026-09-24) makes the domain
 //! every path the host allows and lets an implementation that serves less
 //! decline the rest by name — "the boundary it declines at is resolved, not
-//! lexical". Until is55 the check here was lexical (any `..`, any absolute
+//! lexical". Until #139 the check here was lexical (any `..`, any absolute
 //! path), which refused `target/sub/../x` although it never leaves the tree
 //! and served a link that does; [`resolves_inside`] is the resolved check.
 
@@ -81,18 +81,18 @@ use super::value::{ElemTy, IntTy, Value};
 use super::{Machine, Signal};
 
 /// Whether this PROCESS observes its program in its own working directory —
-/// `lupin conform-run`'s door (is55).
+/// `lupin conform-run`'s door (#139).
 ///
 /// `[os.fs.path]`: "a relative path resolves against the process's working
 /// directory, on every tier". An observation embedded in a walk (the corpus
 /// harness, `diff-run`, the export, the explorer, the fuzzer, every test
 /// that observes in-process) runs many programs in one process and keeps
-/// is48's private root, which is what stops them interfering. The
+/// #109's private root, which is what stops them interfering. The
 /// `conform-run` CLI observes ONE program per process, like the compiler's
-/// `conform-run`, and until is55 it took the private root too — so a program
+/// `conform-run`, and until #139 it took the private root too — so a program
 /// reading a file its harness had put in the cwd, or writing through a link
 /// its setup had made there, answered `not_found`: a row about a directory
-/// the program was never run in. s182's `fs_path_symlink_in` witness is that
+/// the program was never run in. wolf-lang#453's `fs_path_symlink_in` witness is that
 /// row, and it was never about symlinks (`lupin run` served it at 0.1.38).
 static PROCESS_CWD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -141,7 +141,7 @@ pub(crate) struct FsTable {
     /// against. See [`FsTable::observation_root`]. `None` until first use,
     /// and never used at all by a live `lupin run`.
     root: Option<PathBuf>,
-    /// s215 (`[os.fs.chdir]`): the program's working directory once it has
+    /// #213 (`[os.fs.chdir]`): the program's working directory once it has
     /// moved it, canonical and absolute — `None` until the first
     /// `os_chdir`. It is this machine's, never the process's: the process
     /// runs many programs at once (the root's own reason), and the served
@@ -277,7 +277,7 @@ impl FsTable {
     /// Mint a handle. The first is [`FIRST_HANDLE`] (3): `0`, `1` and `2`
     /// are the process's standard streams (`[os.fs.std]`, wolf-lang#424),
     /// never a file's handle, and every negative is `io` for free. (Until
-    /// s199 the first handle was 1 here and 0 on the compiled lane; the
+    /// #171 the first handle was 1 here and 0 on the compiled lane; the
     /// clause makes both 3.)
     fn mint(&mut self, file: File) -> i128 {
         self.slots.push(Some(file));
@@ -336,7 +336,7 @@ impl FsTable {
         Ok(self.mint(file))
     }
 
-    /// s230 (`[os.fs.create.mode]`): `fs_open_perm(path, open, mode)` — the
+    /// #236 (`[os.fs.create.mode]`): `fs_open_perm(path, open, mode)` — the
     /// open, with the permission bits a creation uses (less the umask, the
     /// host's doing). The open mode is judged by [`open_options`] and the
     /// bits by the caller, both before this is reached.
@@ -372,7 +372,7 @@ impl FsTable {
         Err(FsErr::Row("unsupported"))
     }
 
-    /// s230 (`[os.fs.truncate]`): `fs_truncate(fd, len)` — the file behind
+    /// #236 (`[os.fs.truncate]`): `fs_truncate(fd, len)` — the file behind
     /// the handle becomes exactly `len` bytes; the offset does not move.
     /// A negative length is `invalid` before the handle is looked at; every
     /// host refusal is `io` ([`io_row`], which notes the host's number).
@@ -384,7 +384,7 @@ impl FsTable {
         file.set_len(len).map_err(io_row)
     }
 
-    /// s236 (`[os.fs.owner]`): `fs_set_owner_fd(fd, uid, gid)` — `fchown`
+    /// #244 (`[os.fs.owner]`): `fs_set_owner_fd(fd, uid, gid)` — `fchown`
     /// on the file behind the handle, 0, 1 and 2 the standard streams. The
     /// host comes before the handle (windows: `unsupported`, by name).
     #[cfg(unix)]
@@ -416,7 +416,7 @@ impl FsTable {
     }
 
     /// `fs_read_chunk(fd, n) -> List[byte]`: the byte twin of [`Self::read_text`].
-    /// `0`, `1` and `2` read the standard stream itself (`[os.fs.std]`, s200,
+    /// `0`, `1` and `2` read the standard stream itself (`[os.fs.std]`, #211,
     /// wolf-lang#405) through a duplicate, so the offset is the one the
     /// process shares with whoever started it.
     pub(crate) fn read_bytes(&mut self, handle: i128, want: i128) -> FsResult<Vec<u8>> {
@@ -457,7 +457,7 @@ impl FsTable {
     /// handle's cursor (wolf-interp#112). A read-only, closed or forged handle
     /// is `io` (probed on wolf 0.2.14, both tiers).
     ///
-    /// A standard stream (s200, `[os.fs.std]`) is written through a duplicate
+    /// A standard stream (#211, `[os.fs.std]`) is written through a duplicate
     /// here; `Machine::fs_call` routes `1` and `2` to the machine's capture
     /// before they reach this table, so only `0` arrives.
     pub(crate) fn write_bytes(&mut self, handle: i128, bytes: &[u8]) -> FsResult<()> {
@@ -491,7 +491,7 @@ impl FsTable {
         (0..FIRST_HANDLE as i128).contains(&handle) || self.file(handle).is_ok()
     }
 
-    /// s248 (`[os.fs.sync]`, wolf-lang#796; wolf-interp#268): `fs_sync(fd)` —
+    /// wolf-lang#804 (`[os.fs.sync]`, wolf-lang#796; wolf-interp#268): `fs_sync(fd)` —
     /// the bytes and the metadata behind a handle on the disk, through
     /// `File::sync_all` (`fsync(2)` on linux, `F_FULLFSYNC` on macOS,
     /// `FlushFileBuffers` on windows: the calls the clause names). 0..2 are
@@ -608,7 +608,7 @@ impl FsTable {
         Ok(())
     }
 
-    /// s215 (`[os.proc.pipe]`): a new pipe's read and write ends, as two
+    /// #213 (`[os.proc.pipe]`): a new pipe's read and write ends, as two
     /// handles of this table (both close-on-exec — std makes them so).
     pub(crate) fn pipe(&mut self) -> FsResult<(i128, i128)> {
         let (reader, writer) = std::io::pipe().map_err(|_| FsErr::Row("io"))?;
@@ -625,7 +625,7 @@ impl FsTable {
         Ok((self.mint(r), self.mint(w)))
     }
 
-    /// s215 (`[os.proc.fds]`): an owned duplicate of the file a handle
+    /// #213 (`[os.proc.fds]`): an owned duplicate of the file a handle
     /// names — for 0, 1 and 2 the process's standard stream — for a child
     /// to receive. `None` is a closed or forged handle (`io`).
     pub(crate) fn duplicate(&mut self, handle: i128) -> Option<File> {
@@ -635,7 +635,7 @@ impl FsTable {
         self.file(handle).ok()?.try_clone().ok()
     }
 
-    /// s215 (`[os.fs.isatty]`): whether a handle names a terminal. 0..2 ask
+    /// #213 (`[os.fs.isatty]`): whether a handle names a terminal. 0..2 ask
     /// the process's own streams (std answers that on every host, windows
     /// included); 3 and up the table. `None` is a closed or forged handle.
     pub(crate) fn is_terminal(&mut self, handle: i128) -> Option<bool> {
@@ -648,12 +648,12 @@ impl FsTable {
         }
     }
 
-    /// s215 (`[os.fs.chdir]`): the moved working directory, if any.
+    /// #213 (`[os.fs.chdir]`): the moved working directory, if any.
     pub(crate) fn moved_cwd(&self) -> Option<PathBuf> {
         self.cwd.clone()
     }
 
-    /// s215: move the working directory to `dir`, already resolved,
+    /// #213: move the working directory to `dir`, already resolved,
     /// contained and canonical.
     pub(crate) fn set_cwd(&mut self, dir: PathBuf) {
         self.cwd = Some(dir);
@@ -691,7 +691,7 @@ fn counted_write(writer: &mut impl Write, bytes: &[u8]) -> (usize, FsResult<()>)
 const FIRST_HANDLE: usize = 3;
 
 thread_local! {
-    /// s200 (wolf-lang#407, `[os.fs.error]`): the host's number for the fs
+    /// #211 (wolf-lang#407, `[os.fs.error]`): the host's number for the fs
     /// call in flight. `Machine::fs_call` clears it on entry and copies it
     /// into the task's word on the way out; the row mappers
     /// ([`open_row`], [`io_row`], [`path_row`], [`seek_row`]) set it when the
@@ -1096,11 +1096,11 @@ pub(crate) fn path_row(error: &std::io::Error) -> FsErr {
 
 /// [`path_row`] with the two kinds a caller answers differently:
 /// `exists` (`EEXIST`) and `cross_device` (`EXDEV`). For the calls whose row
-/// declares one of them — `fs_rename`, `fs_create_dir`, and s230's links and
+/// declares one of them — `fs_rename`, `fs_create_dir`, and #236's links and
 /// moded creations; `fs_answer` coarsens a tag the call does not declare.
 ///
 /// The host's number is noted HERE, for every kind (wolf-interp#235): until
-/// s230 the two arms were matched by `fs_rename` and `fs_create_dir`
+/// #236 the two arms were matched by `fs_rename` and `fs_create_dir`
 /// themselves, ahead of `path_row`, so `os_error()` read 0 after exactly
 /// those two rows where every compiler machine answers `EEXIST` and `EXDEV`.
 pub(crate) fn named_row(error: &std::io::Error) -> FsErr {
@@ -1121,7 +1121,7 @@ pub(crate) fn named_row(error: &std::io::Error) -> FsErr {
 /// NAME wherever they appear. Everything else about where a path lands is
 /// decided by [`resolves_inside`], against the tree, after resolution.
 ///
-/// Until is55 this was the whole check, and it was lexical: any `..`
+/// Until #139 this was the whole check, and it was lexical: any `..`
 /// component, any absolute path. `[os.fs.path.domain]` (wolf-lang#386, ruled
 /// 2026-09-24) says the boundary a confining implementation declines at "is
 /// resolved, not lexical: a path that stays inside the served tree after
@@ -1217,7 +1217,7 @@ pub(crate) enum Walk {
     /// The walk could not decide (a root that will not canonicalize, a link
     /// that cannot be read, a chain past the `ELOOP` bound). `stayed_inside`
     /// is whether every step it took was inside the tree — a loop of links
-    /// within it, which the host answers `ELOOP` for (is79: `fs_realpath`
+    /// within it, which the host answers `ELOOP` for (#276: `fs_realpath`
     /// answers that row, `[os.fs.realpath]`'s `loop=io`).
     Undecided { stayed_inside: bool },
 }
@@ -1287,7 +1287,7 @@ pub(crate) fn walk_from(root: &Path, path: &Path) -> Walk {
             }
         }
     }
-    // s215: compared in the host's plain spelling. On windows `root`
+    // #213: compared in the host's plain spelling. On windows `root`
     // canonicalizes to a verbatim path (`\\?\C:\…`) while an absolute
     // candidate — `os_cwd`'s own answer handed back to `os_chdir` — walks
     // from a plain `C:` prefix, and `Path::starts_with` tells the two
@@ -1304,7 +1304,7 @@ pub(crate) fn walk_from(root: &Path, path: &Path) -> Walk {
 // These take no handle and hold no state, so they are free functions rather
 // than [`FsTable`] methods. Each one names the row set it can answer.
 
-/// s248 (`[os.fs.sync]`, wolf-lang#796; wolf-interp#268): `fs_sync_dir` past
+/// wolf-lang#804 (`[os.fs.sync]`, wolf-lang#796; wolf-interp#268): `fs_sync_dir` past
 /// windows — the directory's entries on the disk. It is opened by
 /// `read_dir` first (`opendir`, which is `O_DIRECTORY`), so a name that is
 /// no directory is the host's `ENOTDIR` — `invalid` — a missing name
@@ -1325,7 +1325,7 @@ pub(crate) fn sync_dir(path: &Path) -> FsResult<()> {
     dir.sync_all().map_err(io_row)
 }
 
-/// s248 (`[os.fs.realpath]`): the rows of a canonical name the host refused —
+/// wolf-lang#804 (`[os.fs.realpath]`): the rows of a canonical name the host refused —
 /// `not_found` for a missing name (a dangling link and the empty path
 /// included), `io` for everything else (a loop, a component that is not a
 /// directory, a refused search), with the host's number.
@@ -1450,10 +1450,10 @@ pub(crate) fn modified_ms_of(path: &Path) -> FsResult<i128> {
     Ok(modified_ms(&meta)?)
 }
 
-// -- s218: the full stat record, the link's target, the typed listing ------
+// -- #218: the full stat record, the link's target, the typed listing ------
 //
 // Written from `[os.fs.stat]`, `[os.fs.readlink]` and `[os.fs.readdir]`
-// (wolf-lang#625, #626; spec/11-os.md §6 at the s218 head), never from
+// (wolf-lang#625, #626; spec/11-os.md §6 at the #218 head), never from
 // `wolf_rt::fs`.
 
 /// `[os.fs.stat]`'s kind word: 0 file, 1 directory, 2 anything else, 3 link,
@@ -1604,7 +1604,7 @@ pub(crate) fn read_dir_entries(path: &Path) -> FsResult<Vec<Vec<u8>>> {
     Ok(rows)
 }
 
-// -- s230: the calls that change a file -----------------------------------
+// -- #236: the calls that change a file -----------------------------------
 //
 // `[os.fs.mode]`, `[os.fs.create.mode]`, `[os.fs.symlink]`, `[os.fs.link]`,
 // `[os.fs.times]`. Each is the ONE call the Rust standard library makes for
@@ -1628,7 +1628,7 @@ pub(crate) fn set_mode(path: &Path, mode: u32) -> FsResult<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).map_err(|e| path_row(&e))
 }
 
-/// s236 (`[os.fs.owner]`): an owner word decoded — `Some(None)` leaves
+/// #244 (`[os.fs.owner]`): an owner word decoded — `Some(None)` leaves
 /// the id as it is (-1), `Some(Some(id))` sets it, `None` is the `invalid`
 /// row.
 pub(crate) fn owner_arg(v: i128) -> Option<Option<u32>> {
@@ -1639,7 +1639,7 @@ pub(crate) fn owner_arg(v: i128) -> Option<Option<u32>> {
     }
 }
 
-/// s236 (`[os.fs.owner]`): the rows of a refused owner change — the path
+/// #244 (`[os.fs.owner]`): the rows of a refused owner change — the path
 /// calls' kinds, and the host's `EINVAL` (an id with no mapping in this
 /// user namespace, a handle with no owner to change) as `invalid`.
 /// `ErrorKind::InvalidInput` is how the standard library spells that
@@ -1894,7 +1894,7 @@ impl Machine {
     /// property, and turning one into a row would hand a program's handler an
     /// arm the call never declared.
     pub(crate) fn fs_call(&mut self, name: &str, args: &[Value], span: Span) -> EvalOut {
-        // `[os.fs.error]` (s200, wolf-lang#407): every fallible call leaves
+        // `[os.fs.error]` (#211, wolf-lang#407): every fallible call leaves
         // the task its host number — 0 for a success or a failure decided
         // before the host; the three total predicates leave it alone.
         if matches!(name, "fs_exists" | "fs_is_dir" | "fs_is_file") {
@@ -2098,7 +2098,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer, span)
             }
-            // `[os.fs.copy]` (s200, wolf-lang#417): one read and one write
+            // `[os.fs.copy]` (#211, wolf-lang#417): one read and one write
             // through this machine's buffer — the bytes and offsets of the
             // compiled rungs, with the capture standing in for 1 and 2. Both
             // handles first, then `max`; zero bytes at a positive `max` is
@@ -2140,7 +2140,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer, span)
             }
-            // `[os.fs.seek]`, `[os.fs.tell]`, `[os.fs.read_at]` (s199,
+            // `[os.fs.seek]`, `[os.fs.tell]`, `[os.fs.read_at]` (#171,
             // wolf-lang#426): the handle's offset; `0`..`2` are the standard
             // streams (`[os.fs.std]`, #424).
             "fs_seek" => {
@@ -2237,7 +2237,7 @@ impl Machine {
                 });
                 self.fs_answer(name, answer, span)
             }
-            // s218 (`[os.fs.stat]`): the twenty-word record. `fs_stat`
+            // #218 (`[os.fs.stat]`): the twenty-word record. `fs_stat`
             // follows, so its containment is the family's resolved check;
             // `fs_lstat` follows no final link, so only the parent must
             // resolve inside the tree (`fs_contained_link`).
@@ -2275,7 +2275,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer, span)
             }
-            // s218 (`[os.fs.readlink]`): reading a link follows nothing.
+            // #218 (`[os.fs.readlink]`): reading a link follows nothing.
             "fs_read_link" => {
                 let path = self.fs_path_arg(args, 0, name)?;
                 let answer = self
@@ -2284,7 +2284,7 @@ impl Machine {
                 let answer = self.fs_byte_list(answer, name, span)?;
                 self.fs_answer(name, answer, span)
             }
-            // s218 (`[os.fs.readdir]`): one byte list per entry, kind first.
+            // #218 (`[os.fs.readdir]`): one byte list per entry, kind first.
             "fs_read_dir_entries" => {
                 let path = self.fs_path_arg(args, 0, name)?;
                 let answer = self
@@ -2363,7 +2363,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer, span)
             }
-            // s230 (`[os.fs.mode]`, `[os.fs.create.mode]`): a mode set and
+            // #236 (`[os.fs.mode]`, `[os.fs.create.mode]`): a mode set and
             // a mode at creation. The clause's order: SHAPE (`invalid`, the
             // bits — and for the open, its open mode first), then the HOST
             // (windows has no permission bits: the `unsupported` row), then
@@ -2394,7 +2394,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer, span)
             }
-            // s230 (`[os.fs.symlink]`): the target is stored verbatim and
+            // #236 (`[os.fs.symlink]`): the target is stored verbatim and
             // is no path of this machine's — only `path` is contained, and
             // as a call that follows no final link (the link is made AT the
             // name, whatever is there). An empty target is `invalid`.
@@ -2408,7 +2408,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s230 (`[os.fs.link]`): a second name. Neither path's final
+            // #236 (`[os.fs.link]`): a second name. Neither path's final
             // component is followed (`linkat`, no flag), so each is
             // contained by its parent.
             "fs_link" => {
@@ -2422,7 +2422,7 @@ impl Machine {
                     });
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s230 (`[os.fs.times]`): the two times, each one of three by
+            // #236 (`[os.fs.times]`): the two times, each one of three by
             // its nanosecond word; any other word is `invalid` before
             // anything else is looked at.
             "fs_set_times" => {
@@ -2448,7 +2448,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s236 (`[os.fs.owner]`): a file's owner and group. The clause's
+            // #244 (`[os.fs.owner]`): a file's owner and group. The clause's
             // order: SHAPE (`invalid`: an id that is neither -1 nor in
             // 0..=4294967294), then the HOST (windows has no owners: the
             // `unsupported` row), then containment, then the host's one
@@ -2470,7 +2470,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s236 (`[os.fs.owner]`): the same change on a handle
+            // #244 (`[os.fs.owner]`): the same change on a handle
             // (`fchown`); a closed or forged handle is `io`.
             "fs_set_owner_fd" => {
                 let fd = int_arg(args, 0, name)?;
@@ -2482,14 +2482,14 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s230 (`[os.fs.truncate]`): the length, on a handle.
+            // #236 (`[os.fs.truncate]`): the length, on a handle.
             "fs_truncate" => {
                 let fd = int_arg(args, 0, name)?;
                 let len = int_arg(args, 1, name)?;
                 let answer = self.shared_fs().truncate(fd, len).map(|()| Value::Unit);
                 self.fs_answer(name, answer, span)
             }
-            // s254 (`[os.fs.access]`; wolf-interp#278): `access(2)` by the
+            // wolf-lang#848 (`[os.fs.access]`; wolf-interp#278): `access(2)` by the
             // real ids, a final link followed. The mode's shape is decided
             // before the host (0, or a sum of 4, 2 and 1); windows answers
             // `unsupported` by name after it ([`access_call`]).
@@ -2504,7 +2504,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s248 (`[os.fs.sync]`, wolf-lang#796; ruling #93; wolf-interp#268):
+            // wolf-lang#804 (`[os.fs.sync]`, wolf-lang#796; ruling #93; wolf-interp#268):
             // the atomic save's two syncs. `fs_sync` on a handle
             // ([`FsTable::sync`]); `fs_sync_dir` answers windows
             // `unsupported` before the path is read (its directories are not
@@ -2528,7 +2528,7 @@ impl Machine {
                 };
                 self.fs_answer(name, answer.map(|()| Value::Unit), span)
             }
-            // s248 (`[os.fs.realpath]`, wolf-lang#797; wolf-interp#268): the
+            // wolf-lang#804 (`[os.fs.realpath]`, wolf-lang#797; wolf-interp#268): the
             // canonical name, `fs::canonicalize` — `realpath(3)` on unix,
             // `GetFinalPathNameByHandleW` on windows (the `\\?\` form), the
             // calls the clause names ([`Machine::fs_realpath`]).
@@ -2601,7 +2601,7 @@ impl Machine {
     /// this would be dead code and `-D warnings` red.
     #[cfg(unix)]
     pub(crate) fn fs_observation_base(&self) -> Result<Option<PathBuf>, Row> {
-        // s215: a unix-socket path resolves against the moved directory too.
+        // #213: a unix-socket path resolves against the moved directory too.
         if let Some(dir) = self.files().moved_cwd() {
             return Ok(Some(dir));
         }
@@ -2624,7 +2624,7 @@ impl Machine {
     /// `Err(())` when neither a private root nor the process cwd can be had;
     /// the caller turns that into `os_cwd`'s `io` row.
     pub(crate) fn fs_working_dir(&self) -> Result<PathBuf, ()> {
-        // s215 (`[os.fs.chdir]`): once the program has moved it, the moved
+        // #213 (`[os.fs.chdir]`): once the program has moved it, the moved
         // directory is the answer.
         if let Some(dir) = self.files().moved_cwd() {
             return Ok(dir);
@@ -2638,7 +2638,7 @@ impl Machine {
         self.files().observation_root_path().map_err(|_| ())
     }
 
-    /// s215 (`[os.fs.chdir]`): `os_chdir(path)`. The path is resolved and
+    /// #213 (`[os.fs.chdir]`): `os_chdir(path)`. The path is resolved and
     /// contained exactly as an fs call's (`[os.fs.path.domain]`: a directory
     /// outside the served tree is declined by name, as an open there is),
     /// canonicalized — the path `getcwd` would report — and must be a
@@ -2665,7 +2665,7 @@ impl Machine {
         self.fs_answer(name, answer, span)
     }
 
-    /// s215 (`[os.proc.pipe]`): `os_pipe()` — the pair as a tuple.
+    /// #213 (`[os.proc.pipe]`): `os_pipe()` — the pair as a tuple.
     pub(crate) fn os_pipe(&mut self, span: Span) -> EvalOut {
         let answer = self.shared_fs().pipe().map(|(r, w)| {
             Value::Tuple(vec![
@@ -2676,7 +2676,7 @@ impl Machine {
         self.fs_answer("os_pipe", answer, span)
     }
 
-    /// s215 (`[os.fs.isatty]`): `os_isatty(fd)`.
+    /// #213 (`[os.fs.isatty]`): `os_isatty(fd)`.
     pub(crate) fn os_isatty(&mut self, fd: i128, span: Span) -> EvalOut {
         let answer = self
             .shared_fs()
@@ -2686,7 +2686,7 @@ impl Machine {
         self.fs_answer("os_isatty", answer, span)
     }
 
-    /// s230: `fs_set_mode` / `fs_create_dir_mode` past their shape — the
+    /// #236: `fs_set_mode` / `fs_create_dir_mode` past their shape — the
     /// host posture, then containment, then the call.
     #[cfg(unix)]
     fn fs_mode_call(&self, name: &str, path: &str, mode: i128) -> FsResult<()> {
@@ -2706,7 +2706,7 @@ impl Machine {
         Err(FsErr::Row("unsupported"))
     }
 
-    /// s236: `fs_set_owner` past its shape — containment (the path's
+    /// #244: `fs_set_owner` past its shape — containment (the path's
     /// final link followed or not, as the call will), then the call.
     #[cfg(unix)]
     fn fs_owner_call(
@@ -2744,7 +2744,7 @@ impl Machine {
         Err(FsErr::Row("unsupported"))
     }
 
-    /// s230: `fs_open_perm` past its shape.
+    /// #236: `fs_open_perm` past its shape.
     #[cfg(unix)]
     fn fs_open_perm_call(&self, name: &str, path: &str, open: i128, mode: i128) -> FsResult<Value> {
         let bits = u32::try_from(mode).map_err(|_| FsErr::Row("invalid"))?;
@@ -2765,7 +2765,7 @@ impl Machine {
         Err(FsErr::Row("unsupported"))
     }
 
-    /// s230: `fs_symlink` past its shape.
+    /// #236: `fs_symlink` past its shape.
     #[cfg(unix)]
     fn fs_symlink_call(&self, name: &str, target: &str, path: &str) -> FsResult<()> {
         let resolved = self.fs_contained_link(path, name)?;
@@ -2791,7 +2791,7 @@ impl Machine {
     /// never leaves the tree, and served a symlink that does.
     fn fs_contained(&self, path: &str, name: &str) -> FsResult<PathBuf> {
         let candidate = contained(path, name)?;
-        // s215 (`[os.fs.chdir]`): a relative path resolves against the moved
+        // #213 (`[os.fs.chdir]`): a relative path resolves against the moved
         // directory once there is one; containment is still decided against
         // the served tree, which a directory change does not move.
         let candidate = match self.files().moved_cwd() {
@@ -2830,7 +2830,7 @@ impl Machine {
         }
     }
 
-    /// s218: containment for a call that does NOT follow the path's final
+    /// #218: containment for a call that does NOT follow the path's final
     /// component (`fs_lstat`, `fs_read_link`): the parent must resolve
     /// inside the served tree, and the last name is taken as written — a
     /// link inside the tree is served wherever it points, since reading it
@@ -2850,7 +2850,7 @@ impl Machine {
         }
     }
 
-    /// s248 (`[os.fs.realpath]`): `fs_realpath(path)`. A query of names that
+    /// wolf-lang#804 (`[os.fs.realpath]`): `fs_realpath(path)`. A query of names that
     /// reads no file's bytes and writes nothing — and still answered only
     /// inside the tree this machine serves (`[os.fs.path.domain]`): a path
     /// whose resolution leaves it, or whose canonical name lies outside it,
@@ -3086,7 +3086,7 @@ fn fs_bytes_arg(args: &[Value], at: usize, name: &str) -> Result<Result<Vec<u8>,
     Ok(Ok(bytes))
 }
 
-/// s215: `canonicalize`'s answer as the host's `getcwd` spells it. On
+/// #213: `canonicalize`'s answer as the host's `getcwd` spells it. On
 /// windows the call answers a verbatim path (`\\?\C:\…`, `\\?\UNC\…`)
 /// the host's current-directory call never reports, so `os_cwd` after a
 /// change back to the first directory would compare unequal (the compiler's
@@ -3209,9 +3209,9 @@ mod tests {
             assert!(matches!(table.close(forged), Err(FsErr::Row("io"))));
             assert!(matches!(table.read_text(forged, 4), Err(FsErr::Row("io"))));
         }
-        // s199 (`[os.fs.std]`, wolf-lang#424): 0, 1 and 2 are the standard
+        // #171 (`[os.fs.std]`, wolf-lang#424): 0, 1 and 2 are the standard
         // streams — no open answers them, so `close` stays `io` there.
-        // Since s200 (wolf-lang#405) the reads SERVE them: a read of zero
+        // Since #211 (wolf-lang#405) the reads SERVE them: a read of zero
         // bytes answers the empty text without touching the stream, whatever
         // the test runner wired; `fstat` and the bytes themselves are not
         // asserted here, because what is on the descriptors is the runner's
@@ -3244,7 +3244,7 @@ mod tests {
 
     #[test]
     fn the_first_handle_is_three() {
-        // s199 (`[os.fs.std]`, wolf-lang#424): 0, 1 and 2 are the standard
+        // #171 (`[os.fs.std]`, wolf-lang#424): 0, 1 and 2 are the standard
         // streams on every machine, so the first open answers 3 here and on
         // the compiled lanes alike (it was 1 here and 0 there).
         let dir = scratch("fs-first-handle");
@@ -3708,7 +3708,7 @@ mod tests {
         assert_eq!(stat[0], 2, "a fifo classifies as kind 2");
     }
 
-    /// s218 (`[os.fs.stat]`, `[os.fs.readlink]`): a link against its target
+    /// #218 (`[os.fs.stat]`, `[os.fs.readlink]`): a link against its target
     /// — lstat answers the link (kind 3, its size the target's length),
     /// stat the target; a dangling link is `not_found` to stat only; the
     /// record's unix words agree with the host's metadata.
@@ -3754,7 +3754,7 @@ mod tests {
     }
 
     /// wolf-interp#235: `exists` and `cross_device` leave the host's number
-    /// behind like every other host refusal. Until s230 `fs_create_dir` and
+    /// behind like every other host refusal. Until #236 `fs_create_dir` and
     /// `fs_rename` matched those two kinds ahead of `path_row`, the only
     /// place the number was noted, so `os_error()` read 0 after them.
     #[test]
@@ -3775,7 +3775,7 @@ mod tests {
         }
     }
 
-    /// s230 (`[os.fs.times]`): the nanosecond word chooses among three.
+    /// #236 (`[os.fs.times]`): the nanosecond word chooses among three.
     #[test]
     fn the_time_words_decode() {
         assert_eq!(time_arg(5, 0), Some(TimeArg::At(5, 0)));
@@ -3799,7 +3799,7 @@ mod tests {
         );
     }
 
-    /// s230 (`[os.fs.link]`, `[os.fs.truncate]`), every host: a second name
+    /// #236 (`[os.fs.link]`, `[os.fs.truncate]`), every host: a second name
     /// is the same file and never replaces; a length is set on a handle and
     /// a negative one is `invalid` before the handle is looked at.
     #[test]
@@ -3834,7 +3834,7 @@ mod tests {
         assert!(matches!(table.truncate(fd, 0), Err(FsErr::Row("io"))));
     }
 
-    /// s230 (`[os.fs.mode]`, `[os.fs.symlink]`, `[os.fs.times]`), unix: the
+    /// #236 (`[os.fs.mode]`, `[os.fs.symlink]`, `[os.fs.times]`), unix: the
     /// bits become exactly the mode and a link is followed; a link stores
     /// its target verbatim and is never made over an entry; times are set
     /// to the nanosecond, one left alone; and a link's OWN times are
@@ -3926,7 +3926,7 @@ mod tests {
         assert_eq!((md.mtime(), md.mtime_nsec()), (900_000_000, 3));
     }
 
-    /// s218 (`[os.fs.readdir]`): the listing carries each entry's own kind
+    /// #218 (`[os.fs.readdir]`): the listing carries each entry's own kind
     /// and its name's bytes; the set is pinned, the order is the host's.
     #[cfg(unix)]
     #[test]

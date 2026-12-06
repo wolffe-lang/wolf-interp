@@ -7,7 +7,7 @@
 //! numbered event from the closed `sched-ev/0` taxonomy (`[conc.det.events]`).
 //! The same program with the same seed produces a byte-identical trace, twice,
 //! forever; `--seed=N` selects the schedule and replays it exactly
-//! (`[conc.det.seed]`). This is the foundation is07's explorer permutes: a
+//! (`[conc.det.seed]`). This is the foundation `7a0de96a`'s explorer permutes: a
 //! schedule is exactly a sequence of these decisions, nothing more.
 //!
 //! # Single-threaded by construction
@@ -23,7 +23,7 @@
 //! # Schedule points, enumerated exhaustively
 //!
 //! Anything that blocks or chooses goes through this module — the sprint's
-//! target 1, which is07 asserts completeness against:
+//! target 1, which `7a0de96a` asserts completeness against:
 //!
 //! 1. **spawn commit** — [`Sched::spawn_task`] (`[conc.task.spawn]`)
 //! 2. **scope join** — [`Sched::join_scope`] (`[conc.task.join]`)
@@ -62,7 +62,7 @@ pub type MutexId = usize;
 pub type ProcId = usize;
 
 // ---------------------------------------------------------------------------
-// The decision stream, reified — is07's branch alphabet
+// The decision stream, reified — `7a0de96a`'s branch alphabet
 // ---------------------------------------------------------------------------
 
 /// Which alphabet a recorded decision draws from (`[conc.det.events]`).
@@ -165,7 +165,7 @@ pub struct Plan {
     pub leak_nondeterminism: bool,
 }
 
-/// The `--seed` namespace split (provisional until the s36 Phase A hook-design
+/// The `--seed` namespace split (provisional until the wolf-lang `9c337ba` Phase A hook-design
 /// doc lands upstream; the compiler runtime's format has priority and this
 /// implementation will re-pin to it — see `docs/approximation-contract.md`
 /// §10.6). A seed with bit 62 set and bit 63 clear is a **packed schedule**:
@@ -306,11 +306,11 @@ enum TaskState {
 
 /// Exit reasons, closed set (`[conc.proc.exit]`).
 ///
-/// The fifth member is s132's ruled shape (D68, wolf-lang#187): a trap that
+/// The fifth member is wolf-lang#204's ruled shape (D68, wolf-lang#187): a trap that
 /// fired on a task *inside* a proc is contained at the boundary and reaches
 /// the join as `fault(kind)`, where `kind` is one name from
 /// `[conf.trap.set]`'s closed vocabulary — containment adds no trap kind.
-/// This machine spelled the same containment `error("trap", kind)` from is06
+/// This machine spelled the same containment `error("trap", kind)` from `859df403`
 /// until the clause named it; the respelling is the whole change, because the
 /// containment itself has always been here.
 #[derive(Debug, Clone)]
@@ -369,7 +369,7 @@ impl ExitReason {
 /// and no postmortem query can observe the dead proc's charge". This module
 /// never touches the store, so it cannot free anything itself; instead it
 /// PARKS the delivery here, hands the caller the regions, and publishes only
-/// when the caller has freed them (`Machine::free_regions`). s132 measured
+/// when the caller has freed them (`Machine::free_regions`). wolf-lang#204 measured
 /// the reverse order as a live monitor race on the native machine; lupin's
 /// cooperative baton hid the same window rather than closing it, and a hidden
 /// window is still a window — this makes the order the code's, not the
@@ -468,7 +468,7 @@ struct Proc {
     /// The reason this proc exited, once it has. Held whole rather than as a
     /// label because a monitor registered AFTER the exit is delivered the
     /// reason immediately (`[conc.proc.2]`), and a label cannot reconstruct
-    /// `error(e)`, `normal(v)` or s132's `fault(kind)` — the late monitor used
+    /// `error(e)`, `normal(v)` or wolf-lang#204's `fault(kind)` — the late monitor used
     /// to be handed `normal(unit)` for all three.
     exited: Option<ExitReason>,
 }
@@ -484,9 +484,9 @@ struct Timer {
 }
 
 /// A pending **real-time** sleep (`time_sleep_ms` in a concurrent program,
-/// is20). Distinct from [`Timer`] on purpose: a select timeout lives on the
+/// `ec4b9c45`). Distinct from [`Timer`] on purpose: a select timeout lives on the
 /// virtual clock and fires by jumping it (spec/07: "no real sleeping"), while
-/// a sleep is s40's real wall-time surface — the sleeping task parks and the
+/// a sleep is wolf-lang `73ea338`'s real wall-time surface — the sleeping task parks and the
 /// scheduler's park bound becomes the earliest pending wakeup, so a sleeping
 /// sibling can never starve another task's timer (wolf-interp#40).
 #[derive(Debug)]
@@ -573,7 +573,7 @@ struct State {
     procs: Vec<Proc>,
     timers: Vec<Timer>,
     timer_seq: u64,
-    /// Pending real-time sleeps (is20, #40) — see [`RealSleep`].
+    /// Pending real-time sleeps (`ec4b9c45`, #40) — see [`RealSleep`].
     real_sleeps: Vec<RealSleep>,
     sleep_seq: u64,
     /// Virtual nanoseconds (`[conc.select.timeout]`).
@@ -607,7 +607,7 @@ struct State {
     pending: Vec<PendingExit>,
     /// Race-detector memory (`[conc.mm.race.3]`).
     accesses: std::collections::BTreeMap<RaceKey, Vec<Access>>,
-    /// The latest atomic access of each task to each range (is74): two
+    /// The latest atomic access of each task to each range (#201): two
     /// atomic accesses never race (`[conc.mm.atomic.raw]`), but a plain
     /// access unordered with an atomic one still does (`[conc.mm.race.1]`).
     /// One entry per (task, range, kind), so the record stays as small as
@@ -616,7 +616,7 @@ struct State {
     /// One vector clock per atomic location — an allocation and a byte
     /// offset. This machine runs every order as `seq_cst`
     /// (`[conc.mm.atomic.raw.5]`), so every atomic operation acquires its
-    /// location's clock and releases into it (is74).
+    /// location's clock and releases into it (#201).
     atomic_clocks: std::collections::BTreeMap<(RaceKey, usize), Vec<u64>>,
     /// More than one task has ever existed — the race detector's fast path.
     concurrent: bool,
@@ -745,7 +745,7 @@ impl State {
     /// channel of its select, so the acting slice mutates all of those
     /// channels' waiter lists — and the explorer's conflict alphabet must see
     /// the coupling, or a send on a sibling arm's channel looks independent
-    /// of this commit and DPOR never tries the reversal (the is07
+    /// of this commit and DPOR never tries the reversal (the `7a0de96a`
     /// closed-frontier miss).
     fn op_select_consume(&mut self, selecter: TaskId) {
         let actor = self.actor();
@@ -923,7 +923,7 @@ impl State {
 
     /// Wakes every real-time sleeper whose due instant has passed. Called at
     /// each scheduling decision, so a due sleeper joins the candidates the
-    /// moment the baton moves (is20, #40).
+    /// moment the baton moves (`ec4b9c45`, #40).
     fn promote_due_sleeps(&mut self) {
         if self.real_sleeps.is_empty() {
             return;
@@ -956,7 +956,7 @@ impl State {
     /// Picks the next task to run, advancing virtual time if it must.
     /// `None` means nothing can ever run again.
     ///
-    /// The park bound (is20, #40): when nothing is ready and no virtual
+    /// The park bound (`ec4b9c45`, #40): when nothing is ready and no virtual
     /// timer is pending but a real-time sleep is, this **waits** for the
     /// earliest pending wakeup instead of returning `None` — so a sleeping
     /// sibling parks the world for exactly its remaining duration and no
@@ -1421,7 +1421,7 @@ pub fn fnv128(bytes: &[u8]) -> u128 {
 }
 
 /// The drained-closed error value. `[conc.chan.close]` spells the tag
-/// **`closed`** (wolf-lang#273, s144): a payload-free mark is a lowercase
+/// **`closed`** (wolf-lang#273, wolf-lang#277): a payload-free mark is a lowercase
 /// word and CapCase names a payload's type — `[mem.str.parse]`'s house pact,
 /// W0603. `recv`'s row is `T ! {closed, cancelled}`, and `{err}` renders a
 /// caught row by its tag's name (`[type.interp.row]`), so the spelling is
@@ -1436,7 +1436,7 @@ fn closed_error() -> Value {
 }
 
 /// The cancellation-at-a-blocking-point error value — pub(crate) because
-/// the net tier's parking loop (is18) resolves a raced-in cancellation to
+/// the net tier's parking loop (`e2dbd40d`) resolves a raced-in cancellation to
 /// exactly the value a channel op would. `[conc.chan.close]` spells the tag
 /// **`cancelled`**, named in the same clause as `closed` (wolf-lang#273).
 pub(crate) fn cancelled_error() -> Value {
@@ -1694,7 +1694,7 @@ impl Sched {
         self.lock().tasks[me].wake.take()
     }
 
-    /// The net tier's cooperative yield (is18): the running task re-enters
+    /// The net tier's cooperative yield (`e2dbd40d`): the running task re-enters
     /// the ready queue and the baton passes through an ordinary scheduling
     /// decision — the polling shape that lets a simulated task's blocking
     /// `net_accept` coexist with the peer that will resolve it (the
@@ -1713,7 +1713,7 @@ impl Sched {
         self.park(me)
     }
 
-    /// `time_sleep_ms` in a concurrent program (is20, #40): register a
+    /// `time_sleep_ms` in a concurrent program (`ec4b9c45`, #40): register a
     /// real-time wakeup and **park**, so siblings run for the duration and
     /// the scheduler's park bound becomes the earliest pending wakeup —
     /// a sleeping sibling can no longer hold the baton through a
@@ -2054,7 +2054,7 @@ impl Sched {
                 let reason = match &end {
                     TaskEnd::Value(value) => Some(ExitReason::Normal(value.clone())),
                     TaskEnd::Error(err) => Some(ExitReason::Error(err.clone())),
-                    // `[conc.proc.exit]`, s132's amendment: a contained trap
+                    // `[conc.proc.exit]`, wolf-lang#204's amendment: a contained trap
                     // is `fault(kind)`, not an error value that happens to be
                     // tagged "trap" — the class is a reason of its own, and
                     // `is_error()` is false on it.
@@ -2599,7 +2599,7 @@ impl Sched {
         self.lock().procs[proc].region
     }
 
-    /// The REPL's `:schedule seed` (is08): re-seed the decision generator for
+    /// The REPL's `:schedule seed` (`7730fc52`): re-seed the decision generator for
     /// every decision from here on. The world (tasks, channels, clocks) is
     /// untouched — only future `sched-ev/0` choices change — and the reseed
     /// is itself a recorded note so transcripts stay honest about it.
@@ -2642,7 +2642,7 @@ impl Sched {
         state.op(me, ObjKey::Mem(key), write);
         let my_vc = state.task_vc(me);
         // A plain access races a prior plain access and a prior atomic one
-        // alike (is74): only two ATOMIC accesses never race.
+        // alike (#201): only two ATOMIC accesses never race.
         let found = [&state.accesses, &state.atomic_accesses]
             .into_iter()
             .find_map(|memory| unordered_conflict(memory.get(&key)?, me, &my_vc, lo, hi, write));
@@ -2681,7 +2681,7 @@ impl Sched {
     }
 
     /// One atomic operation on `[lo, hi)` of `key` (`[conc.mm.atomic.raw]`;
-    /// is74). This machine runs every order as `seq_cst`
+    /// #201). This machine runs every order as `seq_cst`
     /// (`[conc.mm.atomic.raw.5]`): the operation first acquires its
     /// location's clock, then is checked against the PLAIN accesses — two
     /// atomic accesses never race, an atomic and an unordered plain one do

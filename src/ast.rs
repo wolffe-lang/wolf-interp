@@ -1,6 +1,6 @@
 //! The syntax tree.
 //!
-//! **Our design, for is02's tree-walker** — deliberately not a mirror of the
+//! **Our design, for `2db56b73`'s tree-walker** — deliberately not a mirror of the
 //! compiler's `wolf_ast`: no lossless trivia, no error nodes, no red/green
 //! machinery. Nothing here needs to reprint source or survive an edit; it needs
 //! to be walked once, fast, by an evaluator that cites spec clauses in its
@@ -11,7 +11,7 @@
 //! - **every node carries its byte-exact span**, so a fault can point at source
 //!   without a side table (D25, `[proto.record.diag]`);
 //! - **every node carries the clause anchor of the production that built it**,
-//!   so the tree is self-citing and is02's "every rule cites a clause"
+//!   so the tree is self-citing and `2db56b73`'s "every rule cites a clause"
 //!   discipline costs a field read rather than a lookup table.
 
 use crate::diag::Span;
@@ -164,12 +164,12 @@ pub enum ItemKind {
     /// (`[gram.item.use]`).
     ImportC(Box<StrLit>),
     /// `error IoErrors = {none, parse}` — an error-set alias
-    /// (`[gram.item.error]`, s158): a spelling for a set of tags, never a
+    /// (`[gram.item.error]`, wolf-lang#357): a spelling for a set of tags, never a
     /// type (`[type.err.alias]`). `error` is contextual: the keyword only
     /// here, before an `IDENT` and an `=`.
     ErrorAlias(Box<ErrorAliasDef>),
     /// `extern "c" let NAME: *T` — a symbol the link defines, its value the
-    /// symbol's address (`[abi.link.extern]`, kw09; wolf-interp#190). The
+    /// symbol's address (`[abi.link.extern]`, wolf-lang#576; wolf-interp#190). The
     /// parser also reads `var`/`const`, a missing type and an initializer
     /// here, so the checker can refuse each by name (E0821).
     ExternLet(Box<ExternLet>),
@@ -281,7 +281,7 @@ pub struct ErrorRow {
     /// Where the `..` was written, when the row is open — the locus
     /// `[gram.item.error]` refuses it at inside an alias.
     pub open_at: Option<Span>,
-    /// The bare spelling (`[gram.item.error]`, s158): `-> T ! IoErrors` is
+    /// The bare spelling (`[gram.item.error]`, wolf-lang#357): `-> T ! IoErrors` is
     /// `-> T ! {IoErrors}`, the same one-entry row with the braces off. The
     /// shape is identical; the flag records what the author wrote.
     pub bare: bool,
@@ -368,7 +368,7 @@ pub struct TraitDef {
     pub generics: Vec<GenericParam>,
     pub members: Vec<Item>,
     /// The `=` form — `trait Num = Add + Sub + Mul + Div + Rem + Eq + Ord`
-    /// (`[gram.item.trait]`, `[type.trait.op.alias]`, s155): an alias bound
+    /// (`[gram.item.trait]`, `[type.trait.op.alias]`, wolf-lang#328): an alias bound
     /// declaring no members; a bound naming it means every trait in its
     /// list. `members` is empty when this is `Some`.
     pub alias: Option<Bound>,
@@ -568,7 +568,7 @@ pub enum PatKind {
     Literal(Box<Expr>),
     Binding(Ident),
     /// A bare dotted `path` — `Color.Green`, `io.Eof` — matching a
-    /// constructor that carries nothing (`[gram.pat.nullary]`, s157,
+    /// constructor that carries nothing (`[gram.pat.nullary]`, wolf-lang#358,
     /// wolf-interp#107). Always two or more segments: a single identifier is
     /// [`PatKind::Binding`], whose own resolution rule already reads an
     /// in-scope variant or a declared tag. Arity is the checker's question
@@ -801,7 +801,7 @@ pub struct FieldInit {
     /// The field's value. The `Point { x }` shorthand is parsed as its
     /// longhand `Point { x: x }` — the value is the one-segment path `x`,
     /// spanning the name — so every pass reads it exactly as it reads the
-    /// longhand (wolf-interp#159; s190's reading, wolffe-lang/wolf-lang#486).
+    /// longhand (wolf-interp#159; wolf-lang#488's reading, wolffe-lang/wolf-lang#486).
     pub value: Expr,
     pub span: Span,
 }
@@ -951,7 +951,7 @@ pub enum ExprKind {
     /// Postfix `?` — error propagation (D30).
     Try(Expr),
 
-    /// `[e, …]` — a list literal (`[gram.expr.list]`, s158). A `[` that
+    /// `[e, …]` — a list literal (`[gram.expr.list]`, wolf-lang#357). A `[` that
     /// BEGINS a primary opens one; a `[` that follows an expression is
     /// [`ExprKind::BracketApply`]. Position decides, never lookahead.
     List(Vec<Expr>),
