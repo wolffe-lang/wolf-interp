@@ -1,0 +1,3 @@
+fn action() { print("effect") }
+fn invoke(cb: fn() -> ()) -> int { let _ = false && cb(); 0 }
+fn main() -> !int { print("before"); print("{invoke(action)}"); 0 }

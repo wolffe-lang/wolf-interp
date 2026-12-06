@@ -1,0 +1,6 @@
+fn action() { print("global") }
+fn main() -> !int {
+    fn action() -> bool { print("local"); true }
+    let _ = true && action()
+    0
+}

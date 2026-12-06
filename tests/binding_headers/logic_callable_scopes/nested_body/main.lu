@@ -1,0 +1,7 @@
+fn action() { print("effect") }
+fn main() -> !int {
+    fn nested() { let _ = false && action(); {} }
+    print("before")
+    nested()
+    0
+}

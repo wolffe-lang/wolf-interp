@@ -1,0 +1,6 @@
+fn main() -> !int {
+    fn action() { print("effect") }
+    print("before")
+    let _ = false && action()
+    0
+}

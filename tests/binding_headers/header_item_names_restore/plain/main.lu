@@ -1,0 +1,6 @@
+fn main() -> !int {
+    fn local() -> int { 4 }
+    { let local = 1; if local > 0 { print("{local}") } }
+    print("{local()}")
+    0
+}
