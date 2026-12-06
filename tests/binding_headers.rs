@@ -478,3 +478,14 @@ fn header_lend_release() {
 fn header_lend_independent() {
     runs("header_lend_independent", "1:2\n");
 }
+
+#[test]
+fn header_borrow_escape_conservatism() {
+    let (r, seen) = observe("header_borrow_escape_conservatism", None);
+    assert_eq!(r.verdict.to_string(), "exit(0)", "FAIL header_borrow_escape_conservatism: {r:?}");
+    assert_eq!(seen.stdout, "7\n");
+    assert_eq!(wolf_interp::ledger::dynamic_meaning("E1003"), None);
+    let (r, _) = observe("header_borrow_escape_conservatism", Some(Phase::Mem));
+    assert_eq!(r.verdict.to_string(), "unsupported");
+    assert_eq!(r.phase_reached, Phase::Resolve);
+}

@@ -1,0 +1,9 @@
+//! check: fail(E1003)
+//! phase: mem
+//! conforms: mem.tier0.borrow.1
+fn escaped() -> int {
+    var n = 7
+    if let borrowed = &n; true { return borrowed }
+    0
+}
+fn main() -> !int { print("{escaped()}"); 0 }
