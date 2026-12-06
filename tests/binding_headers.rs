@@ -218,3 +218,9 @@ fn header_move_trap() {
 fn header_lend_refusal() {
     refuses("header_lend_refusal", "E1002", "ys", "read");
 }
+
+#[test]
+fn header_region_escape() {
+    let (r, _) = observe("header_region_escape", None);
+    assert_eq!(r.verdict.to_string(), "trap(region-fault)", "FAIL header_region_escape: {r:?}");
+}

@@ -1,0 +1,2 @@
+fn escape() -> str { if let text = region scratch { "built-" + "{7}" }; true { return text }; "" }
+fn main() -> !int { print(escape()); 0 }
