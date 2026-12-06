@@ -1,4 +1,0 @@
-TAKE clippy tree=$LANE/build-fde53ad head=fde53adb2925c4c3cfc64be81d0d28f84ca43d57 utc=2026-12-01T23:38:03Z host=mac
-   Compiling wolf-interp v0.1.63 ($LANE/build-fde53ad)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.04s
-END clippy exit=0 utc=2026-12-01T23:38:12Z
