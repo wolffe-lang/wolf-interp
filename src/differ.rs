@@ -1776,8 +1776,8 @@ mod tests {
         // before the entry came out — `wolf 0.2.18 conform-run
         // …/list_session_struct.lu --json` answers `exit(0)` printing
         // `102 1 1408 4 184` on `--checked`, `--native` and `--release`, and
-        // this machine answers the same (kasumi
-        // `~/lanes/r24/logs/div026-retire.log`). Two became one.
+        // this machine answers the same (the Linux build
+        // host). Two became one.
         // DIV-2026-027 FILED at the dfcc2f13 pin (r27, wolf-lang v0.2.21):
         // s202's two failing `assert_msg_*` rows pin the dropped rendering
         // of the message; this machine renders the line, which

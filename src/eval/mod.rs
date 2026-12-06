@@ -2199,7 +2199,7 @@ impl Machine {
 
     /// Whether `place.method(args)`, spelled bare, reads only the receiver's
     /// header: `len`, `count` or `is_empty`, with no argument, on a place
-    /// holding a `List` or a `Map` (the maintainer's ruling of 2026-09-30 on
+    /// holding a `List` or a `Map` (the ruling of 2026-09-30 on
     /// wolffe-lang/wolf-lang#474 and wolffe-lang/wolf-interp#149). The NAME
     /// alone is not enough: an impl method called `count` takes the whole
     /// `self`, and a `str`'s `count` takes a needle.
@@ -4139,7 +4139,7 @@ impl Machine {
     /// positions keep ordinary resolution, honestly narrower than the clause,
     /// exactly as wide as what this machine can know without a type checker.
     ///
-    /// Ruling #17 (the maintainer, 2026-09-30): "within one call, arguments
+    /// Ruling #17 (2026-09-30): "within one call, arguments
     /// are evaluated left to right, and a `mut` argument's claim takes effect
     /// when the call is entered, not when its argument is evaluated." Each
     /// `mut` claim is held [`HeldWhy::Pending`] while the rest of the list
@@ -6501,7 +6501,7 @@ impl Machine {
                 // would forge — an all-`Copy` arm leaves the scrutinee live,
                 // exactly as `consume_place` copies rather than moves.
                 //
-                // `[type.row.match]` (is67, the maintainer's #21): when the
+                // `[type.row.match]` (is67, ruling #21): when the
                 // scrutinee is statically a `T ! {row}`, the match has two
                 // halves. A row value (a tag, not an enum variant) is tried
                 // against the ROW ARMS only — a tag of the row named bare or
@@ -9750,7 +9750,7 @@ impl Machine {
             );
         }
         // `len`, `count` and `is_empty` on a `List` or `Map` read only its
-        // header (the maintainer's ruling on wolffe-lang/wolf-lang#474,
+        // header (the ruling on wolffe-lang/wolf-lang#474,
         // 2026-09-30; `[mem.model.place.elem]` 1(c)), so beside an element
         // claim the call is the member read `xs.len` already is: its own
         // path, not the container's. Only under a claim the header does not
@@ -10575,7 +10575,7 @@ impl Machine {
         } = &*arg.expr.kind
         {
             // A slice reads the whole container, whatever range it names
-            // (the maintainer's ruling of 2026-09-30,
+            // (the ruling of 2026-09-30,
             // wolffe-lang/wolf-interp#149): one holding a moved part traps
             // here, before either endpoint runs. `builtin::slice` still
             // answers for a moved element inside the range (#141).

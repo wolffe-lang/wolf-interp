@@ -8167,7 +8167,7 @@ fn scalar_check_with(program: &Program, wide: bool) -> Option<Diag> {
 /// `[type.row.operand]`, see `RowWalk::binary_operands`) — and lupin 0.1.30
 /// ran both to completion, which
 /// made a `-> !int` `main` ending in `print(…)` exit 0 by a path the program
-/// never wrote and made 56 of wollf's 2,153 verified programs pass here and
+/// never wrote and made 56 of an outside corpus's 2,153 verified programs pass here and
 /// fail there.
 ///
 /// # Why these are refusals and not `unsupported`
@@ -9173,7 +9173,7 @@ impl RowWalk<'_> {
         ))
     }
 
-    /// wolf-interp#98 (wollf's wh-002): `[mem.tier0]`'s cast-a-binding rule
+    /// wolf-interp#98 (an outside witness): `[mem.tier0]`'s cast-a-binding rule
     /// — **a temporary has no home, bind it first**. The `dyn` pair's data
     /// half points AT the operand, so the operand of `as dyn T` must be a
     /// place: a binding, a field, an index. `Dot { x: 3 } as dyn Draw` is
@@ -9420,7 +9420,7 @@ impl RowWalk<'_> {
     /// argument whose struct [`RowWalk::nominal_of_expr`] can spell; an
     /// argument it cannot name leaves the parameter unbound, a wrong arity is
     /// E0402's, and a method call is not walked. The number is E0401, the
-    /// mismatch the counterparty answers (measured on wollf's wh-001 at pin
+    /// mismatch the counterparty answers (measured on an outside witness at pin
     /// 4c60946: `` this is `Square`, but `sum_areas` needs its 2nd argument
     /// to be `Rect` ``); `[gram.item.fn]` declares one `T` per
     /// `generic_param` and no clause says more — the gap is filed upstream
@@ -10621,7 +10621,7 @@ fn unresolved_expr_type_name<'a>(
 /// `a..b` — so it lives here and NOT in `builtin::AMBIENT_NAMES`, which is
 /// what keeps `var range = true` off W0304's list of shadowed prelude names.
 ///
-/// `Scope` and `Proc` (s170, `[conc.proc.handle]` — BACKLOG B21's ruling on
+/// `Scope` and `Proc` (s170, `[conc.proc.handle]` — the ruling on
 /// wolf-lang#316, wolf-interp#130): the two concurrency handles' TYPE NAMES,
 /// prelude names rather than keywords in type position. A scope handle is
 /// `Scope` and takes no argument; a proc handle is `Proc[T]`, `T` the value
@@ -10966,7 +10966,7 @@ mod tests {
 
     #[test]
     fn a_temporary_cast_to_dyn_is_e0810_over_the_cast() {
-        // wolf-interp#98 (wollf wh-002): the pair points at its operand, so
+        // wolf-interp#98 (an outside witness): the pair points at its operand, so
         // the operand must be a place (pin c9237c1: [152,176]).
         let source = "trait Draw {\n    fn area(self) -> int\n}\nstruct Dot { x: int }\n\
                       impl Draw for Dot {\n    fn area(self) -> int { self.x }\n}\n\
@@ -11928,7 +11928,7 @@ mod tests {
 
     #[test]
     fn a_generic_bound_once_is_instantiated_once_per_call() {
-        // wollf's wh-001, verbatim: `[T: Area](a: T, b: T)` with a `Rect`
+        // An outside witness, verbatim: `[T: Area](a: T, b: T)` with a `Rect`
         // and a `Square`. E0401 at the second argument, wolf 0.2.9's sentence.
         let source = format!(
             "{AREA_PRELUDE}fn sum_areas[T: Area](a: T, b: T) -> int {{\n    Area.area(a) + Area.area(b)\n}}\n\

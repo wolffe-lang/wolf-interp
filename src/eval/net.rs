@@ -755,7 +755,7 @@ impl NetTable {
         // both the same row. Until is76 this machine asked the path first
         // and answered `exists` without the host — so `os_error()` read 0
         // where every compiler machine reads the host's EADDRINUSE (98 on
-        // linux, measured on kasumi); the bind answers it now
+        // linux, measured on the Linux build host); the bind answers it now
         // (`[os.net.error]`, wolf-interp#250).
         let listener = std::os::unix::net::UnixListener::bind(&path)
             .map_err(|e| host(&e, unix_bind_row(&e)))?;
@@ -803,7 +803,7 @@ impl NetTable {
 ///
 /// This rule was written when the machine declined the host's filesystem
 /// outright (wolf-interp#18 item 6, `[proto.cmp.defined-divergence]`). is48
-/// built the fs tier on the maintainer's ruling, and the rule OUTLIVED its
+/// built the fs tier on the ruling, and the rule OUTLIVED its
 /// original premise rather than retiring with it, for the reason that
 /// survives — the corpus walk, the differ, the explorer and the fuzzer all
 /// run corpus programs in-process, so a path that lands outside is the one
@@ -911,7 +911,7 @@ thread_local! {
 /// orderly close (`closed` from a 0-byte read). A would-block is a poll's
 /// not-yet, never a row. A peer that has gone is the host's answer too
 /// (`closed` with EPIPE, 32 on linux — the checked machine's number after a
-/// write to a closed peer, measured on kasumi).
+/// write to a closed peer, measured on the Linux build host).
 fn host(error: &std::io::Error, row: Row) -> NetErr {
     NET_HOST_ERROR.with(|c| c.set(error.raw_os_error().map_or(0, i128::from)));
     NetErr::Row(row)

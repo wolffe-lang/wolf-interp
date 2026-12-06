@@ -215,7 +215,7 @@ pub enum HeldWhy {
     /// A call argument's extent (`mut`/`read` passing).
     Call,
     /// A `mut` argument's claim while the rest of its call's arguments are
-    /// still being evaluated: the maintainer's ruling #17 (2026-09-30) — "a
+    /// still being evaluated: the ruling #17 (2026-09-30) — "a
     /// `mut` argument's claim takes effect when the call is entered, not when
     /// its argument is evaluated". Until [`AccessSet::enter_call`] it meets
     /// a write, a move, a claim, a lend into its own call and a local borrow

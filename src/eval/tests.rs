@@ -4587,7 +4587,7 @@ fn a_for_over_a_map_traps_when_it_reaches_the_moved_value() {
 #[test]
 fn what_reads_no_moved_element_is_untouched() {
     // Another element, another key, the header — `len`, and the header
-    // METHODS `is_empty()` and `count()` (the maintainer's ruling of
+    // METHODS `is_empty()` and `count()` (the ruling of
     // 2026-09-30, wolffe-lang/wolf-interp#149) — and a store that revives the
     // moved element, after which `push` and `get` read a whole container
     // again. Before the ruling this test pushed and `get`-ed beside the moved
@@ -5395,7 +5395,7 @@ fn a_map_value_of_a_mut_parameter_read_out_is_moved_in_the_caller() {
     );
 }
 
-// -- is60: the header reads and the whole reads (the maintainer's ruling of
+// -- is60: the header reads and the whole reads (the ruling of
 // 2026-09-30, wolffe-lang/wolf-lang#474 and wolffe-lang/wolf-interp#149) ----
 //
 // `len`, `count` and `is_empty` read a container's header; every other method,

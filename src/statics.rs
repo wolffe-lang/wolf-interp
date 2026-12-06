@@ -543,7 +543,7 @@ impl FoldWalk<'_> {
         // evaluator's rail to answer, and a fold that followed it overflowed
         // a small stack — windows' 1 MiB main thread on `rulings_is73`'s
         // 2000-item chain (the windows smoke of run 38975226904); 256 still
-        // overflowed 1 MiB in a debug build on kasumi, 64 does not.
+        // overflowed 1 MiB in a debug build on the Linux build host, 64 does not.
         if binding.kind == BindingKind::Var
             || self.open.len() > 64
             || self.open.iter().any(|o| o == name)

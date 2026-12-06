@@ -115,7 +115,7 @@ pub struct Event {
 /// addresses every element of a 65,536-element list would otherwise write
 /// the whole list after every statement: quadratic output, and
 /// `memory/byte_list_ledger.lu` ran past a 120-second timeout with the
-/// trace on (ci/place-trace-identity.sh, kasumi, 2026-10-05).
+/// trace on (ci/place-trace-identity.sh, the Linux build host, 2026-10-05).
 pub const MAX_ELEMENTS: usize = 16;
 
 /// One addressed element of a container, ordered so a line lists the

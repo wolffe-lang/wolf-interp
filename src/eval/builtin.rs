@@ -89,7 +89,7 @@ pub const AMBIENT_NAMES: &[&str] = &[
     // The s38/s90 io/fs surface (`[os.fs]`, spec/11 §6 — is48). Until
     // 0.1.36 these five names resolved only so the refusal would read
     // "unsupported feature" instead of "unknown name": this machine had no
-    // filesystem by design. The maintainer's ruling (BACKLOG B16) retired
+    // filesystem by design. A ruling retired
     // that posture — the tier is BUILT, over real files under the working
     // directory, from the clauses and the witnesses (see `eval::fs`).
     "fs_read_text",

@@ -7,8 +7,8 @@
 //! machine has no filesystem by design". That posture was not laziness — it
 //! read `[proto.cmp.defined-divergence]` as ruling the host's filesystem out
 //! of the comparison surface — but it meant file input and output were never
-//! going to be possible in the reference implementation, and the maintainer
-//! ruled otherwise (BACKLOG B16): **build the tier.** Real files, no mocks.
+//! going to be possible in the reference implementation, and that reading
+//! was overruled: **build the tier.** Real files, no mocks.
 //!
 //! What the old posture got right survives here as the *containment* rule
 //! below: this machine writes under its own working directory and nowhere
