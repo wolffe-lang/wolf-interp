@@ -64,3 +64,8 @@ fn if_shadow_destructure() {
 fn if_errors() {
     runs("if_errors", "6\n90\n6\n70\n");
 }
+
+#[test]
+fn while_rebind() {
+    runs("while_rebind", "4:4\n3:3\n");
+}
