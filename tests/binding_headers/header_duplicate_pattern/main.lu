@@ -1,0 +1,1 @@
+fn main() -> !int { if let (n, n) = (1, 2); true { print("{n}") }; 0 }
