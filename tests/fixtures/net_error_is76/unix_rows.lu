@@ -1,5 +1,5 @@
 //! is76 (wolf-interp#250, `[os.net.error]`): the unix family's numbers.
-//! Measured on the checked machine (wolf-lang trunk 56929c63, kasumi,
+//! Measured on the checked machine (wolf-lang trunk 56929c63, x86-64,
 //! linux): a listen on an existing file and on a live socket `exists` 98
 //! (the bind's EADDRINUSE), a dial of a plain file `refused` 111.
 

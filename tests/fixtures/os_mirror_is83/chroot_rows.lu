@@ -7,7 +7,7 @@
 //! path holds each host to its own side, named by `os_name` (s278): linux
 //! looks the path up before it asks for the privilege (`not_found`, with
 //! `ENOENT`, 2, beside the row), macOS asks for the privilege first
-//! (`denied`, 1, measured on nomad, Darwin 26.4.1, and on CI's macOS
+//! (`denied`, 1, measured on a Mac, Darwin 26.4.1, and on CI's macOS
 //! runner), and windows has no root to change (`unsupported`, 0: decided
 //! before any host is asked). The issue's own witness, `os_chroot(".")`,
 //! is `denied` with `EPERM` (1) beside it on both unixes;

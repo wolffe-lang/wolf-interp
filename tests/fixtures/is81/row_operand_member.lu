@@ -2,7 +2,7 @@
 //! phase: resolve
 //! conforms: type.row.operand, gram.type.row
 //!
-//! wolf-lang#879 (o1, from a wollf run of the mk project): a `!str`
+//! wolf-lang#879 (o1, from a model run of the mk project): a `!str`
 //! read through `.len`. `[type.row.operand]` — a `!T` is two values,
 //! never one, and no operator reads it; member access is a read, so
 //! `rest.len` on a `str ! {none}` is E0409 at the base, with the

@@ -1,6 +1,6 @@
 //! is76 (wolf-interp#250, `[os.net.error]`): the host's number beside each
 //! net row. Measured on the checked machine (wolf-lang trunk 56929c63,
-//! kasumi, linux): refused 111, in-use 98, unix not_found 2, a write to a
+//! Linux, x86-64): refused 111, in-use 98, unix not_found 2, a write to a
 //! closed peer 32; 0 after a success, a double close, a forged handle, an
 //! unparsable address, a fired budget and an end of stream.
 
