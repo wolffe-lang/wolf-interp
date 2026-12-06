@@ -3685,12 +3685,16 @@ impl<'a> Parser<'a> {
     fn parse_if(&mut self) -> PResult<Expr> {
         let anchor = "gram.expr.flow";
         let start = self.expect_kw("if", anchor)?.start;
+        let header = self.parse_binding_header()?;
         // "The condition of `if`/`while` and the scrutinee of `match`/`for` use
         // no-struct-literal expression mode."
         let cond = self.with_struct_lit(false, Parser::parse_expr)?;
         // `then` is the keyword only here, after a complete condition.
         let then_kw = self.eat_ctx("then");
         let bare = !self.at(&Tok::LBrace);
+        if header.is_some() && bare {
+            return Err(self.header_error("a binding header requires braced branches"));
+        }
         let then = if !bare {
             self.with_struct_lit(true, Parser::parse_block)?
         } else if then_kw {
@@ -3729,7 +3733,7 @@ impl<'a> Parser<'a> {
             // (`[gram.amb.else]`), bound by `parse_else_expr`.
             None
         };
-        Ok(self.expr(
+        let conditional = self.expr(
             ExprKind::If {
                 cond,
                 then,
@@ -3737,7 +3741,25 @@ impl<'a> Parser<'a> {
             },
             start,
             anchor,
-        ))
+        );
+        // `[gram.expr.if.head]` defines this block as a normative desugaring.
+        // Keep the original spans and a header anchor: later walks see one
+        // ordinary declaration and a tail `if`, never a hidden closure.
+        Ok(match header {
+            None => conditional,
+            Some(binding) => {
+                let span = conditional.span;
+                Expr {
+                    kind: Box::new(ExprKind::Block(Block {
+                        stmts: vec![Self::header_stmt(binding)],
+                        tail: Some(Box::new(conditional)),
+                        span,
+                    })),
+                    span,
+                    anchor: "gram.expr.if.head",
+                }
+            }
+        })
     }
 
     /// One bare branch of an `if` (`[gram.expr.if]`): a single expression at
@@ -3822,12 +3844,134 @@ impl<'a> Parser<'a> {
         )
     }
 
+    /// Read precisely one ordinary binder, but not a binding *group* or
+    /// an inserted terminator. The initializer has ordinary expression mode;
+    /// only the condition following its literal `;` restricts struct literals.
+    fn parse_binding_header(&mut self) -> PResult<Option<Binding>> {
+        let kind = if self.at_kw("let") {
+            BindingKind::Let
+        } else if self.at_kw("var") {
+            BindingKind::Var
+        } else {
+            return Ok(None);
+        };
+        let start = self.advance().start;
+        let pattern = self.parse_pattern()?;
+        let ty = if self.eat(&Tok::Colon) {
+            Some(self.parse_type()?)
+        } else {
+            None
+        };
+        self.expect(&Tok::Assign, "gram.expr.if.head")?;
+        let value = self.with_struct_lit(true, Parser::parse_expr)?;
+        if self.eat(&Tok::Comma) {
+            return Err(self.header_error("a binding header admits only one binder"));
+        }
+        if !matches!(self.tok(), Some(Tok::Term { explicit: true })) {
+            return Err(self.header_error("a binding header requires a literal `;` separator"));
+        }
+        let end = self.advance().end;
+        if self.at_kw("let") || self.at_kw("var") {
+            return Err(self.header_error("a binding header admits only one binder"));
+        }
+        Ok(Some(Binding {
+            kind,
+            pattern,
+            ty,
+            value,
+            span: Span::new(start, end),
+        }))
+    }
+
+    fn header_error(&self, reason: &str) -> Diag {
+        self.error(
+            diag::E_UNEXPECTED_TOKEN,
+            "gram.expr.if.head",
+            format!(
+                "{reason}; write one binder and a bool test with braced bodies: \
+                     `if let x = value; test {{ body }}` or \
+                     `while var x = value; test {{ body }}`"
+            ),
+        )
+    }
+
+    fn header_stmt(binding: Binding) -> Stmt {
+        Stmt {
+            span: binding.span,
+            kind: StmtKind::Binding(Box::new(binding)),
+            attrs: Vec::new(),
+            anchor: "gram.expr.if.head",
+        }
+    }
+
     fn parse_while(&mut self) -> PResult<Expr> {
         let anchor = "gram.expr.flow";
         let start = self.expect_kw("while", anchor)?.start;
+        let header = self.parse_binding_header()?;
         let cond = self.with_struct_lit(false, Parser::parse_expr)?;
+        if header.is_some() && !self.at(&Tok::LBrace) {
+            return Err(self.header_error("a binding header requires a braced body"));
+        }
         let body = self.with_struct_lit(true, Parser::parse_block)?;
-        Ok(self.expr(ExprKind::While { cond, body }, start, anchor))
+        let Some(binding) = header else {
+            return Ok(self.expr(ExprKind::While { cond, body }, start, anchor));
+        };
+        let span = Span::new(start, body.span.end);
+        let test_span = cond.span;
+        let stopped = Expr {
+            kind: Box::new(ExprKind::Break(None)),
+            span: test_span,
+            anchor: "gram.expr.if.head",
+        };
+        let test = Expr {
+            kind: Box::new(ExprKind::If {
+                cond: Expr {
+                    kind: Box::new(ExprKind::Unary {
+                        op: UnOp::Not,
+                        operand: cond,
+                    }),
+                    span: test_span,
+                    anchor: "gram.expr.if.head",
+                },
+                then: Block {
+                    stmts: Vec::new(),
+                    tail: Some(Box::new(stopped)),
+                    span: test_span,
+                },
+                otherwise: None,
+            }),
+            span: test_span,
+            anchor: "gram.expr.if.head",
+        };
+        let original = Expr {
+            span: body.span,
+            kind: Box::new(ExprKind::Block(body)),
+            anchor: "gram.expr.block",
+        };
+        let statement = |expr: Expr| Stmt {
+            span: expr.span,
+            kind: StmtKind::Expr(expr),
+            attrs: Vec::new(),
+            anchor: "gram.expr.if.head",
+        };
+        // A new ordinary iteration scope surrounds binding + false-test +
+        // original nested body. The existing loop catches jumps from ALL
+        // three, and `continue` therefore retries initialization as specified.
+        Ok(Expr {
+            kind: Box::new(ExprKind::Loop {
+                body: Block {
+                    stmts: vec![
+                        Self::header_stmt(binding),
+                        statement(test),
+                        statement(original),
+                    ],
+                    tail: None,
+                    span,
+                },
+            }),
+            span,
+            anchor: "gram.expr.if.head",
+        })
     }
 
     fn parse_for(&mut self) -> PResult<Expr> {
