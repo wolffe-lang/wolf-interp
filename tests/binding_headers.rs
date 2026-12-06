@@ -122,7 +122,7 @@ fn header_refutable_pattern() {
 
 #[test]
 fn header_duplicate_pattern() {
-    refuses("header_duplicate_pattern", "E0305", "n", "n");
+    refuses("header_duplicate_pattern", "E0827", "n", "n");
 }
 
 #[test]
