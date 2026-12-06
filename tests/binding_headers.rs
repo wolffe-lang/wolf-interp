@@ -246,3 +246,15 @@ fn header_cleanup_shared() {
     assert!(drops[1].contains("`a` dies"), "FAIL header_cleanup_shared: LIFO: {drops:#?}");
     assert!(seen.leaks.is_empty());
 }
+
+#[test]
+fn refuse_repeated_binder() {
+    for keyword in ["let", "var"] {
+        let source = format!("fn main() -> !int {{ if let x = 1; {keyword} y = 2; x < y {{}}; 0 }}");
+        let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
+        assert_eq!(seen.verdict.to_string(), "fail(E0201)", "FAIL refuse_repeated_binder: {seen:?}");
+        let diag = seen.detail.unwrap();
+        assert_eq!(&source[diag.span.start..diag.span.end], keyword, "FAIL refuse_repeated_binder: site");
+        assert!(diag.message.contains("one binder"), "FAIL refuse_repeated_binder: {}", diag.message);
+    }
+}
