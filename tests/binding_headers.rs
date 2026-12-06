@@ -632,11 +632,24 @@ fn header_item_names_restore() {
 #[test]
 fn logic_callable_scopes() {
     runs("logic_callable_scopes/shadow", "local\n");
-    for kind in ["nested_body", "local_unit", "parameter_unit", "parameter_row", "annotated_local"] {
+    for kind in [
+        "nested_body",
+        "local_unit",
+        "parameter_unit",
+        "parameter_row",
+        "annotated_local",
+    ] {
         let name = format!("logic_callable_scopes/{kind}");
         let (record, seen) = observe(&name, None);
-        assert_eq!(record.verdict.to_string(), "fail(E0409)", "FAIL logic_callable_scopes: {kind}: {record:?}");
+        assert_eq!(
+            record.verdict.to_string(),
+            "fail(E0409)",
+            "FAIL logic_callable_scopes: {kind}: {record:?}"
+        );
         assert_eq!(record.phase_reached, Phase::Resolve);
-        assert!(seen.stdout.is_empty(), "FAIL logic_callable_scopes: {kind}: effects");
+        assert!(
+            seen.stdout.is_empty(),
+            "FAIL logic_callable_scopes: {kind}: effects"
+        );
     }
 }

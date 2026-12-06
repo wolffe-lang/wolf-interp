@@ -5440,6 +5440,7 @@ fn body_walk(
                 header_names: BTreeSet::new(),
                 header_tags: Vec::new(),
                 header_generics: impl_generics.to_vec(),
+                header_items: Vec::new(),
             };
             let diag = walk_fn_assigns(decl, &mut env);
             if let Some(ctx) = env.raise
@@ -5467,6 +5468,7 @@ fn body_walk(
                     header_names: BTreeSet::new(),
                     header_tags: Vec::new(),
                     header_generics: Vec::new(),
+                    header_items: Vec::new(),
                 };
                 let diag = walk_expr_assigns(&binding.value, &mut env);
                 if diag.is_some() {
@@ -5534,6 +5536,7 @@ struct Env<'p> {
     /// binding of the same spelling leaves scope. This is name lookup,
     /// not inference of a generic call's argument types.
     header_generics: Vec<String>,
+    header_items: Vec<String>,
     /// The module's case names and its callees' rows, for a bare arm name.
     tests: Tests<'p>,
     /// The bare names the enclosing arms test, innermost last: such an arm
@@ -5881,6 +5884,24 @@ fn walk_fn_assigns(decl: &FnDecl, env: &mut Env) -> Option<Diag> {
 }
 
 fn walk_block_assigns(block: &Block, env: &mut Env) -> Option<Diag> {
+    let item_count = env.header_items.len();
+    env.header_items
+        .extend(block.stmts.iter().filter_map(|stmt| {
+            let StmtKind::Item(item) = &stmt.kind else {
+                return None;
+            };
+            let name = match &item.kind {
+                ItemKind::Fn(decl) => Some(&decl.name),
+                ItemKind::TypeAlias(alias) => Some(&alias.name),
+                ItemKind::Struct(def) => def.name.as_ref(),
+                ItemKind::Enum(def) => def.name.as_ref(),
+                ItemKind::Trait(def) => Some(&def.name),
+                ItemKind::ErrorAlias(alias) => Some(&alias.name),
+                ItemKind::ExternLet(decl) => Some(&decl.name),
+                _ => None,
+            };
+            name.map(|name| name.name.clone())
+        }));
     env.scopes.push(Vec::new());
     let mut diag = None;
     for stmt in &block.stmts {
@@ -5895,6 +5916,7 @@ fn walk_block_assigns(block: &Block, env: &mut Env) -> Option<Diag> {
         diag = walk_expr_assigns(tail, env);
     }
     env.scopes.pop();
+    env.header_items.truncate(item_count);
     // A nested fn's signature leaves with the block that declared it.
     let depth = env.scopes.len();
     if let Some(ctx) = &mut env.modes {
@@ -6034,6 +6056,7 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                     header_names: BTreeSet::new(),
                     header_tags: Vec::new(),
                     header_generics: env.header_generics.clone(),
+                    header_items: env.header_items.clone(),
                     scopes: vec![env.scopes.first().cloned().unwrap_or_default()],
                     raise: env.raise.take(),
                     modes: env.modes.take(),
@@ -6088,6 +6111,7 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
                 && !env.tests.program.modules.contains_key(name)
                 && !env.header_tags.contains(name)
                 && !env.header_generics.contains(name)
+                && !env.header_items.contains(name)
                 && !BUILTIN_SCALAR_TYPES.contains(&name.as_str())
                 && !PRELUDE_TYPE_NAMES.contains(&name.as_str())
                 && !crate::eval::builtin::AMBIENT_NAMES.contains(&name.as_str())
@@ -8696,6 +8720,7 @@ fn row_operand_check(program: &Program) -> Option<Diag> {
                     let nominal = nominal_of_type(ty, &structs)
                         .or_else(|| generic_name_of(ty).filter(|g| generics.contains(g)));
                     walk.declare_typed(&name.name, row, nominal);
+                    walk.set_call_result(&name.name, function_type_bad_result(ty));
                 }
             }
             if let Some(body) = &decl.body
@@ -9041,7 +9066,7 @@ const PRELUDE_CONTAINERS: &[&str] = &["List", "Map", "Option", "Set"];
 /// One scope entry of the declarations-read-back walk: the name, the `!T`
 /// it was declared with (when it was declared with one), and the struct it
 /// was declared as (when a literal, an annotation or a parameter said so).
-type Local = (String, Option<String>, Option<String>);
+type Local = (String, Option<String>, Option<String>, Option<String>);
 
 /// The lexical environment of the declarations-read-back walk, a stack of
 /// [`Local`] scopes.
@@ -9193,6 +9218,25 @@ fn expand_bound(
     out
 }
 
+/// Only the two selected logical-refusal families, read from a signature.
+/// Other results, aliases and inferred function values remain unknown.
+fn declared_call_bad_result(ret: Option<&crate::ast::RetType>) -> Option<String> {
+    if ret.is_none_or(|ret| {
+        ret.row.is_none() && matches!(&*ret.ty.kind, TypeKind::Tuple(parts) if parts.is_empty())
+    }) {
+        Some("()".to_owned())
+    } else {
+        ret.and_then(render_row_type)
+    }
+}
+
+fn function_type_bad_result(ty: &Type) -> Option<String> {
+    match &*ty.kind {
+        TypeKind::Fn { ret, .. } => declared_call_bad_result(ret.as_ref()),
+        _ => None,
+    }
+}
+
 impl RowWalk<'_> {
     fn declare(&mut self, name: &str, row: Option<String>) {
         self.declare_typed(name, row, None);
@@ -9200,8 +9244,27 @@ impl RowWalk<'_> {
 
     fn declare_typed(&mut self, name: &str, row: Option<String>, nominal: Option<String>) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.push((name.to_owned(), row, nominal));
+            scope.push((name.to_owned(), row, nominal, None));
         }
+    }
+
+    fn set_call_result(&mut self, name: &str, result: Option<String>) {
+        if let Some(local) = self
+            .scopes
+            .last_mut()
+            .and_then(|scope| scope.iter_mut().rev().find(|local| local.0 == name))
+        {
+            local.3 = result;
+        }
+    }
+
+    fn call_result(&self, name: &str) -> Option<&str> {
+        self.scopes
+            .iter()
+            .rev()
+            .flat_map(|scope| scope.iter().rev())
+            .find(|local| local.0 == name)
+            .and_then(|local| local.3.as_deref())
     }
 
     fn lookup(&self, name: &str) -> Option<&str> {
@@ -9209,8 +9272,8 @@ impl RowWalk<'_> {
             .iter()
             .rev()
             .flat_map(|scope| scope.iter().rev())
-            .find(|(bound, _, _)| bound == name)
-            .and_then(|(_, row, _)| row.as_deref())
+            .find(|(bound, _, _, _)| bound == name)
+            .and_then(|(_, row, _, _)| row.as_deref())
     }
 
     fn nominal_of(&self, name: &str) -> Option<&str> {
@@ -9218,8 +9281,8 @@ impl RowWalk<'_> {
             .iter()
             .rev()
             .flat_map(|scope| scope.iter().rev())
-            .find(|(bound, _, _)| bound == name)
-            .and_then(|(_, _, nominal)| nominal.as_deref())
+            .find(|(bound, _, _, _)| bound == name)
+            .and_then(|(_, _, nominal, _)| nominal.as_deref())
     }
 
     /// The struct an argument *is*, spelled, or `None` for everything this
@@ -9831,26 +9894,24 @@ impl RowWalk<'_> {
     fn row_of(&self, expr: &Expr) -> Option<String> {
         match &*expr.kind {
             ExprKind::Path(path) if path.is_single() => {
-                self.lookup(&path.segments[0].name).map(ToOwned::to_owned)
+                let name = &path.segments[0].name;
+                if self.shadows(name) {
+                    self.lookup(name).map(ToOwned::to_owned)
+                } else {
+                    match self.module.items.get(name) {
+                        Some((Def::Binding(binding), _)) => {
+                            binding.ty.as_ref().and_then(render_row_type_of)
+                        }
+                        _ => None,
+                    }
+                }
             }
             ExprKind::Group(inner) => self.row_of(inner),
-            ExprKind::Call { callee, .. } => match &*callee.ungrouped().kind {
-                ExprKind::Path(path) if path.is_single() => {
-                    // A local binding of the same name shadows the item, and
-                    // a shadowed name is not a call to the item.
-                    if self.shadows(&path.segments[0].name) {
-                        return None;
-                    }
-                    self.fallible.get(&path.segments[0].name).cloned()
-                }
-                _ => None,
-            },
+            ExprKind::Call { callee, .. } => self.logical_call_type(callee).filter(|ty| ty != "()"),
             _ => None,
         }
     }
 
-    /// A qualified call with an unshadowed, imported module head. No method
-    /// receiver or inferred function value is guessed at by this mirror.
     fn signature_callee(callee: &Expr) -> &Expr {
         let callee = callee.ungrouped();
         match &*callee.kind {
@@ -9859,24 +9920,46 @@ impl RowWalk<'_> {
         }
     }
 
-    fn qualified_call(&self, callee: &Expr) -> Option<&FnDecl> {
+    fn logical_call_type(&self, callee: &Expr) -> Option<String> {
         let ExprKind::Path(path) = &*Self::signature_callee(callee).kind else {
             return None;
         };
-        let [module, name] = path.segments.as_slice() else {
-            return None;
-        };
-        if self.shadows(&module.name) || !self.module.uses.contains(&module.name) {
-            return None;
-        }
-        match self
-            .program
-            .modules
-            .get(&module.name)?
-            .items
-            .get(&name.name)?
-        {
-            (Def::Fn(decl), _) => Some(decl),
+        match path.segments.as_slice() {
+            [name] => {
+                if self.shadows(&name.name) {
+                    return self.call_result(&name.name).map(ToOwned::to_owned);
+                }
+                self.fallible
+                    .get(&name.name)
+                    .cloned()
+                    .or_else(|| {
+                        self.unit_calls
+                            .contains(&name.name)
+                            .then(|| "()".to_owned())
+                    })
+                    .or_else(|| match self.module.items.get(&name.name) {
+                        Some((Def::Binding(binding), _)) => {
+                            binding.ty.as_ref().and_then(function_type_bad_result)
+                        }
+                        _ => None,
+                    })
+            }
+            [module, name]
+                if !self.shadows(&module.name) && self.module.uses.contains(&module.name) =>
+            {
+                match &self
+                    .program
+                    .modules
+                    .get(&module.name)?
+                    .items
+                    .get(&name.name)?
+                    .0
+                {
+                    Def::Fn(decl) => declared_call_bad_result(decl.ret.as_ref()),
+                    Def::Binding(binding) => binding.ty.as_ref().and_then(function_type_bad_result),
+                    _ => None,
+                }
+            }
             _ => None,
         }
     }
@@ -9887,20 +9970,7 @@ impl RowWalk<'_> {
         }
         self.row_of(expr)
             .or_else(|| match &*expr.kind {
-                ExprKind::Call { callee, .. } => {
-                    let callee = Self::signature_callee(callee);
-                    match &*callee.kind {
-                        ExprKind::Path(path) if path.is_single() => {
-                            let name = &path.segments[0].name;
-                            (!self.shadows(name))
-                                .then(|| self.fallible.get(name).cloned())
-                                .flatten()
-                        }
-                        _ => self
-                            .qualified_call(callee)
-                            .and_then(|decl| decl.ret.as_ref().and_then(render_row_type)),
-                    }
-                }
+                ExprKind::Call { callee, .. } => self.logical_call_type(callee),
                 _ => None,
             })
             .or_else(|| self.known_unit_operand(expr).then(|| "()".to_owned()))
@@ -9911,13 +9981,6 @@ impl RowWalk<'_> {
             ExprKind::Group(inner) => self.known_unit_operand(inner),
             ExprKind::Tuple(parts) => parts.is_empty(),
             ExprKind::Block(block) => block.stmts.is_empty() && block.tail.is_none(),
-            ExprKind::Call { callee, .. } => match &*Self::signature_callee(callee).kind {
-                ExprKind::Path(path) if path.is_single() => {
-                    let name = &path.segments[0].name;
-                    !self.shadows(name) && self.unit_calls.contains(name)
-                }
-                _ => self.qualified_call(callee).is_some_and(fn_returns_unit),
-            },
             _ => false,
         }
     }
@@ -9925,7 +9988,7 @@ impl RowWalk<'_> {
     fn shadows(&self, name: &str) -> bool {
         self.scopes
             .iter()
-            .any(|scope| scope.iter().any(|(bound, _, _)| bound == name))
+            .any(|scope| scope.iter().any(|(bound, _, _, _)| bound == name))
     }
 
     fn block(&mut self, block: &Block) -> Option<Diag> {
@@ -9951,6 +10014,10 @@ impl RowWalk<'_> {
                         .or_else(|| self.nominal_of_expr(&binding.value));
                     if let PatKind::Binding(name) = &*binding.pattern.kind {
                         self.declare_typed(&name.name, row, nominal);
+                        self.set_call_result(
+                            &name.name,
+                            binding.ty.as_ref().and_then(function_type_bad_result),
+                        );
                     } else {
                         declare_pattern_names(&binding.pattern, self);
                     }
@@ -9974,7 +10041,11 @@ impl RowWalk<'_> {
                         let row = self.row_of(value);
                         let nominal = self.nominal_of_expr(value);
                         if row.is_none() || nominal.is_none() {
+                            let call = self
+                                .call_result(&path.segments[0].name)
+                                .map(ToOwned::to_owned);
                             self.declare_typed(&path.segments[0].name, row, nominal);
+                            self.set_call_result(&path.segments[0].name, call);
                         }
                     }
                 }
@@ -9990,7 +10061,31 @@ impl RowWalk<'_> {
                         }
                     }
                 }
-                StmtKind::Item(_) => {}
+                StmtKind::Item(item) => {
+                    if let ItemKind::Fn(decl) = &item.kind {
+                        self.declare(&decl.name.name, None);
+                        self.set_call_result(
+                            &decl.name.name,
+                            declared_call_bad_result(decl.ret.as_ref()),
+                        );
+                        self.scopes.push(Vec::new());
+                        for param in &decl.params {
+                            if let crate::ast::ParamKind::Named { name, ty } = &param.kind {
+                                self.declare_typed(
+                                    &name.name,
+                                    render_row_type_of(ty),
+                                    nominal_of_type(ty, self.structs),
+                                );
+                                self.set_call_result(&name.name, function_type_bad_result(ty));
+                            }
+                        }
+                        let diag = decl.body.as_ref().and_then(|body| self.block(body));
+                        self.scopes.pop();
+                        if diag.is_some() {
+                            return diag;
+                        }
+                    }
+                }
             }
         }
         block.tail.as_ref().and_then(|tail| self.expr(tail))
