@@ -27,7 +27,11 @@ fn runs(name: &str, stdout: &str) {
 fn refuses(name: &str, code: &str, token: &str, message: &str) {
     let (record, seen) = observe(name, None);
     let json = serde_json::to_value(record).unwrap();
-    assert_eq!(json["verdict"], format!("fail({code})"), "FAIL {name}: {json}");
+    assert_eq!(
+        json["verdict"],
+        format!("fail({code})"),
+        "FAIL {name}: {json}"
+    );
     let diag = seen.diagnostic.expect("a refusal has a diagnostic");
     let source = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -36,10 +40,23 @@ fn refuses(name: &str, code: &str, token: &str, message: &str) {
             .join("main.lu"),
     )
     .unwrap();
-    assert_eq!(&source[diag.span.start..diag.span.end], token, "FAIL {name}: site");
-    assert!(diag.message.contains(message), "FAIL {name}: {}", diag.message);
     assert_eq!(
-        json["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").count(),
+        &source[diag.span.start..diag.span.end],
+        token,
+        "FAIL {name}: site"
+    );
+    assert!(
+        diag.message.contains(message),
+        "FAIL {name}: {}",
+        diag.message
+    );
+    assert_eq!(
+        json["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["severity"] == "error")
+            .count(),
         1,
         "FAIL {name}: one primary diagnostic"
     );
@@ -107,7 +124,12 @@ fn header_nested_shadow() {
 
 #[test]
 fn header_let_field_write() {
-    refuses("header_let_field_write", "E0410", "p.x", "fields cannot be assigned");
+    refuses(
+        "header_let_field_write",
+        "E0410",
+        "p.x",
+        "fields cannot be assigned",
+    );
 }
 
 #[test]
@@ -118,10 +140,21 @@ fn header_var_field_write() {
 #[test]
 fn header_refutable_pattern() {
     refuses("header_refutable_pattern", "E0806", "1", "irrefutable");
-    for (pattern, value) in [("E.A", "E.A"), ("E.B(n)", "E.B(1)"), ("1 | 2", "1"), ("1..=2", "1")] {
-        let source = format!("enum E {{ A, B(int) }}\nfn main() -> !int {{ if let {pattern} = {value}; true {{}}; 0 }}");
+    for (pattern, value) in [
+        ("E.A", "E.A"),
+        ("E.B(n)", "E.B(1)"),
+        ("1 | 2", "1"),
+        ("1..=2", "1"),
+    ] {
+        let source = format!(
+            "enum E {{ A, B(int) }}\nfn main() -> !int {{ if let {pattern} = {value}; true {{}}; 0 }}"
+        );
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
-        assert_eq!(seen.verdict.to_string(), "fail(E0806)", "FAIL header_refutable_pattern: {pattern}: {seen:?}");
+        assert_eq!(
+            seen.verdict.to_string(),
+            "fail(E0806)",
+            "FAIL header_refutable_pattern: {pattern}: {seen:?}"
+        );
         assert_eq!(seen.phase_reached, Phase::Resolve);
         let diag = seen.detail.unwrap();
         assert_eq!(&source[diag.span.start..diag.span.end], pattern);
@@ -135,7 +168,10 @@ fn header_duplicate_pattern() {
 
 #[test]
 fn header_cleanup_paths() {
-    runs("header_cleanup_paths", "then\nouter\n7\nelse\nouter\n7\nelse\nouter\n9\nturn1\nturn2\n");
+    runs(
+        "header_cleanup_paths",
+        "then\nouter\n7\nelse\nouter\n7\nelse\nouter\n9\nturn1\nturn2\n",
+    );
 }
 
 #[test]
@@ -165,11 +201,27 @@ fn guard_then_effects() {
 
 #[test]
 fn logic_unit_operand() {
-    for expr in ["true && action()", "false && action()", "false || action()", "true || action()", "action() && true", "action() || false"] {
-        let source = format!("fn action() {{ print("effect") }}\nfn main() -> !int {{ let _ = {expr}; 0 }}");
+    for expr in [
+        "true && action()",
+        "false && action()",
+        "false || action()",
+        "true || action()",
+        "action() && true",
+        "action() || false",
+    ] {
+        let source = format!(
+            "fn action() {{ print(\"effect\") }}\nfn main() -> !int {{ let _ = {expr}; 0 }}"
+        );
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
-        assert_eq!(seen.verdict.to_string(), "fail(E0409)", "FAIL logic_unit_operand: {expr}: {seen:?}");
-        assert!(seen.stdout.is_empty(), "FAIL logic_unit_operand: side effect");
+        assert_eq!(
+            seen.verdict.to_string(),
+            "fail(E0409)",
+            "FAIL logic_unit_operand: {expr}: {seen:?}"
+        );
+        assert!(
+            seen.stdout.is_empty(),
+            "FAIL logic_unit_operand: side effect"
+        );
         assert_eq!(seen.phase_reached, Phase::Resolve);
         let parsed = wolf_interp::frontend::observe(source.as_bytes(), Some(Phase::Parse));
         assert_eq!(parsed.verdict.to_string(), "pass");
@@ -178,11 +230,27 @@ fn logic_unit_operand() {
 
 #[test]
 fn logic_row_operand() {
-    for expr in ["false && fallible()", "true && fallible()", "true || fallible()", "false || fallible()", "fallible() && true", "fallible() || false"] {
-        let source = format!("fn fallible() -> bool ! {{bad}} {{ print("effect"); true }}\nfn main() -> !int {{ let _ = {expr}; 0 }}");
+    for expr in [
+        "false && fallible()",
+        "true && fallible()",
+        "true || fallible()",
+        "false || fallible()",
+        "fallible() && true",
+        "fallible() || false",
+    ] {
+        let source = format!(
+            "fn fallible() -> bool ! {{bad}} {{ print(\"effect\"); true }}\nfn main() -> !int {{ let _ = {expr}; 0 }}"
+        );
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
-        assert_eq!(seen.verdict.to_string(), "fail(E0409)", "FAIL logic_row_operand: {expr}: {seen:?}");
-        assert!(seen.stdout.is_empty(), "FAIL logic_row_operand: side effect");
+        assert_eq!(
+            seen.verdict.to_string(),
+            "fail(E0409)",
+            "FAIL logic_row_operand: {expr}: {seen:?}"
+        );
+        assert!(
+            seen.stdout.is_empty(),
+            "FAIL logic_row_operand: side effect"
+        );
         assert_eq!(seen.phase_reached, Phase::Resolve);
     }
 }
@@ -190,9 +258,18 @@ fn logic_row_operand() {
 #[test]
 fn logic_tail_and_discard() {
     // This interpreter's documented bool-tail conservatism is not a checker.
-    for source in ["fn main() { true && false }", "fn main() { true && false; }", "fn main() { let _ = true && false }", "fn main() { true && false; {} }"] {
+    for source in [
+        "fn main() { true && false }",
+        "fn main() { true && false; }",
+        "fn main() { let _ = true && false }",
+        "fn main() { true && false; {} }",
+    ] {
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
-        assert_eq!(seen.verdict.to_string(), "exit(0)", "FAIL logic_tail_and_discard: {seen:?}");
+        assert_eq!(
+            seen.verdict.to_string(),
+            "exit(0)",
+            "FAIL logic_tail_and_discard: {seen:?}"
+        );
         let checked = wolf_interp::frontend::observe(source.as_bytes(), Some(Phase::Typecheck));
         assert_eq!(checked.verdict.to_string(), "unsupported");
         assert_eq!(checked.phase_reached, Phase::Resolve);
@@ -201,15 +278,30 @@ fn logic_tail_and_discard() {
 
 #[test]
 fn header_ledger_phases() {
-    for name in ["if_let_chain", "if_var", "if_shadow_destructure", "if_errors", "while_rebind", "while_header_jumps"] {
+    for name in [
+        "if_let_chain",
+        "if_var",
+        "if_shadow_destructure",
+        "if_errors",
+        "while_rebind",
+        "while_header_jumps",
+    ] {
         for phase in [Phase::Lex, Phase::Parse, Phase::Resolve] {
             let (record, _) = observe(name, Some(phase));
-            assert_eq!(record.verdict.to_string(), "pass", "FAIL header_ledger_phases: {name}@{phase}: {record:?}");
+            assert_eq!(
+                record.verdict.to_string(),
+                "pass",
+                "FAIL header_ledger_phases: {name}@{phase}: {record:?}"
+            );
             assert_eq!(record.phase_reached, phase);
         }
         for phase in [Phase::Typecheck, Phase::Mem, Phase::Wir] {
             let (record, seen) = observe(name, Some(phase));
-            assert_eq!(record.verdict.to_string(), "unsupported", "FAIL header_ledger_phases: {name}@{phase}: {record:?}");
+            assert_eq!(
+                record.verdict.to_string(),
+                "unsupported",
+                "FAIL header_ledger_phases: {name}@{phase}: {record:?}"
+            );
             assert_eq!(record.phase_reached, Phase::Resolve);
             assert!(seen.stdout.is_empty());
         }
@@ -219,7 +311,11 @@ fn header_ledger_phases() {
 #[test]
 fn header_move_trap() {
     let (r, _) = observe("header_move_trap", None);
-    assert_eq!(r.verdict.to_string(), "trap(use-after-move)", "FAIL header_move_trap: {r:?}");
+    assert_eq!(
+        r.verdict.to_string(),
+        "trap(use-after-move)",
+        "FAIL header_move_trap: {r:?}"
+    );
 }
 
 #[test]
@@ -230,32 +326,65 @@ fn header_lend_refusal() {
 #[test]
 fn header_region_escape() {
     let (r, _) = observe("header_region_escape", None);
-    assert_eq!(r.verdict.to_string(), "trap(region-fault)", "FAIL header_region_escape: {r:?}");
+    assert_eq!(
+        r.verdict.to_string(),
+        "trap(region-fault)",
+        "FAIL header_region_escape: {r:?}"
+    );
 }
 
 #[test]
 fn header_cleanup_shared() {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/binding_headers/header_cleanup_shared/main.lu");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/binding_headers/header_cleanup_shared/main.lu");
     let source = std::fs::read(&file).unwrap();
-    let (r, seen) = wolf_interp::observe_record_traced(&file, &source, None, wolf_interp::eval::Trace::Memory);
-    assert_eq!(r.verdict.to_string(), "exit(0)", "FAIL header_cleanup_shared: {r:?}");
+    let (r, seen) =
+        wolf_interp::observe_record_traced(&file, &source, None, wolf_interp::eval::Trace::Memory);
+    assert_eq!(
+        r.verdict.to_string(),
+        "exit(0)",
+        "FAIL header_cleanup_shared: {r:?}"
+    );
     assert_eq!(seen.stdout, "1:2\n4\n7\n9\n");
-    let drops: Vec<_> = seen.trace.iter().filter(|line| line.contains("[mem.shared.drop.3]")).collect();
+    let drops: Vec<_> = seen
+        .trace
+        .iter()
+        .filter(|line| line.contains("[mem.shared.drop.3]"))
+        .collect();
     assert_eq!(drops.len(), 9, "FAIL header_cleanup_shared: {drops:#?}");
-    assert!(drops[0].contains("`b` dies"), "FAIL header_cleanup_shared: LIFO: {drops:#?}");
-    assert!(drops[1].contains("`a` dies"), "FAIL header_cleanup_shared: LIFO: {drops:#?}");
+    assert!(
+        drops[0].contains("`b` dies"),
+        "FAIL header_cleanup_shared: LIFO: {drops:#?}"
+    );
+    assert!(
+        drops[1].contains("`a` dies"),
+        "FAIL header_cleanup_shared: LIFO: {drops:#?}"
+    );
     assert!(seen.leaks.is_empty());
 }
 
 #[test]
 fn refuse_repeated_binder() {
     for keyword in ["let", "var"] {
-        let source = format!("fn main() -> !int {{ if let x = 1; {keyword} y = 2; x < y {{}}; 0 }}");
+        let source =
+            format!("fn main() -> !int {{ if let x = 1; {keyword} y = 2; x < y {{}}; 0 }}");
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
-        assert_eq!(seen.verdict.to_string(), "fail(E0201)", "FAIL refuse_repeated_binder: {seen:?}");
+        assert_eq!(
+            seen.verdict.to_string(),
+            "fail(E0201)",
+            "FAIL refuse_repeated_binder: {seen:?}"
+        );
         let diag = seen.detail.unwrap();
-        assert_eq!(&source[diag.span.start..diag.span.end], keyword, "FAIL refuse_repeated_binder: site");
-        assert!(diag.message.contains("one binder"), "FAIL refuse_repeated_binder: {}", diag.message);
+        assert_eq!(
+            &source[diag.span.start..diag.span.end],
+            keyword,
+            "FAIL refuse_repeated_binder: site"
+        );
+        assert!(
+            diag.message.contains("one binder"),
+            "FAIL refuse_repeated_binder: {}",
+            diag.message
+        );
     }
 }
 
@@ -263,20 +392,41 @@ fn refuse_repeated_binder() {
 fn header_ast_spans() {
     use wolf_interp::ast::{ExprKind, ItemKind, StmtKind};
     let source = "fn main() { while let n = 1; n > 0 { break } }";
-    let parsed = wolf_interp::parse::parse_source(source).expect("FAIL header_ast_spans: header parses");
-    let ItemKind::Fn(decl) = &parsed.unit.items[0].kind else { panic!("a function") };
+    let parsed =
+        wolf_interp::parse::parse_source(source).expect("FAIL header_ast_spans: header parses");
+    let ItemKind::Fn(decl) = &parsed.unit.items[0].kind else {
+        panic!("a function")
+    };
     let outer = decl.body.as_ref().unwrap().tail.as_ref().unwrap();
     assert_eq!(outer.anchor, "gram.expr.if.head");
-    let ExprKind::Loop { body } = &*outer.kind else { panic!("FAIL header_ast_spans: semantic loop") };
-    let StmtKind::Binding(binding) = &body.stmts[0].kind else { panic!("a binding") };
+    let ExprKind::Loop { body } = &*outer.kind else {
+        panic!("FAIL header_ast_spans: semantic loop")
+    };
+    let StmtKind::Binding(binding) = &body.stmts[0].kind else {
+        panic!("a binding")
+    };
     assert_eq!(body.stmts[0].anchor, "gram.expr.if.head");
     assert_eq!(&source[binding.span.start..binding.span.end], "let n = 1;");
-    assert_eq!(&source[binding.pattern.span.start..binding.pattern.span.end], "n");
-    assert_eq!(&source[binding.value.span.start..binding.value.span.end], "1");
-    let StmtKind::Expr(test) = &body.stmts[1].kind else { panic!("a test") };
-    let ExprKind::If { cond, .. } = &*test.kind else { panic!("false-test break") };
-    let ExprKind::Unary { operand, .. } = &*cond.kind else { panic!("negated test") };
+    assert_eq!(
+        &source[binding.pattern.span.start..binding.pattern.span.end],
+        "n"
+    );
+    assert_eq!(
+        &source[binding.value.span.start..binding.value.span.end],
+        "1"
+    );
+    let StmtKind::Expr(test) = &body.stmts[1].kind else {
+        panic!("a test")
+    };
+    let ExprKind::If { cond, .. } = &*test.kind else {
+        panic!("false-test break")
+    };
+    let ExprKind::Unary { operand, .. } = &*cond.kind else {
+        panic!("negated test")
+    };
     assert_eq!(&source[operand.span.start..operand.span.end], "n > 0");
-    let StmtKind::Expr(original) = &body.stmts[2].kind else { panic!("nested body") };
+    let StmtKind::Expr(original) = &body.stmts[2].kind else {
+        panic!("nested body")
+    };
     assert_eq!(&source[original.span.start..original.span.end], "{ break }");
 }
