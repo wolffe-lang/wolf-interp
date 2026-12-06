@@ -489,3 +489,8 @@ fn header_borrow_escape_conservatism() {
     assert_eq!(r.verdict.to_string(), "unsupported");
     assert_eq!(r.phase_reached, Phase::Resolve);
 }
+
+#[test]
+fn header_if_unit_tail() {
+    refuses("header_if_unit_tail", "E0401", "if let n = 3; n > 0 { n } else { n }", "unit context");
+}
