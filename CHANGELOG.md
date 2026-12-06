@@ -697,7 +697,7 @@ began; r39 adds the version.
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.34 `wolf` reads the `std/` wolf ships.
 
-### wolf 0.2.33's calls and the three signal calls left unresolved (#264)
+### wolf 0.2.33's calls and the three signal calls left unresolved (is77)
 
 #264 — lupin learns wolf 0.2.33's calls (wolf-lang#789, #783, #784,
 #785, #787) and resolves the three signal
