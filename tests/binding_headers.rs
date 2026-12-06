@@ -167,3 +167,14 @@ fn logic_unit_operand() {
         assert_eq!(parsed.verdict.to_string(), "pass");
     }
 }
+
+#[test]
+fn logic_row_operand() {
+    for expr in ["false && fallible()", "true && fallible()", "true || fallible()", "false || fallible()", "fallible() && true", "fallible() || false"] {
+        let source = format!("fn fallible() -> bool ! {{bad}} {{ print("effect"); true }}\nfn main() -> !int {{ let _ = {expr}; 0 }}");
+        let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
+        assert_eq!(seen.verdict.to_string(), "fail(E0409)", "FAIL logic_row_operand: {expr}: {seen:?}");
+        assert!(seen.stdout.is_empty(), "FAIL logic_row_operand: side effect");
+        assert_eq!(seen.phase_reached, Phase::Parse);
+    }
+}
