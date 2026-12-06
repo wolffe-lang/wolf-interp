@@ -1,0 +1,5 @@
+fn main() -> !int {
+    if var n: u8 = 1 + 2; n == 3 then { n += 1; print("{n}") } else { print("wrong") }
+    if let (a, b) = (2, 3); a < b then { print("{a}:{b}") }
+    0
+}

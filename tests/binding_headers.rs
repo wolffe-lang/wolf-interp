@@ -457,3 +457,8 @@ fn header_while_typed_tail() {
 fn header_initializer_jumps() {
     runs("header_initializer_jumps", "2\n3\n5\n");
 }
+
+#[test]
+fn header_numeric_annotation() {
+    runs("header_numeric_annotation", "4\n2:3\n");
+}
