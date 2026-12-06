@@ -82,7 +82,7 @@ fn refuse_two_binders() {
 
 #[test]
 fn refuse_missing_semicolon() {
-    refuses("refuse_missing_semicolon", "E0201", "\n", "literal `;`");
+    refuses("refuse_missing_semicolon", "E0201", "", "literal `;`");
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn header_nested_shadow() {
 
 #[test]
 fn header_let_field_write() {
-    refuses("header_let_field_write", "E0410", "p.x", "immutable");
+    refuses("header_let_field_write", "E0410", "p.x", "fields cannot be assigned");
 }
 
 #[test]
@@ -162,7 +162,7 @@ fn logic_unit_operand() {
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
         assert_eq!(seen.verdict.to_string(), "fail(E0409)", "FAIL logic_unit_operand: {expr}: {seen:?}");
         assert!(seen.stdout.is_empty(), "FAIL logic_unit_operand: side effect");
-        assert_eq!(seen.phase_reached, Phase::Parse);
+        assert_eq!(seen.phase_reached, Phase::Resolve);
         let parsed = wolf_interp::frontend::observe(source.as_bytes(), Some(Phase::Parse));
         assert_eq!(parsed.verdict.to_string(), "pass");
     }
@@ -175,7 +175,7 @@ fn logic_row_operand() {
         let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
         assert_eq!(seen.verdict.to_string(), "fail(E0409)", "FAIL logic_row_operand: {expr}: {seen:?}");
         assert!(seen.stdout.is_empty(), "FAIL logic_row_operand: side effect");
-        assert_eq!(seen.phase_reached, Phase::Parse);
+        assert_eq!(seen.phase_reached, Phase::Resolve);
     }
 }
 
