@@ -142,6 +142,16 @@ fn header_let_field_write() {
         "p.x",
         "fields cannot be assigned",
     );
+    let (_, seen) = observe("header_let_field_write", None);
+    let diag = seen.diagnostic.unwrap();
+    let help = diag
+        .help
+        .expect("FAIL header_let_field_write: declaration site");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/binding_headers/header_let_field_write/main.lu");
+    let source = std::fs::read_to_string(file).unwrap();
+    assert_eq!(help.span.start, source.find("let p").unwrap());
+    assert!(help.note.contains("var"));
 }
 
 #[test]
@@ -220,6 +230,8 @@ fn logic_unit_operand() {
         "true || action()",
         "action() && true",
         "action() || false",
+        "false && (action)()",
+        "true || ((action))()",
     ] {
         let source = format!(
             "fn action() {{ print(\"effect\") }}\nfn main() -> !int {{ let _ = {expr}; 0 }}"
@@ -249,6 +261,8 @@ fn logic_row_operand() {
         "false || fallible()",
         "fallible() && true",
         "fallible() || false",
+        "false && (fallible)()",
+        "true || ((fallible))()",
     ] {
         let source = format!(
             "fn fallible() -> bool ! {{bad}} {{ print(\"effect\"); true }}\nfn main() -> !int {{ let _ = {expr}; 0 }}"
@@ -466,7 +480,11 @@ fn header_numeric_annotation() {
 #[test]
 fn header_lend_access() {
     let (r, _) = observe("header_lend_access", None);
-    assert_eq!(r.verdict.to_string(), "trap(exclusivity)", "FAIL header_lend_access: {r:?}");
+    assert_eq!(
+        r.verdict.to_string(),
+        "trap(exclusivity)",
+        "FAIL header_lend_access: {r:?}"
+    );
 }
 
 #[test]
@@ -482,7 +500,11 @@ fn header_lend_independent() {
 #[test]
 fn header_borrow_escape_conservatism() {
     let (r, seen) = observe("header_borrow_escape_conservatism", None);
-    assert_eq!(r.verdict.to_string(), "exit(0)", "FAIL header_borrow_escape_conservatism: {r:?}");
+    assert_eq!(
+        r.verdict.to_string(),
+        "exit(0)",
+        "FAIL header_borrow_escape_conservatism: {r:?}"
+    );
     assert_eq!(seen.stdout, "7\n");
     assert_eq!(wolf_interp::ledger::dynamic_meaning("E1003"), None);
     let (r, _) = observe("header_borrow_escape_conservatism", Some(Phase::Mem));
@@ -492,27 +514,64 @@ fn header_borrow_escape_conservatism() {
 
 #[test]
 fn header_if_unit_tail() {
-    refuses("header_if_unit_tail", "E0401", "if let n = 3; n > 0 { n } else { n }", "unit context");
+    refuses(
+        "header_if_unit_tail",
+        "E0401",
+        "if let n = 3; n > 0 { n } else { n }",
+        "unit context",
+    );
 }
 
 #[test]
 fn header_while_unit_tail() {
-    refuses("header_while_unit_tail", "E0401", "while let n = 0; n > 0 {}", "must return");
+    refuses(
+        "header_while_unit_tail",
+        "E0401",
+        "while let n = 0; n > 0 {}",
+        "must return",
+    );
 }
 
 #[test]
 fn header_allocation_counts() {
     let mut counts = Vec::new();
     for variant in ["header", "desugared"] {
-        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/binding_headers/header_allocation_counts").join(variant).join("main.lu");
+        let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/binding_headers/header_allocation_counts")
+            .join(variant)
+            .join("main.lu");
         let source = std::fs::read(&file).unwrap();
-        let (r, seen) = wolf_interp::observe_record_traced(&file, &source, None, wolf_interp::eval::Trace::Memory);
-        assert_eq!(r.verdict.to_string(), "exit(0)", "FAIL header_allocation_counts: {variant}: {r:?}");
+        let (r, seen) = wolf_interp::observe_record_traced(
+            &file,
+            &source,
+            None,
+            wolf_interp::eval::Trace::Memory,
+        );
+        assert_eq!(
+            r.verdict.to_string(),
+            "exit(0)",
+            "FAIL header_allocation_counts: {variant}: {r:?}"
+        );
         assert_eq!(seen.stdout, "4:6\n");
-        let allocations = seen.trace.iter().filter(|line| line.contains("Alloc [mem.model.alloc]")).count();
-        assert_eq!(allocations, 4, "FAIL header_allocation_counts: {variant}: {:#?}", seen.trace);
-        let regions = seen.trace.iter().filter(|line| line.contains("RegionCreate ")).count();
+        let allocations = seen
+            .trace
+            .iter()
+            .filter(|line| line.contains("Alloc [mem.model.alloc]"))
+            .count();
+        assert_eq!(
+            allocations, 4,
+            "FAIL header_allocation_counts: {variant}: {:#?}",
+            seen.trace
+        );
+        let regions = seen
+            .trace
+            .iter()
+            .filter(|line| line.contains("RegionCreate "))
+            .count();
         counts.push((allocations, regions));
     }
-    assert_eq!(counts[0], counts[1], "FAIL header_allocation_counts: no hidden region or allocation");
+    assert_eq!(
+        counts[0], counts[1],
+        "FAIL header_allocation_counts: no hidden region or allocation"
+    );
 }
