@@ -45,6 +45,18 @@ fn refuses(name: &str, code: &str, token: &str, message: &str) {
         token,
         "FAIL {name}: site"
     );
+    let site = match name {
+        "refuse_two_binders" => Some(source.find(", y").unwrap() + 2),
+        "refuse_missing_semicolon" => Some(source.find("= 1\n").unwrap() + 3),
+        "refuse_bare_then" => Some(source.find("then x").unwrap() + 5),
+        "refuse_after_chain" => Some(source.rfind("scoped").unwrap()),
+        "header_after_while" => Some(source.rfind("{n}").unwrap() + 1),
+        "header_duplicate_pattern" => Some(source.find("(n, n)").unwrap() + 4),
+        _ => None,
+    };
+    if let Some(site) = site {
+        assert_eq!(diag.span.start, site, "FAIL {name}: exact source site");
+    }
     assert!(
         diag.message.contains(message),
         "FAIL {name}: {}",
