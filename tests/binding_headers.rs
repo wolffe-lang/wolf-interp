@@ -178,3 +178,15 @@ fn logic_row_operand() {
         assert_eq!(seen.phase_reached, Phase::Parse);
     }
 }
+
+#[test]
+fn logic_tail_and_discard() {
+    // This interpreter's documented bool-tail conservatism is not a checker.
+    for source in ["fn main() { true && false }", "fn main() { true && false; }", "fn main() { let _ = true && false }", "fn main() { true && false; {} }"] {
+        let seen = wolf_interp::frontend::observe(source.as_bytes(), None);
+        assert_eq!(seen.verdict.to_string(), "exit(0)", "FAIL logic_tail_and_discard: {seen:?}");
+        let checked = wolf_interp::frontend::observe(source.as_bytes(), Some(Phase::Typecheck));
+        assert_eq!(checked.verdict.to_string(), "unsupported");
+        assert_eq!(checked.phase_reached, Phase::Resolve);
+    }
+}
