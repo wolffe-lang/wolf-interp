@@ -49,3 +49,8 @@ fn refuses(name: &str, code: &str, token: &str, message: &str) {
 fn if_let_chain() {
     runs("if_let_chain", "3\n10\n22\n");
 }
+
+#[test]
+fn if_var() {
+    runs("if_var", "8\n3\n");
+}
