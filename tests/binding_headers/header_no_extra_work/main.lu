@@ -1,0 +1,12 @@
+fn step(mut n: int) -> int { n += 1; n }
+fn main() -> !int {
+    var calls = 0
+    var total = 0
+    while let n = step(mut calls); n < 4 { total += n }
+    print("{calls}:{total}")
+    calls = 0
+    total = 0
+    loop { let n = step(mut calls); if !(n < 4) { break }; { total += n } }
+    print("{calls}:{total}")
+    0
+}

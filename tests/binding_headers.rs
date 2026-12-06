@@ -139,3 +139,8 @@ fn header_move_and_lend() {
 fn header_struct_and_handler_init() {
     runs("header_struct_and_handler_init", "3\n7\n");
 }
+
+#[test]
+fn header_no_extra_work() {
+    runs("header_no_extra_work", "4:6\n4:6\n");
+}
