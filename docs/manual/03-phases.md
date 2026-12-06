@@ -9,7 +9,7 @@ completes four of those rungs and enforces the rest dynamically:
 | rung | lupin |
 |---|---|
 | `lex`, `parse` | the frontend, written from `spec/01` alone |
-| `resolve` | sema-lite: the module graph, visibility, and `let` immutability (E0410) |
+| `resolve` | sema-lite: module laws, binding rules, and targeted declaration-based refusals |
 | `typecheck`, `mem`, `wir` | not performed (the compiler's half) |
 | `run` | the tree-walk evaluator, the region store, the provenance oracle |
 
@@ -19,6 +19,21 @@ Every property the type checker, borrow checker and region checker prove
 statically is enforced as a runtime check here instead. The obligations
 this split places on both sides are written down in
 [../approximation-contract.md](../approximation-contract.md).
+
+The targeted refusals do not constitute a type checker. In particular,
+`&&` and `||` reject a known unit-returning call or a known error row with
+E0409 before execution, even when short-circuiting would skip that operand.
+Direct declared calls, declared row locals, parentheses, and known imported
+module calls are recognized; unresolved function values and method results
+are not inferred by this mirror. Both operators remain bool-only at runtime.
+`--phase=typecheck`, `mem` and `wir` remain unsupported.
+
+Scoped binding headers are parsed into the specification's ordinary block
+and loop desugarings. Their declaration, initializer, test and body retain
+source spans. Binding scope is not an allocation region: normal moves,
+mutability and scope-exit cleanup still apply. An `if` header's names cover
+the whole chain, while a `while` header initializes a fresh binding before
+every test, including the final false test and a test after `continue`.
 
 ## What `unsupported` means
 

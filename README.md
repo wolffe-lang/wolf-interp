@@ -132,6 +132,28 @@ sum of squares: 30
 The first line is the observation: the verdict and the deepest
 pipeline phase that completed. The rest is the program's output.
 
+## Scoped binding headers
+
+A braced conditional or while loop can declare one local before its bool
+condition, separated by a literal semicolon:
+
+```wolf
+if let n = read_count(); n > 0 { print("{n}") } else { print("{n}") }
+while var n = next_count(); n > 0 { n -= 1 }
+```
+
+The if-header local is visible throughout the chain, including else, but
+not afterward. The while-header local is initialized afresh before every
+test, including after `continue` and on the final false test. Ordinary
+`let`/`var`, destructuring and ownership rules apply; a header does not
+create a region. Headers require braces, exactly one binder and an explicit
+`;`. Assignment remains a statement, not an expression.
+
+`&&` and `||` still require bool operands and short-circuit normally. Use
+`if ready then action()` for a unit-returning action, not `ready && action()`.
+The [phase guide](docs/manual/03-phases.md) describes the targeted known-type
+refusals and the interpreter's unchanged no-full-typecheck boundary.
+
 ## The REPL
 
 Bare `lupin` starts an interactive session, and `lupin repl` is the
