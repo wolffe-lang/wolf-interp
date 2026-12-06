@@ -258,3 +258,25 @@ fn refuse_repeated_binder() {
         assert!(diag.message.contains("one binder"), "FAIL refuse_repeated_binder: {}", diag.message);
     }
 }
+
+#[test]
+fn header_ast_spans() {
+    use wolf_interp::ast::{ExprKind, ItemKind, StmtKind};
+    let source = "fn main() { while let n = 1; n > 0 { break } }";
+    let parsed = wolf_interp::parse::parse_source(source).expect("FAIL header_ast_spans: header parses");
+    let ItemKind::Fn(decl) = &parsed.unit.items[0].kind else { panic!("a function") };
+    let outer = decl.body.as_ref().unwrap().tail.as_ref().unwrap();
+    assert_eq!(outer.anchor, "gram.expr.if.head");
+    let ExprKind::Loop { body } = &*outer.kind else { panic!("FAIL header_ast_spans: semantic loop") };
+    let StmtKind::Binding(binding) = &body.stmts[0].kind else { panic!("a binding") };
+    assert_eq!(body.stmts[0].anchor, "gram.expr.if.head");
+    assert_eq!(&source[binding.span.start..binding.span.end], "let n = 1;");
+    assert_eq!(&source[binding.pattern.span.start..binding.pattern.span.end], "n");
+    assert_eq!(&source[binding.value.span.start..binding.value.span.end], "1");
+    let StmtKind::Expr(test) = &body.stmts[1].kind else { panic!("a test") };
+    let ExprKind::If { cond, .. } = &*test.kind else { panic!("false-test break") };
+    let ExprKind::Unary { operand, .. } = &*cond.kind else { panic!("negated test") };
+    assert_eq!(&source[operand.span.start..operand.span.end], "n > 0");
+    let StmtKind::Expr(original) = &body.stmts[2].kind else { panic!("nested body") };
+    assert_eq!(&source[original.span.start..original.span.end], "{ break }");
+}
