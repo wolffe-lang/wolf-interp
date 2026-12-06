@@ -124,3 +124,8 @@ fn header_refutable_pattern() {
 fn header_duplicate_pattern() {
     refuses("header_duplicate_pattern", "E0305", "n", "n");
 }
+
+#[test]
+fn header_cleanup_paths() {
+    runs("header_cleanup_paths", "then\nouter\n7\nelse\nouter\n7\nelse\nouter\n9\nturn1\nturn2\n");
+}

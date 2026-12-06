@@ -1,0 +1,23 @@
+fn leave(mode: int) -> int ! {bad} {
+    defer print("outer")
+    if let n = 7; mode == 0 {
+        defer print("then")
+        return n
+    } else {
+        defer print("else")
+        if mode == 1 { return n }
+        return bad
+    }
+}
+fn main() -> !int {
+    print("{leave(0) else 9}")
+    print("{leave(1) else 9}")
+    print("{leave(2) else 9}")
+    var turn = 0
+    while let n = { turn += 1; turn }; n < 4 {
+        defer print("turn{n}")
+        if n == 1 { continue }
+        if n == 2 { break }
+    }
+    0
+}
