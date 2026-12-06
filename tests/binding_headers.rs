@@ -468,3 +468,8 @@ fn header_lend_access() {
     let (r, _) = observe("header_lend_access", None);
     assert_eq!(r.verdict.to_string(), "trap(exclusivity)", "FAIL header_lend_access: {r:?}");
 }
+
+#[test]
+fn header_lend_release() {
+    runs("header_lend_release", "3\n");
+}

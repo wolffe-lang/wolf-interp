@@ -1,0 +1,9 @@
+fn main() -> !int {
+    var xs = [1]
+    if let lent = &xs; false { print("{lent.len}") }
+    (mut xs).push(2)
+    while let lent = &xs; false { print("{lent.len}") }
+    (mut xs).push(3)
+    print("{xs.len}")
+    0
+}
