@@ -99,3 +99,8 @@ fn refuse_after_chain() {
 fn header_after_while() {
     refuses("header_after_while", "E0301", "n", "n");
 }
+
+#[test]
+fn header_nested_shadow() {
+    runs("header_nested_shadow", "3\n1\n");
+}
