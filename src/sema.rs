@@ -5412,16 +5412,16 @@ fn body_walk(
             .items
             .values()
             .filter_map(|(def, _)| match def {
-                Def::Fn(decl) => Some(&**decl),
+                Def::Fn(decl) => Some((&**decl, [].as_slice())),
                 _ => None,
             })
-            .chain(
-                module
-                    .methods
+            .chain(module.methods.values().flat_map(|methods| {
+                methods
                     .values()
-                    .flat_map(|methods| methods.values().flatten().map(|m| &*m.decl)),
-            );
-        for decl in decls {
+                    .flatten()
+                    .map(|method| (&*method.decl, method.impl_generics.as_slice()))
+            }));
+        for (decl, impl_generics) in decls {
             let mut env = Env {
                 scopes: vec![globals.clone()],
                 raise: known.clone().map(|known| RaiseCtx {
@@ -5439,6 +5439,7 @@ fn body_walk(
                 tested: Vec::new(),
                 header_names: BTreeSet::new(),
                 header_tags: Vec::new(),
+                header_generics: impl_generics.to_vec(),
             };
             let diag = walk_fn_assigns(decl, &mut env);
             if let Some(ctx) = env.raise
@@ -5465,6 +5466,7 @@ fn body_walk(
                     tested: Vec::new(),
                     header_names: BTreeSet::new(),
                     header_tags: Vec::new(),
+                    header_generics: Vec::new(),
                 };
                 let diag = walk_expr_assigns(&binding.value, &mut env);
                 if diag.is_some() {
@@ -5528,6 +5530,10 @@ struct Env<'p> {
     /// This deliberately does not become a general unresolved-name checker.
     header_names: BTreeSet<String>,
     header_tags: Vec<String>,
+    /// Declared type parameters remain available when a header's value
+    /// binding of the same spelling leaves scope. This is name lookup,
+    /// not inference of a generic call's argument types.
+    header_generics: Vec<String>,
     /// The module's case names and its callees' rows, for a bare arm name.
     tests: Tests<'p>,
     /// The bare names the enclosing arms test, innermost last: such an arm
@@ -5840,6 +5846,12 @@ fn e0410(name: &str, span: Span, bound: Bound, whole: bool, tested: bool) -> Dia
 fn walk_fn_assigns(decl: &FnDecl, env: &mut Env) -> Option<Diag> {
     let body = decl.body.as_ref()?;
     let header_tags = std::mem::replace(&mut env.header_tags, declared_raise_tags(decl));
+    let generics = env.header_generics.len();
+    env.header_generics.extend(
+        decl.generics
+            .iter()
+            .map(|generic| generic.name.name.clone()),
+    );
     env.scopes.push(Vec::new());
     let outer_row = match &mut env.raise {
         Some(ctx) => Some(std::mem::replace(&mut ctx.row, declared_raise_tags(decl))),
@@ -5864,6 +5876,7 @@ fn walk_fn_assigns(decl: &FnDecl, env: &mut Env) -> Option<Diag> {
     }
     env.scopes.pop();
     env.header_tags = header_tags;
+    env.header_generics.truncate(generics);
     diag
 }
 
@@ -6020,6 +6033,7 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                     tested: Vec::new(),
                     header_names: BTreeSet::new(),
                     header_tags: Vec::new(),
+                    header_generics: env.header_generics.clone(),
                     scopes: vec![env.scopes.first().cloned().unwrap_or_default()],
                     raise: env.raise.take(),
                     modes: env.modes.take(),
@@ -6073,6 +6087,9 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
                 && !module.uses.contains(name)
                 && !env.tests.program.modules.contains_key(name)
                 && !env.header_tags.contains(name)
+                && !env.header_generics.contains(name)
+                && !BUILTIN_SCALAR_TYPES.contains(&name.as_str())
+                && !PRELUDE_TYPE_NAMES.contains(&name.as_str())
                 && !crate::eval::builtin::AMBIENT_NAMES.contains(&name.as_str())
             {
                 return Some(Diag::new(
