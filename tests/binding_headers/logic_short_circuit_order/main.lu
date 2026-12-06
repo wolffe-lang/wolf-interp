@@ -1,0 +1,10 @@
+fn left(value: bool) -> bool { print("L"); value }
+fn right(value: bool) -> bool { print("R"); value }
+fn main() -> !int {
+    let _ = left(false) && right(true)
+    let _ = left(true) && right(false)
+    let _ = left(true) || right(false)
+    let _ = left(false) || right(true)
+    let _ = left(true) || right(false) && right(true)
+    0
+}

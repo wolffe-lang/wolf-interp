@@ -144,3 +144,8 @@ fn header_struct_and_handler_init() {
 fn header_no_extra_work() {
     runs("header_no_extra_work", "4:6\n4:6\n");
 }
+
+#[test]
+fn logic_short_circuit_order() {
+    runs("logic_short_circuit_order", "L\nL\nR\nL\nL\nR\nL\n");
+}
