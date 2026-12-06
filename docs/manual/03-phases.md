@@ -15,15 +15,16 @@ completes four of those rungs and enforces the rest dynamically:
 
 Behind the gap is a design decision. The interpreter implements full
 *dynamic* semantics and only the static analysis it needs to run programs.
-Every property the type checker, borrow checker and region checker prove
-statically is enforced as a runtime check here instead. The obligations
+Rules with a defined dynamic counterpart are checked during execution;
+other static properties can remain conservative or unsupported. The obligations
 this split places on both sides are written down in
 [../approximation-contract.md](../approximation-contract.md).
 
 The targeted refusals do not constitute a type checker. In particular,
 `&&` and `||` reject a known unit-returning call or a known error row with
 E0409 before execution, even when short-circuiting would skip that operand.
-Direct declared calls, declared row locals, parentheses, and known imported
+Direct declared calls (including generic calls), declared row locals,
+parentheses, and known imported
 module calls are recognized; unresolved function values and method results
 are not inferred by this mirror. Both operators remain bool-only at runtime.
 `--phase=typecheck`, `mem` and `wir` remain unsupported.
