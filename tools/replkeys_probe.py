@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""is25 evidence: drive `lupin` under a PTY and verify every keybinding fires.
+"""lupin 0.1.14 evidence: drive `lupin` under a PTY and verify every keybinding fires.
 
 The sprint's doctrine is that documented != observed: no binding is claimed
 because rustyline's docs list it — each one is exercised against the built
