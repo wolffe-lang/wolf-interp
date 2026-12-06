@@ -142,7 +142,7 @@ kw11's plain racy counter (`check: pass`, `phase: wir`, conforms
 tasks write one `*u64` word with no happens-before: a data race on
 non-atomic memory, which is UB. This machine detects it and traps `race`.
 The walk reads `pass` as "a clean program", so the answer is a `MISMATCH`
-(kasumi `~/lanes/r30/logs/repin-1-walk.txt`). lupin 0.1.46 and 0.1.47
+(on the Linux build host). lupin 0.1.46 and 0.1.47
 answered the same way.
 
 Triage (`[proto.cmp.triage]`, the spec is the defendant first).
@@ -168,8 +168,8 @@ stdout="effect\n")`) and `faults/assert_msg_name_fails.lu`
 dfcc2f13 pin (wolf-lang v0.2.21). This machine traps `assert` on both, as
 pinned, and evaluates the message on the failing path, as pinned. It also
 renders the message as one stdout line before the trap, so it observes
-`"effect\nm\n"` and `"before\nboom\n"`, which is a `MISMATCH` (kasumi
-`~/lanes/r27/logs/repin-1.log`). lupin 0.1.44 answered the same way.
+`"effect\nm\n"` and `"before\nboom\n"`, which is a `MISMATCH` (the Linux build
+host). lupin 0.1.44 answered the same way.
 
 Triage (`[proto.cmp.triage]`, the spec is the defendant first).
 `[conf.trap.assert]` says rendering "is one line to stdout before the trap
@@ -216,7 +216,7 @@ $ git merge-base --is-ancestor 2e4ca769 93a5fe50 ; echo $?         # the old pin
 
 #### The baseline, measured at `ba357aa` (0.1.38), old pin
 
-`lupin corpus` (release build, kasumi): **666 files, 625 entries, 41
+`lupin corpus` (release build, the Linux build host): **666 files, 625 entries, 41
 members, 0 failures, 358 distinct conforms; 485 reach `run`; 491 match,
 26 dynamic counterpart, 48 conservatism, 59 out of scope, 1 mismatch**
 (the filed DIV-2026-019). Identical to is53's measured row.
@@ -297,7 +297,7 @@ for either fix — falsifier: any other row moving at either fix commit.
 
 #### #447, the glibc floor — the red witness is measured, the floor after is predicted
 
-Measured on the PUBLISHED 0.1.38 archives (kasumi, `gh release download
+Measured on the PUBLISHED 0.1.38 archives (the Linux build host, `gh release download
 v0.1.38`, `objdump -T <binary> | grep -o 'GLIBC_[0-9.]*' | sort -uV`):
 
 - `lupin-0.1.38-x86_64-unknown-linux-gnu.tar.gz` (sha256 `828b5c55…`):
@@ -351,7 +351,7 @@ the link-time libc lacks carries no version. Falsifier: any
 Pin commit `68b3a62` (`vendor/upstream/{spec,corpus}` tree-identical to
 wolf-lang `93a5fe50`: `git rev-parse HEAD:vendor/upstream/corpus` =
 `ef5ae1ce…` = `git -C wolf-lang rev-parse 93a5fe50:corpus`, and `spec` =
-`cf6dbe07…` on both). `lupin corpus`, release build, kasumi.
+`cf6dbe07…` on both). `lupin corpus`, release build, the Linux build host.
 
 | class | `ba357aa` @ `2e4ca769` | predicted, 0.1.38 code @ `93a5fe50` | **measured** | predicted after fixes | **measured at head** |
 | --- | --- | --- | --- | --- | --- |
@@ -397,7 +397,7 @@ against the pin walk):
 | `conc/proc_join_value.lu` | `unsupported@resolve` out of scope | `exit(0)@run` match | #130 |
 | `rows/error_alias_qualified/main.lu` | `fail(E0305)@resolve` MISMATCH | `exit(0)@run` match | #134 |
 
-The pin commit's own suite (debug, kasumi) went red where the census said
+The pin commit's own suite (debug, the Linux build host) went red where the census said
 it would, and nowhere it did not, over the fourteen targets it reached
 before the lane stopped it for the head run: `cli` (the two corpus-walk
 count tests), `corpus_harness::the_pin_holds_the_corpus_we_think_it_does`
@@ -409,7 +409,7 @@ two gates that had nothing to do with this lane.
 #### The red witnesses, per issue
 
 Every new test was committed BEFORE its fix, and run on a tree holding the
-tests and none of the fixes (`f420d07`, kasumi `~/lanes/is54/red1`), then
+tests and none of the fixes (`f420d07`, the Linux build host), then
 on `6c68eaf` for the #437 pair (which lands after the other fixes). Output
 verbatim:
 
@@ -451,10 +451,10 @@ verbatim:
   — `Err(… "/files": "unknown field; implementation extensions must begin with x-" …, "/diagnostics/0/file": "a protocol diagnostic carries only code, span and severity" …)`;
   `cli::a_diagnostic_in_a_sibling_module_names_its_file…` — `left: Null
   right: Array ["main.lu", "geometry/shapes.lu"]`.
-- **wolf-lang#447** `ci/glibc-floor.sh`, run on kasumi against the
+- **wolf-lang#447** `ci/glibc-floor.sh`, run on the Linux build host against the
   PUBLISHED archives: lupin 0.1.38 x86-64 and aarch64 — `GLIBC_2.39 is
   above the 2.35 floor`, `needs GLIBC_2.39: pidfd_spawnp`, `needs
-  GLIBC_2.39: pidfd_getpid`, exit 1; kasumi's own release build (glibc
+  GLIBC_2.39: pidfd_getpid`, exit 1; the Linux build host's own release build (glibc
   2.44 host) — the same two, exit 1; wolf 0.2.16 — `GLIBC_2.34`, floor
   held, exit 0. The green half is the PR's `dist floor` jobs on
   `ubuntu-22.04` and `ubuntu-22.04-arm`, which build the archive the way
@@ -1651,8 +1651,8 @@ changed is that this machine stopped declining `[os.fs]`.
 
 Every release to 0.1.35 answered the whole io/fs family with "this machine
 has no filesystem by design" — reading `[proto.cmp.defined-divergence]` as
-putting the HOST's filesystem outside the comparison surface. The maintainer
-ruled otherwise (BACKLOG B16), and the ruling is right for a reason the old
+putting the HOST's filesystem outside the comparison surface. That reading
+was overruled, and the ruling is right for a reason the old
 posture missed: the corpus's own fs witnesses are written to be **idempotent
 by construction** and to print **relations** (`same_size`, `kind`, `cleaned`)
 rather than host values, so they compare across lanes without the host
@@ -2548,8 +2548,8 @@ and a candidate `[type.row.operand]` amendment, so r14/r15 can pin them rather
 than re-derive the shapes each wave. Until the clause exists, witnesses 3 and 4
 cite `[type.interp.union]` sideways, which is the honest thing to record.
 
-**wollf's 56.** wl10 re-verified its training corpus under wolf 0.2.9 / lupin
-0.1.29 and found 2,097 of 2,153 programs passing both machines and 56 refused
+**An outside corpus's 56.** A training corpus re-verified under wolf 0.2.9 / lupin
+0.1.29 found 2,097 of 2,153 programs passing both machines and 56 refused
 by wolf and running to completion here — E0409 x21, E0401 x17, and 8 that build
 with a warning and exit 101 natively. The 38 typed ones are exactly #81's shape
 and are closed from this release. The 8 are not this row and stay open.
@@ -2611,7 +2611,7 @@ and both were wrong in the direction of over-deleting.**
 Two ledgers the prediction did not name moved instead, both mechanical: the
 corpus census in `tests/cli.rs` and `tests/corpus_harness.rs` (517 -> 520, the
 pin-bump ritual) and the `grammar/else_chain.lu` trace snapshot, which churns
-because the corpus file itself was rewritten to the maintainer's aligned
+because the corpus file itself was rewritten to the aligned
 layout. Reviewed the way the snapshot ritual asks: the aligned chain nests as
 one `if`/`if`/`block expression`, identical in shape to the trailing form it
 replaced, which is the claim the clause makes.
@@ -4254,7 +4254,7 @@ differential compares it clean.
 **Retired at the `ec56a08f` pin (r24, wolf-lang v0.2.18 — the TAG).** The
 re-vendored row reads `let s2 = copy tbl[2]` (eg01), so no element is
 moved and the `for` reads live ones. Measured before the entry came out
-(kasumi `~/lanes/r24/logs/div026-retire.log`): the published wolf 0.2.18
+(on the Linux build host): the published wolf 0.2.18
 (`da027bf9…6bd4`) answers `wolf conform-run …/list_session_struct.lu
 --json` with `exit(0)` at `run` printing `102 1 1408 4 184` on `--checked`,
 `--native` and `--release`, and this machine at the new pin answers the

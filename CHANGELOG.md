@@ -836,7 +836,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
     u64`, `n: int`) is E0401 at the count where both are parameters the
     body never rebinds, or `as` casts; an inferred binding says nothing.
     Every vendored corpus file answers as at 3cc3f9c (1002 files;
-    verdict, phase and stdout digest, release builds, kasumi).
+    verdict, phase and stdout digest, release builds, the Linux build host).
     `tests/shift_is76.rs` holds wolf-lang's six shift rows byte for byte.
   - **The net family sets `os_error()`, `[os.net.error]`** (wolf-lang
     s239, #751; ruling #80; #250): cleared on entry, the host's number
@@ -1205,7 +1205,7 @@ rest by name (`[os.term.note]` R8):
   calls (no `getpgrp`, `tcgetpgrp`, `tcsetpgrp`, `tcgetattr`,
   `tcsetattr`), and a job spawn that hands the child the terminal or
   sets dispositions back to default. Whether lupin may take a safe
-  syscall crate for the terminal half is the maintainer's ruling (R8).
+  syscall crate for the terminal half is the ruling (R8).
 - `tests/job_s219.rs` runs wolf-lang's `job_rows.lu` and `status.lu` byte
   for byte and asserts each refusal names its call.
 
@@ -1333,7 +1333,7 @@ wolf-lang s213 closes four gaps the PAX kernel worked around; lupin now
 answers each of its rows as the compiler's checked machine does (22
 witnesses in `tests/rulings_s213/`, 19 of them the s213 corpus rows
 verbatim). Two of the four spellings — `-> never` and `!` on an integer — were
-ruled by the maintainer on 2026-10-07 as implemented (rulings #50 and
+ruled on 2026-10-07 as implemented (rulings #50 and
 #51, A each).
 
 - **#579, a module item through its module's name** (`[mem.static.4]`).
@@ -1817,7 +1817,7 @@ THE FORTY-FOURTH (is65, is67, and r26's re-pin), the lupin half of wolf
 forward of 0.1.43's `c2401f05` (v0.2.19). Twenty-three commits since
 0.1.43 in two lanes, then the re-pin. It carries every lupin mirror wolf
 0.2.21's gates pin 0.1.43's answers on by version: a `match` over a
-fallible value has two halves (the maintainer's ruling #21,
+fallible value has two halves (the ruling #21,
 `[type.row.match]`; wolffe-lang/wolf-lang#497) and a `?` under a `defer`
 or `errdefer` is refused, E0611 (ruling #19, `[type.row.defer]`;
 wolffe-lang/wolf-lang#498); with a flow out of an argument list
@@ -1873,7 +1873,7 @@ a `take`, a field, an element, an impl and a view-set receiver) unchanged.
 No new divergence; the ratchet holds at 271.
 
 **A `match` over a fallible value has two halves** (is67, lupin's half of
-the maintainer's ruling #21 — wolffe-lang/wolf-lang#497, the clause
+the ruling #21 — wolffe-lang/wolf-lang#497, the clause
 `[type.row.match]` s197 writes). The scrutinee has type `T ! {row}`; a row
 arm names a tag of the row (binding its payload: `Io(e) => …`), a value arm
 is any pattern over `T`; an identifier that names a tag of the scrutinee's
@@ -1919,7 +1919,7 @@ wolf 0.2.20. **Pin: `c2401f05` (wolf-lang v0.2.19 — the TAG)**, one release
 forward of 0.1.42's `ec56a08f` (v0.2.18). Forty-nine commits since 0.1.42
 in three lanes, then the re-pin. It carries every lupin mirror wolf
 0.2.20's gates pin 0.1.42's answers on by version: two-phase arguments
-(the maintainer's ruling #17, `[mem.tier0.excl.4]`; wolffe-lang/wolf-lang#476),
+(the ruling #17, `[mem.tier0.excl.4]`; wolffe-lang/wolf-lang#476),
 the closure lent into its own call (#160), each operand once under a slice
 or a receiver (#157, #162), the field shorthand as its longhand (#159,
 wolffe-lang/wolf-lang#486), a `mut` receiver claimed while its own
@@ -2018,7 +2018,7 @@ lupin halves of wolffe-lang/wolf-lang#487 and #494).
 - **r24's waiver retires** (`8aa78d2`): the warns ledger now holds s184's
   `mut_param_moveout_{whole,elem,field,map}.lu` with no filing.
 
-**Two-phase arguments** (is63, the maintainer's ruling #17 of 2026-09-30;
+**Two-phase arguments** (is63, the ruling #17 of 2026-09-30;
 `[mem.tier0.excl.4]`, wolffe-lang/wolf-lang#485's clause, not yet at the
 pin).
 
@@ -2283,11 +2283,11 @@ to count as "compared clean", and asked for DIV-2026-026's retirement.
 
 THE FORTIETH (is55). Pin unchanged: **`93a5fe50` (wolf-lang v0.2.16 —
 the TAG)**. Sixteen commits since 0.1.39, one lane, and it mirrors two
-rulings the maintainer took on 2026-09-24 and wolf-lang's s182 wrote into
+rulings taken on 2026-09-24 that wolf-lang's s182 wrote into
 the spec (wolf-lang `0468dead`). No corpus row moves and no answer in the
 differential against the published wolf 0.2.16 moves; what moves is
 lupin's answer on seven of s182's ten ruled witnesses, each now the
-ruled cell. Measured on kasumi against trunk and head release builds,
+ruled cell. Measured on the Linux build host against trunk and head release builds,
 before and after the rebase onto 0.1.39 (`docs/divergence-log.md`,
 "The two mirrors III").
 
@@ -2847,8 +2847,8 @@ declined since s38.
 has no filesystem by design" for every release up to 0.1.35 — a reading of
 `[proto.cmp.defined-divergence]` that put the HOST's filesystem outside the
 comparison surface. Asked whether that meant file input and output would
-never be possible in the reference implementation, the maintainer ruled
-otherwise (BACKLOG B16): **build the tier.** Real files, no mocks, written
+never be possible in the reference implementation, the ruling was
+otherwise: **build the tier.** Real files, no mocks, written
 from `spec/11-os.md` §6 and the witnesses under `corpus/fs/`, never from
 `wolf_rt::fs`.
 
@@ -3208,7 +3208,7 @@ measured: `print("{n}")` under `cap: 0` is `trap(alloc-contract)` on `wolf
 **Four small mirrors.** A struct literal missing a field is **E0408** over
 the literal (#94); an unresolved bound name is **E0301** at the name (#95),
 checked before the bridge reads bounds so it is never a later E0501; a
-temporary cast to `dyn` is **E0810** over the cast (#98 — wollf's wh-002,
+temporary cast to `dyn` is **E0810** over the cast (#98 — an outside witness,
 and `traits/dyn_temp_refused.lu` leaves the conservatism ledger for a
 match); a field write through a `let` binding is **E0410** at the place,
 one level down too, an index left alone (#99, s154's clause from trunk).
@@ -3271,7 +3271,7 @@ to exit 58 and is refused by wolf 0.2.9 — the compiler was right. The
 declarations-read-back walk now names an argument's struct (a literal, an
 annotation, a parameter, nothing else) and refuses the second binding of one
 bare `T` with E0401 at that argument, wolf's sentence and span (`[464,465]`
-on wollf's wh-001). No clause states the rule: filed as wolf-lang#319 with
+on an outside witness). No clause states the rule: filed as wolf-lang#319 with
 the witness.
 
 **A type argument in expression position resolves (wolf-interp#89).**
@@ -3374,8 +3374,8 @@ ever read.
 A body whose tail slot is `()` under a declared `-> str` / `-> !int` ran here
 and exited 0 — a `-> !int` `main` ending in `print(…)` handed the process a
 status by a path the program never wrote, which is #69's shape one level up.
-And a `!T` value used bare as an operand ran here too, which is 56 of wollf
-wl10's 2,153 verified programs passing this machine and refused by wolf 0.2.9
+And a `!T` value used bare as an operand ran here too, which is 56 of an outside
+corpus's 2,153 verified programs passing this machine and refused by wolf 0.2.9
 (E0409 x21 on `+`, E0401 x17 on `<=`). Both refuse before running now, at the
 resolve rung, so the record and the process agree: nothing ran, nothing
 printed.

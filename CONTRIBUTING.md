@@ -300,8 +300,8 @@ push ran `tier pr`, the same jobs and entries since tl29, and the
 `full-matrix` label ran them again for the merge; adding the label now
 starts a noop.
 
-A PR declares its footprint on a `Footprint:` line in its body (ruling
-#104; `sprints/RULES.md` §6–§7 in the planning repo): `notes` (prose only:
+A PR declares its footprint on a `Footprint:` line in its body:
+`notes` (prose only:
 the audit alone, no CI wait), `module` (one module or the program: the
 lane's local gauntlet and the pull request's green run; the trunk push's
 run after the merge is the definitive answer), or `cross-cutting` (the
