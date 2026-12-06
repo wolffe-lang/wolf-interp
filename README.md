@@ -207,5 +207,10 @@ beside it in `docs/`. Every command/output pair in this README and in
 the manual is real output from the pinned build, checked by a test. The
 spec is normative, and this implementation is one reading of it.
 
+The work notes, predictions and evidence records that used to live under
+`notes/`, `ci/` and `docs/` are in this repository's history at
+`3a7ad28b`: `git show 3a7ad28b:<path>` prints any of them. Comments
+that cite such a path point there.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the independence doctrine,
 the gates, and the commit conventions.
