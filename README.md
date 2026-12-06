@@ -132,7 +132,10 @@ sum of squares: 30
 The first line is the observation: the verdict and the deepest
 pipeline phase that completed. The rest is the program's output.
 
-## Scoped binding headers
+## Scoped binding headers (unreleased)
+
+Headers and the known unit/row logical-operand refusals below are available
+in development builds from this source, not in the published 0.1.63 release.
 
 A braced conditional or while loop can declare one local before its bool
 condition, separated by a literal semicolon:

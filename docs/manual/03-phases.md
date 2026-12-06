@@ -20,7 +20,9 @@ other static properties can remain conservative or unsupported. The obligations
 this split places on both sides are written down in
 [../approximation-contract.md](../approximation-contract.md).
 
-The targeted refusals do not constitute a type checker. In particular,
+The scoped headers and logical-operand mirrors described here are source-build
+features, not features of the published 0.1.63 release. The targeted refusals
+do not constitute a type checker. In particular,
 `&&` and `||` reject a known unit-returning call or a known error row with
 E0409 before execution, even when short-circuiting would skip that operand.
 Direct declared calls (including generic calls), declared row locals,
