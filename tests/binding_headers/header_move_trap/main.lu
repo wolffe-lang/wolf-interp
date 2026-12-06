@@ -1,0 +1,1 @@
+fn main() -> !int { var xs = [[1], [2, 3]]; if let a = move xs[0]; true { print("{a.len}") }; let b = (mut xs).pop() else [9]; print("{b.len}"); 0 }

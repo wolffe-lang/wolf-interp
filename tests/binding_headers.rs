@@ -207,3 +207,9 @@ fn header_ledger_phases() {
         }
     }
 }
+
+#[test]
+fn header_move_trap() {
+    let (r, _) = observe("header_move_trap", None);
+    assert_eq!(r.verdict.to_string(), "trap(use-after-move)", "FAIL header_move_trap: {r:?}");
+}
