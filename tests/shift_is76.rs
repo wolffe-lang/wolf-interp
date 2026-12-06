@@ -6,7 +6,7 @@
 //! `typecheck/int_shift_value.lu` and the four `faults/int_shift_*` rows,
 //! each held to its own `check:` header. The other programs are lupin's own
 //! witnesses, each answer measured on the compiler's checked machine
-//! (`wolf conform-run --checked --json`, the trunk above, kasumi):
+//! (`wolf conform-run --checked --json`, the trunk above, the Linux build host):
 //!
 //! 1. A count of 128 or more on a plain integer is no case of its own:
 //!    `255 >> 200` at `u8` is 0 (lupin 0.1.53 trapped: its 128-bit shift

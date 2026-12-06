@@ -8,7 +8,7 @@
 //! (`signal_gaps_lanes.rs`, `the_one_meaning_shape_rows_on_every_host`)
 //! holds a mirrored lupin to. The other rows were measured first on the
 //! checked machine of wolf-lang `98d0d16b` (`wolf conform-run --checked
-//! --json`) in a throwaway container on kasumi (is77, `runs/m1.txt`).
+//! --json`) in a throwaway container on the Linux build host (is77, `runs/m1.txt`).
 //!
 //! **Nothing here sends a signal or changes a disposition.** This machine
 //! answers each call's SHAPE rows — `invalid` for 0, for anything the

@@ -10,8 +10,8 @@
 //! `expected.toml` whose `[expected]` lupin cell is the ruled answer (with
 //! `names`, a string the first `lupin check` diagnostic line must contain)
 //! and whose `[trunk]` table is what lupin 0.1.44 and wolf-lang r26
-//! `dfcc2f13` answered on kasumi
-//! (`~/lanes/is69/evidence/probes-archives-0.1.44-0.1.43-wolf-dfcc2f13.log`).
+//! `dfcc2f13` answered on the Linux build host
+//!.
 //! The one control is named.
 //!
 //! The runner is is67's (`tests/rulings_is67.rs`), with `names` added.

@@ -4,7 +4,7 @@
 //! held to its own `check:` header.
 //!
 //! lupin answered seventeen of them before s220, measured at 0.1.49
-//! (kasumi). The eighteenth, `int_truth_wrap_mul_wide`, is the defect
+//! (the Linux build host). The eighteenth, `int_truth_wrap_mul_wide`, is the defect
 //! s220's four-machine sweep found here: a `wrapping[u64]` product whose
 //! exact value passes 2^127 overflowed lupin's `i128` multiply and
 //! trapped `overflow`, where a wrapping product keeps its low bits on

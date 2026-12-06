@@ -1,8 +1,8 @@
 //! is55 — s182's ten parked witnesses, run against their RULED lupin verdict.
 //!
 //! wolf-lang `0468dead` landed two rulings as clauses and parked ten
-//! witnesses in the planning repo (`wolf/sprints/compiler/88-the-rulings-prose/
-//! witnesses/`), each with an `expected.toml` whose `[expected]` table is the
+//! witnesses in a private working repository, each with an
+//! `expected.toml` whose `[expected]` table is the
 //! ruled verdict per machine and whose `[trunk]` table is what each machine
 //! answered the day the clause landed. They are copied here verbatim, one
 //! directory each under `tests/rulings/`, and this file is their runner:

@@ -1,8 +1,8 @@
 //! is56 — eg00's element witnesses, run against their RULED lupin verdict.
 //!
 //! wolf-lang `38d5eeab` (eg00, wolffe-lang/wolf-lang#461) landed
-//! `[mem.model.place.elem]` and parked thirteen witnesses in the planning
-//! repo (`wolf/sprints/compiler/90-element-granularity/witnesses/`), each with
+//! `[mem.model.place.elem]` and parked thirteen witnesses in a private
+//! working repository, each with
 //! an `expected.toml` whose `[expected]` table is the ruled verdict per
 //! machine and whose `[trunk]` table is what each machine answered the day
 //! the clause landed. They are copied here verbatim, one directory each under

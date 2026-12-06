@@ -14,7 +14,7 @@
 //! mode_opost), so the answers here are the ones the compiler's gates
 //! (`editor_calls_lanes.rs`, `editor_wait_lanes.rs`) hold a mirrored lupin
 //! to. Each was measured first on wolf 0.2.34's published archive (checked,
-//! native and release) in a throwaway container on kasumi (is79,
+//! native and release) in a throwaway container on the Linux build host (is79,
 //! `runs/m1/`).
 //!
 //! What this machine serves through the standard library: the clock

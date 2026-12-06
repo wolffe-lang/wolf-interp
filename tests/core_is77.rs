@@ -16,7 +16,7 @@
 //! $$'`) and one ended by `TERM`, which dumps none, each read by the
 //! released wait and by its sibling. The checked machine of `98d0d16b`
 //! printed `segv -11 / term -15 / segv core -267 / term core -15` in a
-//! throwaway container on kasumi, whose `core_pattern` pipes to
+//! throwaway container on the Linux build host, whose `core_pattern` pipes to
 //! `systemd-coredump` (a pipe dumps whatever `RLIMIT_CORE` says, core(5);
 //! the box's core limit was 0, so the handler stored nothing) — is77,
 //! `runs/m1.txt`.

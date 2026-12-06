@@ -13,8 +13,8 @@
 //! clause and no diagnostic (lupin's ub records carry none — wolf-lang's
 //! `raw_align_lanes.rs`, `L4_LUPIN`). Only the first diagnostic is compared
 //! (`[proto.record.first]`). `[trunk]` records what lupin at trunk and the
-//! compiler's `--checked`/`--native`/`--release` answered on kasumi
-//! (`~/lanes/is74/scripts/mkexp.py`), so every row's red-at-trunk is on file
+//! compiler's `--checked`/`--native`/`--release` answered on the Linux build host
+//!, so every row's red-at-trunk is on file
 //! beside it. Rows copied from wolf 0.2.24's corpus keep their names; the
 //! rest are this lane's probes.
 

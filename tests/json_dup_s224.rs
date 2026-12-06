@@ -4,7 +4,7 @@
 //! wolf-lang's `corpus/json/`, copied verbatim into
 //! `tests/json_dup_s224/`, each held to its own `check:` header.
 //!
-//! Measured at 0.1.49 (`f516a5f`, hasu): lupin answered all seven
+//! Measured at 0.1.49 (`f516a5f`, a second Linux host): lupin answered all seven
 //! FIRST-wins and counted every repeat, exactly as the three compiler
 //! machines did before wolf-lang s224 — four machines agreeing with
 //! each other and parting from the ruling.

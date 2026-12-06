@@ -18,7 +18,7 @@
 //! **What this test signals:** only the group lupin itself made for the job
 //! this test asked it to start (SIGKILL, by lupin, on its way out). It runs
 //! on a CI runner (`CI` set) or where `LUPIN_SIGNAL_TESTS=1` says the host
-//! is a throwaway (the lane ran it in a podman container on kasumi);
+//! is a throwaway (the lane ran it in a podman container on the Linux build host);
 //! anywhere else it says SKIP, loudly, and passes.
 
 #![cfg(unix)]

@@ -10,7 +10,7 @@
 //! `56929c63`) byte for byte: the program the compiler's `reactor_lanes` gate
 //! runs under a lowered descriptor limit. `net_rows.lu` and `unix_rows.lu`
 //! are lupin's own; every number below is the checked machine's
-//! (`wolf conform-run --checked --json`, kasumi, linux). lupin 0.1.53 printed
+//! (`wolf conform-run --checked --json`, the Linux build host, linux). lupin 0.1.53 printed
 //! 0 on every line.
 //!
 //! The limit is lowered for lupin alone, by `sh`'s `ulimit -n` before an

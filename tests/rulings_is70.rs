@@ -10,7 +10,7 @@
 //! makes the first one comparable). An optional `args` line adds
 //! `conform-run` arguments. `[trunk]` records what lupin trunk `8d82031`
 //! and the compiler's `--checked`/`--native`/`--release` answered on
-//! kasumi (`~/lanes/is70/`), so every row's red-at-trunk is on file beside
+//! the Linux build host, so every row's red-at-trunk is on file beside
 //! it.
 
 use std::path::{Path, PathBuf};

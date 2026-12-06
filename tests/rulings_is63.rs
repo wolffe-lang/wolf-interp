@@ -1,5 +1,5 @@
-//! is63 — ruling #17 (the maintainer, 2026-09-30; wolf `sprints/STATUS.md`
-//! item 17): "within one call, arguments are evaluated left to right, and a
+//! is63 — ruling #17 (2026-09-30):
+//! "within one call, arguments are evaluated left to right, and a
 //! `mut` argument's claim takes effect when the call is entered, not when its
 //! argument is evaluated." A later argument may READ the claimed place — a
 //! `Copy` value, an operand, a header or member read, a whole read such as

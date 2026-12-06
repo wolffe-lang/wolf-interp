@@ -1,4 +1,4 @@
-//! is60 — the maintainer's ruling of 2026-09-30 on wolffe-lang/wolf-lang#474
+//! is60 — the ruling of 2026-09-30 on wolffe-lang/wolf-lang#474
 //! and wolffe-lang/wolf-interp#149: `len`, `count` and `is_empty` read only a
 //! container's header (`[mem.model.place.elem]` 1(c)); every other method —
 //! `push`, `get`, `pop`, a slice, an impl method's `self` — reads the whole

@@ -1,4 +1,4 @@
-//! s208 — ruling #34 = A (the maintainer, 2026-10-03; wolf-lang#541 part 2),
+//! s208 — ruling #34 = A (2026-10-03; wolf-lang#541 part 2),
 //! lupin's half: wolf-interp#179.
 //!
 //! `[type.unit.context]` lists "the then-block of an `if` with no `else`, and
@@ -16,7 +16,7 @@
 //! One directory per row under `tests/rulings_s208/`, each with an
 //! `expected.toml` whose `[expected]` lupin cell is the ruled answer and whose
 //! `[trunk]` table is what lupin trunk `9f4e4a1` (the published 0.1.45) and
-//! wolf-lang trunk `8e36bc1a` (the published 0.2.22) answered on kasumi. The
+//! wolf-lang trunk `8e36bc1a` (the published 0.2.22) answered on the Linux build host. The
 //! programs are the compiler's s208 corpus rows, byte for byte.
 
 use std::path::{Path, PathBuf};

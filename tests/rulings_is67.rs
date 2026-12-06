@@ -1,4 +1,4 @@
-//! is67 — the maintainer's rulings #21 and #19 of 2026-10-02 (wave 52):
+//! is67 — the rulings #21 and #19 of 2026-10-02 (wave 52):
 //!
 //! - **#21, `[type.row.match]`** (wolffe-lang/wolf-lang#497): a `match` over a
 //!   `T ! {row}` has two halves. A row arm names a tag of the row (binding
@@ -17,7 +17,7 @@
 //! One directory per shape under `tests/rulings_is67/`, each with an
 //! `expected.toml` whose `[expected]` lupin cell is the ruled answer and
 //! whose `[trunk]` table is what lupin trunk `6d6cde5` (= 0.1.43) and wolf
-//! 0.2.20 answered on kasumi (`~/lanes/is67/evidence/probes-*.log`). The
+//! 0.2.20 answered on the Linux build host. The
 //! `m21_*` rows are #21's, the `d19_*` rows #19's; the controls are named.
 //!
 //! The runner is is65's (`tests/rulings_is65.rs`).

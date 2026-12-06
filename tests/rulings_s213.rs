@@ -2,7 +2,7 @@
 //! #579 (`[mem.static.4]`, a module item read and written through its
 //! module's name), #577 (`[mem.unsafe.raw.5]`, a field of a raw element
 //! read and stored in place), #575 (`[type.int.not]`, `!` on an integer is
-//! its complement — a spelling the maintainer has yet to rule on) and #572
+//! its complement — a spelling not yet ruled on) and #572
 //! (`[type.fn.never]`, `-> never` — likewise a ruling owed).
 //!
 //! One directory per row under `tests/rulings_s213/`, each with a `main.lu`
@@ -12,8 +12,8 @@
 //! `lupin` cell is the compiler's checked answer (the s213 head build,
 //! `d53e801b…`), a `ub` record held to its verdict and row (lupin's record
 //! carries no diagnostic on a `ub` verdict); `[trunk]` records what lupin
-//! 0.1.47 and the compiler's checked machine answered on kasumi
-//! (`~/lanes/s213/lupin-side/mkexp.py`), so every red-at-trunk is on file.
+//! 0.1.47 and the compiler's checked machine answered on the Linux build host
+//!, so every red-at-trunk is on file.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

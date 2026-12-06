@@ -6,7 +6,7 @@
 //!
 //! The rows were measured first on the checked machine of wolf-lang
 //! `98d0d16b` and of wolf 0.2.32 (`wolf conform-run --checked --json`) in a
-//! throwaway container on kasumi (is77, `runs/m1.txt`): a set the shape
+//! throwaway container on the Linux build host (is77, `runs/m1.txt`): a set the shape
 //! rule refuses — empty, holding a bit that is not a listenable meaning,
 //! negative — is `io` for a listen and a wait, and anything but one
 //! listenable meaning is `io` for a raise. Past the shape the checked

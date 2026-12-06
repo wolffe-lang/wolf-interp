@@ -375,7 +375,7 @@ fn the_core_limit_corpus_row_runs() {
 fn fs_access_answers_the_checked_machines_rows() {
     // s254's own fixture, byte for byte (wolf-lang
     // `crates/wolf_driver/tests/fixtures/fs_gaps/access_rows.lu`); wolf
-    // 0.2.36's checked machine as a non-root user on nomad printed these.
+    // 0.2.36's checked machine as a non-root user on the macOS arm64 host printed these.
     // Root writes anywhere (`ro_write=ok`), and windows answers
     // `unsupported` for every mode the shape allows.
     let (record, stdout) = observe(&fixture("access/main.lu"));

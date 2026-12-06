@@ -13,7 +13,7 @@
 //! One directory per shape under `tests/lint_is61/`. Each row pins the
 //! lupin verdict (trunk `8e2516d`'s — the lint moves no verdict) and the
 //! warnings array wolf 0.2.19 answered on the same program
-//! (`wolf conform-run main.lu --checked --json`, kasumi
+//! (`wolf conform-run main.lu --checked --json`, the Linux build host
 //! `~/lanes/is61/evidence/probes-lupin-0.1.42.log`). lupin must answer that
 //! array exactly: codes and spans, every code, not only W1002. The one shape
 //! where the two machines part is its own test, below the table.

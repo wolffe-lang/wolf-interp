@@ -8,11 +8,11 @@
 //!
 //! **What the compiler answers, measured:** the checked machine of
 //! wolf-lang `98d0d16b` prints `text_zero=Unknown signal 0` in a throwaway
-//! ubuntu:24.04 container on kasumi (glibc's `strsignal(0)`; is77,
+//! ubuntu:24.04 container on the Linux build host (glibc's `strsignal(0)`; is77,
 //! `runs/m1.txt`), and macOS's words are `Unknown signal: 0` (CI's runner,
 //! s246, run 39215738496). wolf 0.2.32 and lupin 0.1.54 answer
 //! `text_zero=invalid` (0 was outside the shape): lupin 0.1.54's archive on
-//! kasumi and on macOS 26.4.1 (arm64), is77.
+//! the Linux build host and on macOS 26.4.1 (arm64), is77.
 //!
 //! **What this machine answers, and why** (`docs/approximation-contract.md`
 //! §6.20): 0 passes the shape now, as on every compiler machine; windows

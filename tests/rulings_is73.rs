@@ -10,8 +10,8 @@
 //! `[expected]`'s `lupin` cell is the answer this machine must give — the
 //! compiler's checked answer, or a refusal by name where it is
 //! `unsupported`; `[trunk]` records what lupin 0.1.46 and the compiler's
-//! `--checked`/`--native`/`--release` answered on kasumi
-//! (`~/lanes/is73/scripts/mkexp.py`), so every row's red-at-trunk is on file
+//! `--checked`/`--native`/`--release` answered on the Linux build host
+//!, so every row's red-at-trunk is on file
 //! beside it. Rows copied from wolf 0.2.23's corpus keep their names; the
 //! rest are this lane's probes.
 
