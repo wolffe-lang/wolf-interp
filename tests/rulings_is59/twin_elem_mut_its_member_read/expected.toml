@@ -4,12 +4,12 @@
 # header" — holds under a claim too. `[expected]` is the ruled lupin cell;
 # `[trunk]` is what lupin 0.1.41 (archive 18848901…, equal to a trunk `0cfc0cf`
 # build) and wolf 0.2.18 `conform-run --checked` (archive da027bf9…) answered on
-# kasumi, ~/lanes/is59/evidence/witnesses-trunk-0cfc0cf.log.
+# the Linux build host.
 clause = "mem.model.place.elem"
 item = "the path rule (twin)"
 ruling = "wolffe-lang/wolf-lang#472"
 
-# is63 — ruling #17 (the maintainer, 2026-09-30): a `mut` argument's claim takes effect at call
+# is63 — ruling #17 (2026-09-30): a `mut` argument's claim takes effect at call
 # entry, so this later-argument read runs. Until is63 the ruled cell was { verdict = "trap(exclusivity)", clause = "mem.model.path.disjoint", span = [203, 204] }
 [expected]
 lupin   = { verdict = "exit(0)", stdout = "3\n" }

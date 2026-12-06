@@ -3,11 +3,11 @@
 # element's own path, as the bare argument already did.
 # `[expected]` is the ruled lupin cell; `[trunk]` is what lupin at trunk `c68c4d3`
 # (0.1.41 plus is58 and is59) and wolf 0.2.18 `conform-run --checked` (archive
-# da027bf9…) answered on kasumi, ~/lanes/is60/evidence/witnesses-trunk-c68c4d3.log.
+# da027bf9…) answered on the Linux build host.
 ruling = "wolffe-lang/wolf-interp#152"
 part = "E"
 
-# is63 — ruling #17 (the maintainer, 2026-09-30): a `mut` argument's claim takes effect at call
+# is63 — ruling #17 (2026-09-30): a `mut` argument's claim takes effect at call
 # entry, so this later-argument read runs. Until is63 the ruled cell was { verdict = "trap(exclusivity)", clause = "mem.model.path.disjoint", span = [222, 223] }
 [expected]
 lupin   = { verdict = "exit(0)", stdout = "3\n" }

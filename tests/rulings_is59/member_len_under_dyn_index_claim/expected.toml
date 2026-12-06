@@ -4,7 +4,7 @@
 # header" — holds under a claim too. `[expected]` is the ruled lupin cell;
 # `[trunk]` is what lupin 0.1.41 (archive 18848901…, equal to a trunk `0cfc0cf`
 # build) and wolf 0.2.18 `conform-run --checked` (archive da027bf9…) answered on
-# kasumi, ~/lanes/is59/evidence/witnesses-trunk-0cfc0cf.log.
+# the Linux build host.
 clause = "mem.model.place.elem"
 item = "1(c), a run-time index"
 ruling = "wolffe-lang/wolf-lang#472"

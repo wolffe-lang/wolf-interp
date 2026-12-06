@@ -1,7 +1,6 @@
 # is74 — wolf-interp#185/#194: `order_from_call`. `[expected]` is the lupin cell this witness must answer: the
 # compiler's checked answer (wolf 0.2.24, 294d626d; archive 501d6d3f…) unless noted.
-# `[trunk]` is what lupin at trunk 5f8715e (lupin-trunk 335b575d…) and the compiler's three lanes answered on kasumi
-# (~/lanes/is74/scripts/mkexp.py).
+# `[trunk]` is what lupin at trunk 5f8715e (lupin-trunk 335b575d…) and the compiler's three lanes answered on the Linux build host.
 issue = "wolf-interp#194"
 
 [expected]

@@ -2,7 +2,7 @@
 # read's base index operand runs once.
 # `[expected]` is the ruled lupin cell; `[trunk]` is what lupin at trunk `c68c4d3`
 # (0.1.41 plus is58 and is59) and wolf 0.2.18 `conform-run --checked` (archive
-# da027bf9…) answered on kasumi, ~/lanes/is60/evidence/witnesses-trunk-c68c4d3.log.
+# da027bf9…) answered on the Linux build host.
 ruling = "wolffe-lang/wolf-interp#151"
 part = "C"
 

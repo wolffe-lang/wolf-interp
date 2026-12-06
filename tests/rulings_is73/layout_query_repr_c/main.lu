@@ -6,8 +6,8 @@
 //! `offset_of(T, field)` answer at compile time for every `#[repr(c)]`
 //! type, from the clause's layout rather than codegen's. Every number
 //! here is what gcc 16.2.1 and clang 23.1.1 print for `sizeof`,
-//! `_Alignof` and `offsetof` on the same declarations (kasumi,
-//! `c-layouts-kasumi.log`; `repr_c_raw_layout.rs` asks them on every
+//! `_Alignof` and `offsetof` on the same declarations (x86-64,
+//! `c-layouts-x86-64.log`; `repr_c_raw_layout.rs` asks them on every
 //! CI host). At trunk eb955c3b `size_of` of a struct was E0708 and
 //! `align_of` / `offset_of` did not exist.
 

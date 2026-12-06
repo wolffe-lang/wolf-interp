@@ -4,8 +4,8 @@
 # the header's `fail(E1001)` for wolfgang, and for lupin the ruled arm of
 # `the_moved_element_itself_stays_unreadable` in
 # `crates/wolf_driver/tests/element_places_lanes.rs` (wolffe-lang/wolf-interp#141).
-# `[trunk]` is what each machine answered on kasumi, wolf 0.2.17 archive
-# a95d0f0f… and lupin 0.1.40 archive 509929e6… (~/lanes/is56/evidence/probes-archive-0.1.40.log, `w01_witness`).
+# `[trunk]` is what each machine answered on the Linux build host, wolf 0.2.17 archive
+# a95d0f0f… and lupin 0.1.40 archive 509929e6….
 clause = "mem.model.place.elem"
 item = "2"
 milestone = "wolffe-lang/wolf-interp#141"

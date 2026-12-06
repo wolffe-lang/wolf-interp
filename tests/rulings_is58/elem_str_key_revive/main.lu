@@ -3,7 +3,7 @@
 //! conforms: mem.model.place.elem, mem.tier0.move.4
 //!
 //! eg01b — `[mem.model.place.elem]` item 4's R3 over a `Copy` local
-//! that is not an integer (the maintainer's ruling, 2026-09-26): read a
+//! that is not an integer (the language's ruling of 2026-09-26): read a
 //! value out of a `Map[str, List[int]]` through a `str` key, work on it,
 //! store it back through the SAME key. `k` is unwritten between, so the
 //! store provably denotes the element the read emptied and revives it.

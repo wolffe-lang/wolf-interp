@@ -1,13 +1,13 @@
-# is60 — wolffe-lang/wolf-lang#474, ruled by the maintainer 2026-09-30: `len`, `count` and `is_empty` read
+# is60 — wolffe-lang/wolf-lang#474, ruled 2026-09-30: `len`, `count` and `is_empty` read
 # only a container's header (`[mem.model.place.elem]` 1(c)), so they run beside
 # an element claim; every other method reads the whole container.
 # `[expected]` is the ruled lupin cell; `[trunk]` is what lupin at trunk `c68c4d3`
 # (0.1.41 plus is58 and is59) and wolf 0.2.18 `conform-run --checked` (archive
-# da027bf9…) answered on kasumi, ~/lanes/is60/evidence/witnesses-trunk-c68c4d3.log.
+# da027bf9…) answered on the Linux build host.
 ruling = "wolffe-lang/wolf-lang#474"
 part = "H"
 
-# is63 — ruling #17 (the maintainer, 2026-09-30): a `mut` argument's claim takes effect at call
+# is63 — ruling #17 (2026-09-30): a `mut` argument's claim takes effect at call
 # entry, so this later-argument read runs. Until is63 the ruled cell was { verdict = "trap(exclusivity)", clause = "mem.model.path.disjoint", span = [235, 247] }
 [expected]
 lupin   = { verdict = "exit(0)", stdout = "3\n" }

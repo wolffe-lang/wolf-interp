@@ -1,10 +1,10 @@
 # is70 — #174: the closed attribute set (E0817), cfg(target) evaluated before resolution, the one ABI string (E0818) — [gram.item.attr.set], [gram.item.attr.cfg], [abi.c.seams] at wolf-lang 50830027
 # `[expected]` is the lupin cell this row must answer. `[trunk]` is what lupin trunk `8d82031`
 # (s208's head; 0.1.45 plus ruling #34) and the compiler at wolf-lang trunk `50830027`
-# `conform-run --json` answered on kasumi (probe: ~/lanes/is70/scripts/mkexp.py).
+# `conform-run --json` answered on the Linux build host.
 # is73 (wolf-interp#190): kw09 implemented `#[section]`; at wolf 0.2.23 (8edac3ee) the checked
 # machine refuses this program `unsupported` (section placement) and native/release run it,
-# `exit(0)` (kasumi ~/lanes/is73/px/sec); lupin 0.1.46 still answered E0817@[356,377]. The
+# `exit(0)` (on the Linux build host); lupin 0.1.46 still answered E0817@[356,377]. The
 # `[trunk]` cells below are is70's, at wolf-lang 50830027.
 issue = "wolf-interp#174"
 
