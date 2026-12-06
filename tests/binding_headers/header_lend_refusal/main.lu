@@ -1,0 +1,2 @@
+fn f(xs: List[int]) -> List[int] { if let ys = move xs; true { return ys }; List[int]() }
+fn main() -> !int { let xs = [1]; let ys = f(xs); print("{ys.len}"); 0 }
