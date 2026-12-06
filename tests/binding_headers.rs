@@ -84,3 +84,8 @@ fn refuse_two_binders() {
 fn refuse_missing_semicolon() {
     refuses("refuse_missing_semicolon", "E0201", "\n", "literal `;`");
 }
+
+#[test]
+fn refuse_bare_then() {
+    refuses("refuse_bare_then", "E0201", "x", "braced");
+}
