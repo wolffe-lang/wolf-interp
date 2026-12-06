@@ -42,9 +42,9 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 /// citing program in the wolf-lang `810973c` to wolf-lang `7935cbd` wave — `[gram.lex.shebang]` (the new
 /// clause itself, by `grammar/shebang.lu`), `[conc.chan.close]` and
 /// `[mem.iter.range]` (both by `conc/chan_drain_after_inclusive_loop.lu`,
-/// the ch12 router shape) and `[mem.tier0.move]` (by
+/// the chapter 12 router shape) and `[mem.tier0.move]` (by
 /// `memory/mut_param_aggregate_store.lu`). All four run clean here.
-/// RATCHETED to 114 by pin `02c1e88`: the s88/s89/s90 + is13 wave. wolf-lang `17cadba`
+/// RATCHETED to 114 by pin `02c1e88`: the wolf-lang `ba5dcf8` to `17ba766` wave and lupin 0.1.13. wolf-lang `17cadba`
 /// wrote `[mem.str.view.lend]` before the code and cites it from two new
 /// corpus files; wolf-lang `17ba766`'s fs builtins and wolf-lang `ba5dcf8`'s three holes bring the rest.
 /// A ratchet is a floor, not a target — it moves up when coverage does,
@@ -105,7 +105,7 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // gram.attr.index and gram.expr.index.origin, cited by the eight
 // index_origin_* witnesses this sprint implements. Raised in the bump
 // commit per the test's own instruction.
-// 159 → 163 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave's four newly covered
+// 159 → 163 at c88ab64 (lupin 0.1.19): the v0.2.0 wave's four newly covered
 // clauses — mem.list.slice (the #171 slice quartet: list_slice,
 // list_slice_edges, and the oob/reversed fault twins) and the string-append concat
 // family type.str.concat / type.str.concat.mix / type.str.concat.cost
@@ -334,7 +334,7 @@ const RATCHET_FLOOR: usize = 395;
 /// `mem.str.repeat`, §10's `gram.version` family ×4 — s71/r01's
 /// grammar/1 declaration — and wolf-lang `26fa98e`'s `mem.iter.excl` family ×3). Held at
 /// 315 by pin `613c3dc` (0.1.10), whose range touches no `spec/` file:
-/// s42/s43 are compiler-internal and wolf-lang `3b3c521`'s diagnostic catalog lives
+/// the mid-end and whole-program layers are compiler-internal and wolf-lang `3b3c521`'s diagnostic catalog lives
 /// outside the spec tree. 315 → 316 at pin `f8dca42` (0.1.11): wolf-lang `de9ad24`'s
 /// `[gram.lex.shebang]`, the ONLY `spec/` delta in the whole wave — `#!`
 /// at byte offset zero, and at no other offset, is trivia, so an
@@ -343,7 +343,7 @@ const RATCHET_FLOOR: usize = 395;
 /// wolf-lang `17cadba` added `[mem.str.view.lend]` to 02-memory-model.md — written before
 /// the lend analysis it governs — and the rest of the delta is the wolf-lang `17ba766` fs
 /// surface. Moves only with a pin bump, and then deliberately.
-// 323 → 343 at c9da6d9: taskenv/procenv/dyn (c19/c22/s96), [mem.dyn.unsize]
+// 323 → 343 at c9da6d9: taskenv/procenv/dyn (c19, c22 and wolf-lang `4727bfb`), [mem.dyn.unsize]
 // (wolf-lang `de9b737`), [mem.str.view.lend] retitles ride along, and wolf-lang `9107242`'s sixteen pkg.*
 // rows — registered while [conf.anchor.ns] still lacks the namespace, the
 // filed finding wolf-lang#120 (see export::FILED_REGISTRY_FINDINGS).
@@ -377,7 +377,7 @@ const RATCHET_FLOOR: usize = 395;
 // for #120, so the FILED_REGISTRY_FINDINGS waiver dies with the filing.
 // 380 → 393 at a900b8c (lupin 0.1.15): the wolf-lang `dde12aa` to `a900b8c` wave writes thirteen anchors —
 // wolf-lang `a900b8c`'s char tier ([gram.lex.char], [type.char] and its lit/order/cast/
-// interp children), s120's [mem.str.chars] (restated over List[char] by
+// interp children), wolf-lang's [mem.str.chars] (restated over List[char] by
 // wolf-lang `a900b8c`), and wolf-lang `54857aa`'s entropy family ([os.random] and its five children).
 // 393 → 396 at e561c6f (lupin 0.1.16): the wolf-lang `de9593b` and `e561c6f` pair writes three —
 // [conf.directive.standalone] (module membership), [conf.trap.report] (the
@@ -387,7 +387,7 @@ const RATCHET_FLOOR: usize = 395;
 // [gram.expr.index.origin] (+2) while its regen DROPPED [gram.lex.ident]
 // (−1) — the hole is an upstream finding, wolf-lang#177, carried as a
 // FILED_REGISTRY_HOLES notice until the registry re-gains the anchor.
-// 397 → 403 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave to v0.2.0 —
+// 397 → 403 at c88ab64 (lupin 0.1.19): the wave to v0.2.0 —
 // [gram.item.let] grows the grouped-binder clause, [mem.list.slice]
 // lands (#171), [type.str.concat] and its mix/cost children land,
 // and r03's spec-extract scanner fix RE-GAINS [gram.lex.ident]: the
@@ -522,12 +522,12 @@ const RATCHET_FLOOR: usize = 395;
 // BOTH ways, the same set; spec/02 gains prose, no anchor.
 // 542 -> 544 at cdde128a (r26, wolf-lang v0.2.20 — the TAG): TWO. Key sets
 // diffed BOTH ways: two added, NOTHING dropped, no owner changed —
-// `mem.tier0.excl.4` (spec/02) and `type.row.else` (spec/10,
-// ruling #18). No new namespace.
+// `mem.tier0.excl.4` (spec/02) and `type.row.else` (spec/10).
+// No new namespace.
 // 544 -> 546 at dfcc2f13 (r27, wolf-lang v0.2.21 — the TAG): TWO. Key sets
 // diffed BOTH ways: two added, NOTHING dropped, no owner changed —
-// `type.row.defer` (spec/10) and `type.row.match` (spec/10,
-// ruling #21). No new namespace.
+// `type.row.defer` (spec/10) and `type.row.match` (spec/10).
+// No new namespace.
 // 546 -> 569 at 8e36bc1a (r28, wolf-lang v0.2.22 — the TAG): TWENTY-THREE.
 // Key sets diffed BOTH ways: twenty-three added, NOTHING dropped —
 // `abi.asm`, `abi.asm.inline`, `abi.asm.link`, `abi.asm.machines`,
@@ -829,7 +829,7 @@ fn the_pin_and_the_counts_are_the_ones_this_sprint_recorded() {
     // land, all entries — the index_origin_* witnesses this sprint
     // implements against (six run-reaching, the E0813 and E0211 fail
     // pins); the suite is unmoved.
-    // 468/435 → 483/450 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave to
+    // 468/435 → 483/450 at c88ab64 (lupin 0.1.19): the wave to
     // v0.2.0 — 15 corpus files, all entries (the comma-group let_group quartet,
     // the s128 destructure trio, the #171 slice quartet, the string-append concat
     // quartet); the suite is unmoved.
@@ -1051,7 +1051,7 @@ fn the_vocabularies_ship_closed() {
     )
     .expect("json");
     let kinds = traps["kinds"].as_array().expect("kinds");
-    // R-is82-3: `stack-overflow` and `argument-utf8` close the set at the
+    // `stack-overflow` and `argument-utf8` close the set at the
     // pin's fourteen.
     assert_eq!(kinds.len(), 14, "[conf.trap.set] is the closed fourteen");
     assert_eq!(kinds[0], "overflow");

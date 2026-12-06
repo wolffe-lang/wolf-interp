@@ -1,7 +1,7 @@
 //! Postfix rows and row-tag resolution (issue #12 — the interpreter half of
 //! wolf-lang#3 and #4, wolf-std F-0002/F-0023).
 //!
-//! Three realignments land together at the s27 pin:
+//! Three realignments land together at the pin:
 //!
 //! - **postfix rows in every type position** (`type ::= type '!' error_row`,
 //!   `[gram.type]`): `fn or(v: int ! {none}, d: int)` and

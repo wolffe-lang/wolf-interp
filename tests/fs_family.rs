@@ -386,7 +386,7 @@ fn both_front_doors_write_in_the_users_directory_and_an_embedded_observation_doe
     // The working-directory rule, as the halves a user can see (#109, and
     // #139 for the `conform-run` half).
     //
-    // `lupin run` is the front door (is12) and `lupin conform-run` is the
+    // `lupin run` is the front door and `lupin conform-run` is the
     // protocol's (`[proto.invoke]`): each runs ONE program in its own
     // process, so the program writes where the user is standing, exactly as
     // `wolf run` and `wolf conform-run` do — `[os.fs.path]`: "a relative path

@@ -48,14 +48,14 @@ fn the_walk_is_green() {
 #[test]
 fn the_pin_holds_the_corpus_we_think_it_does() {
     // A pin bump that changes the corpus size is a deliberate act; this test
-    // makes it deliberate rather than silent (s01's progress-ledger rule).
+    // makes it deliberate rather than silent (the compiler's progress-ledger rule).
     //
     // Ledger of deliberate bumps:
     //   4a002aa → 74 files (`4d9ed236`: typecheck tier added 5)
-    //   28ab5c9 → 91 files (`2db56b73`: s14's `corpus/traits/` added 17 — 12 entries
+    //   28ab5c9 → 91 files (`2db56b73`: the compiler's `corpus/traits/` added 17 — 12 entries
     //             and 5 members across three module directories; no other tier
     //             moved, and no existing file changed).
-    //   bd41920 → 103 files (`ad995d98`: s15's `corpus/rows/` added 12 — 9 entries
+    //   bd41920 → 103 files (`ad995d98`: the compiler's `corpus/rows/` added 12 — 9 entries
     //             and 3 members, the members being `rows/propagate/`'s three
     //             module files. One existing file changed content without
     //             changing the count: `grammar/bang_errunion.lu`. s16's
@@ -72,7 +72,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             changed content without changing the count: `regions.lu`
     //             gained `build_config` and `comptime.lu` was rewritten. All
     //             new files are entries, so the member count is unmoved.)
-    //   8b04edf → 149 files (`069d5e0f`: s17's sema completion. `corpus/typecheck/`
+    //   8b04edf → 149 files (`069d5e0f`: the compiler's sema completion. `corpus/typecheck/`
     //             grew 16 (14 entries plus `typecheck/method_scope/`'s two
     //             members alongside its entry `main.lu`), `corpus/grammar/`
     //             added `receiver_moded.lu` + `intdot_exponent.lu`,
@@ -96,7 +96,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             their `phase:` directive (typecheck → mem — the compiler's
     //             region-inference rung exists now), which moves nothing
     //             here.)
-    //   843174f → 164 files (`7730fc52`: the s20 S-batch pin. `corpus/memory/`
+    //   843174f → 164 files (`7730fc52`: the S-batch pin. `corpus/memory/`
     //             grew 6 — the region-checker tier: `region_freeze_ok.lu`,
     //             `region_freeze_open.lu`, `region_freeze_write.lu`,
     //             `region_multiopen_values_ok.lu`, `region_open_ancestor.lu`,
@@ -106,7 +106,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             resolved — they RUN), and `conc/message_passing.lu` +
     //             `conc/when_multi.lu` cite the new `[conc.chan.move]` /
     //             `[conc.when.*]` clauses in their `conforms:` lines.)
-    //   cbde620 → 164 files (`d540cab2`: s21's shared tier. No file added or
+    //   cbde620 → 164 files (`d540cab2`: the compiler's shared tier. No file added or
     //             removed — ten existing files changed only their `phase:`
     //             directive: nine advance to `mem` (`regions.lu`,
     //             `memory/{handle_stale,move_ok,oob_bounds,prov_two_phase,
@@ -127,10 +127,10 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             manifest, which is not a source file and moves nothing
     //             here. A handful of existing files changed only their
     //             `phase:` directive as the compiler's wir rung landed.)
-    //   d147a54 → 177 files (0.1.3: the s27+s28 pin — the spec grows
+    //   d147a54 → 177 files (0.1.3: the spec grows
     //             `[mem.iter.*]`, `[mem.str.*]`, `[conf.trap.assert]` and the
     //             postfix-row type grammar (290 anchors). The corpus grows 2:
-    //             `rows/qmark_defer.lu` (the s27 control witness — `?`, defer
+    //             `rows/qmark_defer.lu` (the control witness — `?`, defer
     //             chains, or-patterns under guards) and
     //             `faults/assert_msg_holds.lu` (the #19 regression witness —
     //             a two-arg assert whose message is not a second condition).
@@ -217,7 +217,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             now names E1014's read-mode write barrier — 0.1.8's
     //             filed nit, closed upstream. Anchors stay 315.)
     //   613c3dc → 267 files (0.1.10: the mid-end/whole-program pin — wolf-lang `c055bf8`
-    //             (the optimizer), s43 (clusters, body dedup, the frozen
+    //             (the optimizer), the whole-program layer (clusters, body dedup, the frozen
     //             summary index) and wolf-lang `3b3c521` (diagnostics polish: 144 codes /
     //             30 warnings, the E-cascade cap and `--error-limit=N`).
     //             The corpus grows 4, all entries, all `phase: run` with
@@ -231,13 +231,13 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             run ledger grows 4 and coverage ratchets 102 → 103:
     //             `[conc.select.timeout]` is covered for the first time,
     //             cited by the new select litmus alone. The spec is
-    //             UNCHANGED in this range — s42/s43 are compiler-internal
+    //             UNCHANGED in this range — the mid-end and whole-program layers are compiler-internal
     //             and wolf-lang `3b3c521`'s catalog lives outside `spec/` — so anchors stay
     //             315 and no new clause needs a reading.)
     //   f8dca42 → 280 files (0.1.11: the semantics wave — wolf-lang `810973c` (the
     //             correctness cluster), wolf-lang `c7b7f02` (List element access lowers to
     //             a load), wolf-lang `fa1ede7` (containers allocate in the AMBIENT region,
-    //             dynamically scoped per the caller-region rule), s77 (`s.bytes()` is a view
+    //             dynamically scoped per the caller-region rule), the byte view (`s.bytes()` is a view
     //             over the receiver's own storage) and wolf-lang `7935cbd` (an affine
     //             relational channel in the range analysis), plus wolf-lang `de9ad24`'s
     //             script mode. The corpus grows 13. Eleven run clean on
@@ -472,7 +472,7 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     //             narrows [gram.lex.shebang]; its anchors regen DROPPED
     //             [gram.lex.ident] — filed as wolf-lang#177, carried as a
     //             FILED_REGISTRY_HOLES notice — 397 anchors.)
-    //   c88ab64 → 445 files (lupin 0.1.19: the s127/s128/r03 wave to v0.2.0. The
+    //   c88ab64 → 445 files (lupin 0.1.19: the wave to v0.2.0. The
     //             corpus grows 15, all entries — the comma-group let_group quartet
     //             (two run, two E0201 refusal pins this parser already
     //             answers), the s128 destructure trio (bind + the

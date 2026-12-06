@@ -1,6 +1,6 @@
 //! The rule registry against the pinned spec — `2db56b73`'s clause-citation gate.
 //!
-//! > Rule-registry test proves 100% anchor coverage against the pinned s04
+//! > Rule-registry test proves 100% anchor coverage against the pinned memory-model
 //! > draft; a planted anchorless rule demonstrably fails CI.
 //!
 //! Three claims, each a test:
@@ -117,7 +117,7 @@ fn forward_namespace_citations_are_named_so_the_debt_is_visible() {
             // spells `conforms: str.interp` — but no rule of this machine's
             // owes it a document any more.
             // `7730fc52`: `859df403`'s `sync.when.*` forward citations are retired —
-            // the s20 S-batch wrote `[conc.when.*]` into spec/03 and the
+            // the S-batch wrote `[conc.when.*]` into spec/03 and the
             // rules cite the registered namespace now (findings S-1..S-8
             // resolved; see docs/divergence-log.md).
         ]),

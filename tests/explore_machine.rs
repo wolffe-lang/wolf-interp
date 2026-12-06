@@ -210,7 +210,7 @@ fn a_planted_schedule_dependent_bug_is_found_and_its_seed_replays_it() {
 // 3b. the closed-frontier regression: select coupling + send release ticks
 // ---------------------------------------------------------------------------
 
-/// The lost-update server (wolf-book ex17-1, wolf-interp#1): two deposits
+/// The lost-update server (wolf-book exercise 17-1, wolf-interp#1): two deposits
 /// through a get-then-set protocol served by one `select` loop. The composite
 /// operation is not atomic, so the schedule space contains both the lost
 /// update (50) and the serialized total (100).
@@ -387,7 +387,7 @@ fn a_deliberately_racy_program_traps_race_on_the_schedule_that_races() {
 
 /// Two regions open in `main` (the corpus's flagged multiopen shape) while
 /// two spawned tasks run and report through one contended channel: the
-/// explorer answers the s20 fallback question over this space — no schedule
+/// explorer answers the fallback question over this space — no schedule
 /// breaks the region forest invariant, and no schedule leaks.
 const MULTIOPEN_UNDER_TASKS: &str = r#"fn main() -> !int {
     let a = region()

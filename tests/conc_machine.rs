@@ -21,7 +21,7 @@
 //!
 //! Plus the race detector (`[conc.mm.race.3]`) over the only two memories two
 //! tasks can share mutably here, and the deadlock trap (`[conc.deadlock.*]`:
-//! the defined outcome, `trap(deadlock)` since the s20 S-batch).
+//! the defined outcome, `trap(deadlock)` since the S-batch).
 
 use std::time::Instant;
 
@@ -821,7 +821,7 @@ fn main() -> !int {
 }
 
 // ---------------------------------------------------------------------------
-// the s20 S-batch mechanisms: proc cancel, link pairs, owner cancellation
+// the S-batch mechanisms: proc cancel, link pairs, owner cancellation
 // ---------------------------------------------------------------------------
 
 #[test]

@@ -5,7 +5,7 @@
 //! 1. **The pinned transcripts replay byte-identically** — every file under
 //!    `tests/repl/` through `lupin repl --script`, on all three OSes
 //!    (the repo forces `eol=lf`, so bytes are bytes). This is the book's
-//!    no-rot gate: bs00's runner consumes the same files unchanged.
+//!    no-rot gate: the book's runner consumes the same files unchanged.
 //! 2. **Replay is deterministic** — the same input stream through two fresh
 //!    sessions produces byte-identical output (pipe mode IS the transcript
 //!    producer, so this is "a session script replays byte-identically").

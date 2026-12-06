@@ -224,14 +224,14 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("rows/negative/payload_mismatch.lu", "exit(0)"),
     ("rows/negative/pub_inferred.lu", "exit(1)"),
     ("rows/propagate/main.lu", "exit(0)"),
-    // is13's witness: three arms over an IMPORTED module's row, in both
+    // lupin 0.1.13's witness: three arms over an IMPORTED module's row, in both
     // orders. lupin used to answer the FIRST arm for every tag here,
     // silently and exit 0, because it asked the matching module's own
     // fn headers what counted as a tag. Nothing else in the corpus
     // takes a cross-module handler with named arms — rows/propagate
     // above uses a wildcard binder — which is why it went unseen.
     ("rows/cross_module_arms/main.lu", "exit(0)"),
-    // The s88/s89/s90 wave, reaching `run` as the pin advanced.
+    // The wolf-lang `ba5dcf8` to `17ba766` wave, reaching `run` as the pin advanced.
     //
     // Two of wolf-lang `ba5dcf8`'s: a `main` with no return type, and equality on two
     // bools. lupin ran both before they were corpus files; they are
@@ -333,7 +333,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // unspecified `frozen.get(config).is_valid()` — the `ad995d98` §5.5 finding,
     // closed by the pin rather than by this machine guessing.
     ("regions.lu", "exit(0)"),
-    // s17's typecheck tier: the Tier-0 bodies run; the static rejections the
+    // the compiler's typecheck tier: the Tier-0 bodies run; the static rejections the
     // files pin (E0401/E0801/E0808…) are the compiler's half and ledger as
     // conservatism.
     // `rows/negative/open_into_closed.lu` ran `exit(1)` here from 2026-08-09
@@ -385,7 +385,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("memory/region_infer_request_handler.lu", "exit(0)"),
     ("memory/region_infer_tree_transform.lu", "exit(0)"),
     // -- `7730fc52` (pin 843174f) --------------------------------------------------
-    // The s20 S-batch made `procs.lu` and `conc/proc_kill_defers.lu`
+    // The S-batch made `procs.lu` and `conc/proc_kill_defers.lu`
     // self-contained (S-5 resolved): the supervision showcase finally RUNS,
     // and kill-skips-defers prints exactly `released`. The region-checker
     // tier's pass files run; the fail litmuses' dynamic counterparts land on
@@ -424,7 +424,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("memory/unsafe_trusted.lu", "exit(0)"),
     ("typecheck/let_shadow_var_ok.lu", "exit(0)"),
     // -- 0.1.3 (pin d147a54) -------------------------------------------------
-    // The s27 realignment's run-rung gains, two families:
+    // The realignment's run-rung gains, two families:
     //
     // The pin's own new witnesses run to their pinned exit —
     // `rows/qmark_defer.lu` (postfix rows, `?` across defer chains, lowercase
@@ -442,7 +442,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // class, not divergences.
     // (`receiver_bare_mut` ran `exit(42)` here from 0.1.3 through 0.1.13 —
     // the X1 receiver-mode disagreement executing to a silently wrong
-    // answer, the gap wolf-book's rp02 harvest exposed. Since `d5a02cff` (#37) a
+    // answer, the gap a wolf-book harvest exposed. Since `d5a02cff` (#37) a
     // `mut`-receiver method demands the call-site `(mut …)` marker at call
     // evaluation and the bare spelling traps `exclusivity` — E0804's
     // dynamic meaning, a counterpart row now, not conservatism.)
@@ -605,7 +605,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // the write barrier (E1014), the caller-side overlap rule (E1002),
     // and the iteration claim (E1013). Dynamic counterparts, all three.
     ("memory/list_mutate_while_iter.lu", "trap(exclusivity)"),
-    // #161: ruling #17 (`[mem.tier0.excl.4]`, wolf-lang#485) makes the `Copy` read of
+    // #161: the two-phase ruling (`[mem.tier0.excl.4]`, wolf-lang#485) makes the `Copy` read of
     // `p.x` beside `mut p` two-phase — it runs, `p.x - 2` is 0. The pinned
     // header still says `fail(E1002)` until the re-pin carries wolf-lang#485's
     // re-spelled row; the census counts it static-conservatism meanwhile.
@@ -622,7 +622,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // ([conc.det.events]); either seed's choice exits 0 on this machine
     // exactly as it does natively now that wolfgang runs conc too.
     ("test/conc_schedules_test.lu", "exit(0)"),
-    // The mid-end/whole-program pin, `613c3dc` (0.1.10, s42/s43/s63): four
+    // The mid-end/whole-program pin, `613c3dc` (0.1.10): four
     // new files, and all four reach `run` here at first sight — no new
     // semantics were needed, which is the point. `select_two_timeouts.lu`
     // is wolfgang's #64 regression litmus (GVN hash-consing a second
@@ -661,7 +661,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // so the file traps `[mem.region.intra.2]` — the dynamic counterpart
     // of the code it pins, no longer mere conservatism.
     //
-    // s77 (`s.bytes()` is a view over the receiver's own storage):
+    // The byte view (`s.bytes()` is a view over the receiver's own storage):
     // `byte_view.lu` pins bytes UNSIGNED (`é` is 195, 169 — never
     // negative) and the view's length as the byte length;
     // `slice_boundary_sweep.lu` sweeps all 49 endpoint pairs of `é€` and
@@ -1134,7 +1134,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("typecheck/numlit_fit.lu", "trap(overflow)"),
     ("typecheck/numlit_list_element_width.lu", "exit(0)"),
     ("typecheck/numlit_u64_edge.lu", "exit(0)"),
-    // The c88ab64 pin (lupin 0.1.19): the s127/s128/r03 wave to v0.2.0. Ten new
+    // The c88ab64 pin (lupin 0.1.19): the wave to v0.2.0. Ten new
     // run-reachers, and every one answers its pin at first sight. The comma-group rule
     // group pair and the s128 destructure trio land against work already
     // in this tree — the grouped binder rode lupin 0.1.17, and the element-wise
@@ -1301,7 +1301,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // whose first three bytes are one, which is how `directive::without_bom`
     // came to exist.
     //
-    // `net/peer_close_after_serve.lu` (wolf-lang#224, lobo ws14) needed
+    // `net/peer_close_after_serve.lu` (wolf-lang#224, from lobo) needed
     // nothing here: this machine's `net_deadline` is a per-socket budget the
     // parking loop honors, never a `setsockopt` pair, so the macOS EINVAL
     // that killed lobo's client on a reset socket has no site to happen at.
@@ -2234,7 +2234,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // `membrane/export_{called,child}.lu` and `memory/raw_*` rows (#189,
     // #181, #184), wolf-lang#547's `region_str_view_for_inside.lu`, wolf-lang#546's
     // `rows/first_list_literal_sum.lu` and wolf-lang#547's and #186's seven
-    // `rows/unit_discard_*` rows (#172, #186's mirror of ruling #34).
+    // `rows/unit_discard_*` rows (#172, #186's mirror of the else-less `if` ruling).
     // ELEVEN are DYNAMIC COUNTERPARTS: wolf-lang#547's `memory/region_str_*` rows
     // pin E1010 at typecheck, which this machine does not perform, and trap
     // `region-fault` at the escape at run time (#172, #126).
@@ -2961,7 +2961,7 @@ fn every_run_expectation_this_machine_reaches_is_met_exactly() {
 
 #[test]
 fn phase_reached_is_never_inflated() {
-    // `[proto.record.phase]`, the s13 convention: `phase_reached` names the
+    // `[proto.record.phase]`, the convention: `phase_reached` names the
     // deepest phase that COMPLETED. An `unsupported` verdict must therefore
     // never claim `run`, and a `fail` must name the rung that failed.
     for entry in entries() {

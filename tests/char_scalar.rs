@@ -587,12 +587,12 @@ fn char_assignment_copies_exactly_as_int_does() {
 
 #[test]
 fn for_over_a_str_stays_a_named_refusal_that_names_the_way_forward() {
-    // Named-not-built on both sides (the s17 iteration-protocol question);
+    // Named-not-built on both sides (the iteration-protocol question);
     // a refusal beats an approximation. wolf 0.2.12 answers `unsupported —
     // the iteration protocol (for-trait wiring)` on the same program, so the
     // verdict is not the finding.
     //
-    // The MESSAGE was (wolf-lang#158's ch05 row, wolf-book): "`for` cannot
+    // The MESSAGE was (wolf-lang#158's chapter 5 row, wolf-book): "`for` cannot
     // iterate str" named no way forward, and a `str` has three — `chars()`,
     // `words()` and `lines()`, every one of them implemented right here. A
     // refusal that names the surface is the difference between a dead end and

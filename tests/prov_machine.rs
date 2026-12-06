@@ -401,7 +401,7 @@ fn every_ub_report_carries_two_spans_a_tree_and_the_optimization_it_licenses() {
 
 #[test]
 fn a_ub_record_carries_the_row_and_the_pairing_on_extension_keys() {
-    // `[proto.record.ub]`: "`ub(anchor)` cites the s04 §7 row (e.g.,
+    // `[proto.record.ub]`: "`ub(anchor)` cites the memory model's §7 row (e.g.,
     // `ub(mem.ub)` with the row id in `x-ub-row`, or the specific clause)".
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests")

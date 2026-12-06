@@ -6,7 +6,7 @@
 //! is the test that keeps the comparison honest before it is pointed at a
 //! real counterparty) — and the **SKIP lane**: without a counterparty the
 //! runner detects the absence, says so in `notice:` lines, and exits green
-//! unless `--require-counterparty` promises one (the ls00 pattern).
+//! unless `--require-counterparty` promises one (the counterparty SKIP pattern).
 //!
 //! The fault-injection drill for the comparison itself lives in
 //! `src/differ.rs`'s unit tests, where every mutated-record shape (wrong

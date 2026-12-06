@@ -1,4 +1,4 @@
-//! The other three s27 spec realignments, executing.
+//! The other three spec realignments, executing.
 //!
 //! - `[mem.iter.*]` — the iterator protocol: `for` over an `Iter[T]`
 //!   implementor desugars to the drive loop

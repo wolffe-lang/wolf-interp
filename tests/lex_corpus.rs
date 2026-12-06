@@ -71,7 +71,7 @@ fn pinned_lex_refusal(source: &[u8]) -> Option<String> {
 /// The code a `phase: lex` row pins when the PARSER refuses it at an
 /// earlier offset than this file's first lexical fault, if so.
 ///
-/// Ruling #28 (`[proto.record.first]`, wolf-lang#546; wolf-interp#175, #189): the
+/// The first-diagnostic ruling (`[proto.record.first]`, wolf-lang#546; wolf-interp#175, #189): the
 /// record's diagnostic is the earliest across lex and parse, so a counter-
 /// example the parser refuses may carry a lexical fault further on —
 /// `rows/negative/first_parse_before_lex.lu` and

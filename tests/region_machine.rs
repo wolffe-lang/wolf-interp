@@ -17,8 +17,8 @@
 //!    directly.
 //! 4. **The D3 witnesses.** One program per optimizer fact
 //!    (`spec/02` §7's O1/O2/O3b/O4 and "imm-forever"), whose *traced* behavior
-//!    exhibits the rule that licenses it. These become s26's lowering tests and
-//!    s23's differential seeds, so the trace is snapshot-tested rather than
+//!    exhibits the rule that licenses it. These become the compiler's lowering tests and
+//!    the compiler's differential seeds, so the trace is snapshot-tested rather than
 //!    merely inspected.
 
 use std::collections::BTreeSet;

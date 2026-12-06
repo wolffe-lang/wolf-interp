@@ -1,6 +1,6 @@
 //! The D2 coverage matrix — `[mem.ub]`'s closed enumeration, as a checked table.
 //!
-//! > s04's enumeration becomes a checked matrix: every item gets (a) detection
+//! > the memory model's enumeration becomes a checked matrix: every item gets (a) detection
 //! > logic in this machine … and (b) a corpus pair — one triggering program, one
 //! > near-miss defined twin. […] Deferred items must be *listed* as deferred,
 //! > never silently absent.
@@ -214,7 +214,7 @@ fn the_deferred_and_unreachable_rows_are_listed_with_their_reasons() {
     assert!(reason.contains("E0805"), "{reason}");
     assert!(reason.contains("as bool"), "{reason}");
 
-    // C1 is the sprint's `deferred(concurrency)` mark: spec/03's model, ic03's
+    // C1 is the sprint's `deferred(concurrency)` mark: spec/03's model, the concurrency work's
     // machine, and the row's own wording says the pairing lives in spec/03.
     assert_eq!(UbRow::C1.coverage(), Coverage::DeferredConcurrency);
     assert!(UbRow::C1.optimization().contains("spec/03"));

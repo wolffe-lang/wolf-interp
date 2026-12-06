@@ -157,7 +157,7 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
     // index_origin_* witnesses (six run-reaching, the E0813/E0211 fail
     // pins), the executable contract this sprint's origin-marker half is
     // implemented against.
-    // 430 -> 445 at the c88ab64 pin (lupin 0.1.19): the s127/s128/r03 wave to
+    // 430 -> 445 at the c88ab64 pin (lupin 0.1.19): the wave to
     // v0.2.0 — the comma-group let_group quartet, the s128 destructure trio, the
     // #171 slice quartet, and the string-append concat quartet.
     // 445 -> 455 at the 83f83bb pin (lupin 0.1.19's second bump, the wolf-lang#186 merge):
@@ -614,7 +614,7 @@ fn the_dumps_are_ours_and_cite_clauses() {
 }
 
 // ---------------------------------------------------------------------------
-// is12 — the lupin front door: dispatch and the documented exit codes
+// the lupin front door: dispatch and the documented exit codes
 // ---------------------------------------------------------------------------
 
 /// As [`lupin`], with stdin piped and a working directory of the caller's

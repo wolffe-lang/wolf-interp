@@ -219,7 +219,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // first: `left: Fail("E0601"), right: Pass`.
         "E0601" => ["err.rows", "gram.type.row.dup"].as_slice(),
         // `[type.row.match]` joins at the dfcc2f13 pin (r27, wolf-lang
-        // v0.2.21; #168 mirrored ruling #21): a `match` over a fallible value
+        // v0.2.21; #168 mirrored the fallible-match ruling): a `match` over a fallible value
         // is judged from the scrutinee's row at resolve, so its E0801 (an
         // uncovered half) and E0816 (a tag that is also a variant) are
         // resolve-rung refusals. Keyed on the CLAUSE and not on E0801 at
@@ -404,7 +404,7 @@ fn a_row_ruled_ahead_of_the_pin_answers_as_ruled() {
 // `a_row_ruled_ahead_of_the_pin_answers_as_ruled` went red.)
 
 /// Whether a `phase: lex` row's lexical fault comes AFTER the parse refusal
-/// it pins. Ruling #28 (`[proto.record.first]`, wolf-lang#546; wolf-interp#175,
+/// it pins. The first-diagnostic ruling (`[proto.record.first]`, wolf-lang#546; wolf-interp#175,
 /// #189): the record's diagnostic is the earliest across lex and parse, so
 /// `rows/negative/first_parse_before_lex.lu` and
 /// `first_boundary_before_lex.lu` (the 8e36bc1a pin, r28) carry an

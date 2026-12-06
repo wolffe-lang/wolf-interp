@@ -302,7 +302,7 @@ fn every_documented_output_is_the_binary_output() {
 }
 
 /// The manual's command tour and `lupin --help` state the same one-liners
-/// (is11: help text and manual may not drift apart).
+/// (help text and manual may not drift apart).
 #[test]
 fn the_command_tour_matches_help() {
     let manual = std::fs::read_to_string(manifest_dir().join("docs/manual/README.md"))

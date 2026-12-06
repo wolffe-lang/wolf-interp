@@ -2,7 +2,7 @@
 //! regressions that ride the same staging (issue #7, wolf-std F-0013).
 //!
 //! `--std-root DIR` / `LUPIN_STD` resolve `use std.X[.Y]` against
-//! `<DIR>/X[/Y]/`, mirroring the compiler's s26 `--std-root`/`WOLF_STD`
+//! `<DIR>/X[/Y]/`, mirroring the compiler's `--std-root`/`WOLF_STD`
 //! loader. These are process-level tests because the flag and the
 //! environment variable are process surfaces; the trees are staged under
 //! `target/` so a run leaves the checkout clean (the doc-truth rule).
@@ -947,7 +947,7 @@ fn a_std_tree_beside_the_entry_is_the_std_root_with_no_flag() {
     assert!(stderr_text(&refused).contains("E0301"), "{refused:?}");
 }
 
-// -- wolf-lang ruling #29 (#415, #223): the std beside the binary ----------
+// -- wolf-lang's std-root ruling (#415, #223): the std beside the binary ----------
 //
 // The compiler's default std root is a `std` directory beside the `wolf`
 // binary, where its release archive ships wolf-std. lupin reads the same
