@@ -12043,10 +12043,20 @@ mod tests {
             // A local name shadowing a fallible item is not a call to it.
             "fn get() -> int ! {none} {\n    return 1\n}\n\
              fn main() -> !int {\n    let get = 2\n    print(\"{get + 1}\")\n    0\n}\n",
-            // `&&`/`||` carry no measured number here, so they are left alone.
-            "fn main() -> !int {\n    let b: !bool = true\n    let c = b && true\n    0\n}\n",
+            // A row must be handled before its value is a bool operand.
+            "fn main() -> !int {\n    let b: !bool = true\n    let c = (b else false) && true\n    0\n}\n",
         ] {
             assert_eq!(resolve(clean), None, "{clean}");
+        }
+    }
+
+    #[test]
+    fn logical_operands_refuse_declared_row_locals() {
+        for expr in ["b && true", "false && b", "b || false", "true || b"] {
+            let source = format!("fn main() -> !int {{ let b: !bool = true; let _ = {expr}; 0 }}");
+            let diag = resolve(&source).expect("an unhandled row is not bool");
+            assert_eq!(diag.code, "E0409", "{expr}: {diag:?}");
+            assert_eq!(&source[diag.span.start..diag.span.end], "b");
         }
     }
 
