@@ -63,7 +63,7 @@ name: Rust's standard library has no `poll`, `epoll` or `kqueue`, its
 
 ### The one-wait calls of wolf 0.2.40
 
-li-wait — wolf-lang s290's second lane (wolf-lang#1102), mirrored: `os_wait_ready`,
+li-wait — wolf-lang#1102's second lane, mirrored: `os_wait_ready`,
 `os_ready_open`, `os_ready_set`, `os_ready_wait`, `os_ready_close`, `net_write_some` and
 `net_peer_cred` resolve. lupin 0.1.61 answered "does not resolve" for each.
 
@@ -100,12 +100,12 @@ The eight new names resolve: a program that calls them is no longer
 answered as the compiler answers it, and every call that would reach a
 session or a terminal is refused by name, since Rust's standard library
 offers no stable way to make either and this machine admits no `unsafe`.
-wolf 0.2.39's `min` on every tier and its prelude-stub classes (its s289
+wolf 0.2.39's `min` on every tier and its prelude-stub classes (its #363
 second and third changes) are not mirrored here.
 
 ### The new-session and pseudo-terminal calls of wolf 0.2.39
 
-is86 — wolf-lang s290's calls for a new session (wolf-lang#1089), mirrored: `os_spawn_session`,
+#362 — wolf-lang#1089's calls for a new session, mirrored: `os_spawn_session`,
 `os_setsid` and `os_sid` resolve. lupin 0.1.60 answered "does not resolve" for each.
 
 - **`os_spawn_session(exe, args, map, defaults)`** (`[os.proc.session]`): its shape is answered on
@@ -121,7 +121,7 @@ is86 — wolf-lang s290's calls for a new session (wolf-lang#1089), mirrored: `o
   `invalid` lines and stops at the forged-source spawn, refused by name; `tests/session_s290.rs`
   carries it byte for byte. The vendored corpus is unchanged.
 
-is87 — wolf-lang s292's pseudo-terminal calls (wolf-lang#1091), mirrored: `os_term_open_pty`,
+#364 — wolf-lang#1091's pseudo-terminal calls, mirrored: `os_term_open_pty`,
 `os_term_pty_name`, `os_term_set_size`, `os_term_attr` and `os_term_set_attr` resolve. lupin
 0.1.60 answered "does not resolve" for each. And `argv_is84`'s shebang test no longer races its
 siblings' forks (wolf-interp#360).
@@ -148,7 +148,7 @@ siblings' forks (wolf-interp#360).
 
 ### The front-end rulings, the undeclared name and the literal pattern
 
-s288 — the compiler's front-end rulings of wolf-lang#1079 and #1080, mirrored: this machine gives
+#356 — the compiler's front-end rulings of wolf-lang#1079 and #1080, mirrored: this machine gives
 the compiler's code at the compiler's span, at its resolve rung.
 
 - **A name a pattern binds outside `let` and `var` binds as `let` does** (E0410,
@@ -180,7 +180,7 @@ the compiler's code at the compiler's span, at its resolve rung.
   `memory/elem_loop_induction_written_mut.lu`, which writes its `for` header's `i`, is filed as a
   known divergence until the next pin advance carries wolf-lang's copy (`var i = i`).
 
-s289 — the compiler's diagnostics sweep, first change (wolf-lang#1085), mirrored: an undeclared
+#363 — the compiler's diagnostics sweep, first change (wolf-lang#1085), mirrored: an undeclared
 name where no error row takes it is refused at this machine's resolve rung, with the compiler's
 code at the compiler's span.
 
@@ -196,7 +196,7 @@ code at the compiler's span.
   meet a row this machine cannot see, so a name there is left alone; the check errs toward
   saying nothing.
 
-s285 — a literal pattern outside its scrutinee's type, the mirror of wolf-lang#1058.
+#355 — a literal pattern outside its scrutinee's type, the mirror of wolf-lang#1058.
 
 - **A literal pattern its scrutinee's type cannot hold traps `overflow` at the literal.** The
   compiler now refuses `match v { 300 => … }` with `v: u8` as E0415 at the `300` (wolf-lang#1071,
@@ -215,7 +215,7 @@ s285 — a literal pattern outside its scrutinee's type, the mirror of wolf-lang
 
 ### Tests and CI
 
-is85 — the windows corpus walk fits its jobs again. No existing test or assertion changed.
+#357 and #359 — the windows corpus walk fits its jobs again. No existing test or assertion changed.
 
 - **`tests/run_corpus.rs` evaluates the corpus once.** Its walking tests read one shared walk
   instead of each taking its own: twelve evaluations of every entry became two (the shared walk
@@ -293,7 +293,7 @@ their argument shapes checked, and then declined by name:
 The declined calls stay tracked in #315 and #321. No unsafe code,
 dependency or enabled-feature change accompanies this mirror.
 
-### The binder warning and the `select` refusal (wolf 0.2.38's s282)
+### The binder warning and the `select` refusal (wolf 0.2.38's wolf-lang#1054)
 
 - W0801 now runs here for binder positions: a bare name in a `let`/`var`
   binder, a `for` header or an `else |…|` handler that spells a variant of
@@ -367,7 +367,7 @@ execute the stack-overflow fault tier. The bundle census and manuals
 name that boundary. The anchor check and the Rust test now read the
 same manifest and compare the complete key sets in both directions.
 
-Wolf 0.2.37's s272 host surface is not mirrored at this pin. These cells
+Wolf 0.2.37's wolf-lang#1009 and wolf-lang#1023 host surface is not mirrored at this pin. These cells
 are **unsupported**, not successful substitutes for the compiler's calls:
 
 | wolf surface | lupin 0.1.59 |
@@ -379,7 +379,7 @@ are **unsupported**, not successful substitutes for the compiler's calls:
 | `os_signal_action_one` | unsupported |
 | terminal mode `RAW_LF` / ONLCR control | unsupported |
 
-The s272 mirror remains wolf-interp#315. No newer spec pin, runtime
+The wolf-lang#1009 and wolf-lang#1023 mirror remains wolf-interp#315. No newer spec pin, runtime
 semantics change, extra dependency or archive target is introduced by
 the release-metadata pass. The six published assets retain their existing
 shape; SIGPIPE restoration before direct exec from 0.1.58 is preserved.
@@ -438,7 +438,7 @@ stand-ins now contain the actual List/str programs and trap
 
 ### Copies, rows and process errors
 
-The 0.2.35 and s260 mirror handles a member read or method call on an
+The 0.2.35 and wolf-lang#896 mirror handles a member read or method call on an
 unhandled row as E0409, and resolves a declared return mark before a
 module function of the same name. List `reserve` and `reset` retain the
 buffer's birth region; receiver writeback includes reserved capacity,
@@ -625,10 +625,10 @@ must be reviewed at their new lupin pin.
 ## 0.1.55 — 2026-10-20
 
 THE FIFTY-FIFTH, the lupin half of wolf 0.2.34. **Pin unchanged:
-`294d626d` (wolf-lang v0.2.24).** Twenty-six commits since 0.1.54: is77
+`294d626d` (wolf-lang v0.2.24).** Twenty-six commits since 0.1.54: #264
 (lupin learns wolf 0.2.33's calls and resolves the three signal calls
 it left unresolved; 16 commits, its prediction `a629e09` among them;
-#259, #261, #262, #263) and is78 (the matrix diet, ruling #92 R2; 10
+#259, #261, #262, #263) and #265 (the matrix diet, ruling #92 R2; 10
 commits, CI only). Both were merged before the release lane (r39)
 began; r39 adds the version.
 
@@ -653,14 +653,14 @@ began; r39 adds the version.
   refusal every meaning gets: the words are the C library's
   `strsignal`, never a table of lupin's own
   (`docs/approximation-contract.md` §6.20).
-- **What 0.1.55 does not have: wolf 0.2.34's new names.** s247's
-  `os_fork` and s248's `os_term_restore_at_exit`, `os_signal_wait_fds`,
+- **What 0.1.55 does not have: wolf 0.2.34's new names.** wolf-lang#803's
+  `os_fork` and wolf-lang#804's `os_term_restore_at_exit`, `os_signal_wait_fds`,
   `fs_sync`, `fs_sync_dir`, `fs_realpath` and `os_clock_ns` do not
   resolve here, and the mode's bits 5–7 (`RAW_CR` 32, `RAW_OUTPUT` 64,
   `STRIP8` 128) are still `invalid` in this machine's shape of
   `os_term_set_mode`. No lane has mirrored them yet; wolf-lang's gates
   that read lupin hold 0.1.55 to those answers by version.
-- **Rows that move on purpose downstream.** wolf-std `11c2741` (sc66)
+- **Rows that move on purpose downstream.** wolf-std `11c2741` (wolf-std#78)
   names each as red the day a lupin that answers it is pinned, and
   each moves with 0.1.55 beside wolf 0.2.33 (measured by r39):
   `tests/signal/text_zero.lu` printed `text_zero=false` on 0.1.54,
@@ -678,11 +678,11 @@ began; r39 adds the version.
   entry (the pin did not move); `os/signal_loopback.lu` and
   `os/signal_supervisor.lu` stay `unsupported`, now refused at the
   listen by name.
-- **Rulings now made** that is77 implements, each as ruled: #88 (R1 A,
+- **Rulings now made** that #264 implements, each as ruled: #88 (R1 A,
   the two one-meaning dispositions; R2 A, the end by a signal; R3 D, the
   core read by the sibling calls only, the released wait and poll
   keeping `-N`).
-- **CI: the matrix diet** (is78, ruling #92 R2). The merge gate, `tier
+- **CI: the matrix diet** (#265, ruling #92 R2). The merge gate, `tier
   full` (the `full-matrix` label and a push to trunk), is ubuntu's and
   macOS's three shards and ladder and one windows smoke: 17 jobs and
   about 740 job-minutes, where it was 20 jobs and 1,438. Windows's
@@ -697,9 +697,9 @@ began; r39 adds the version.
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.34 `wolf` reads the `std/` wolf ships.
 
-### wolf 0.2.33's calls and the three signal calls left unresolved (is77)
+### wolf 0.2.33's calls and the three signal calls left unresolved (#264)
 
-is77 — lupin learns wolf 0.2.33's calls (wolf-lang s246, #783, #784,
+#264 — lupin learns wolf 0.2.33's calls (wolf-lang#789, #783, #784,
 #785, #787; ruling #88 R1 A, R2 A, R3 D) and resolves the three signal
 calls it left unresolved. **Pin unchanged: `294d626d`.** Every answer
 below was measured first on the checked machine of wolf-lang `98d0d16b`
@@ -709,8 +709,8 @@ are its archive's.
 - **What changes a program's answer here:** eight prelude names that
   did not resolve now do — `os_signal_ignore_one`,
   `os_signal_default_one`, `os_exit_signal`, `os_wait_status_core`,
-  `os_wait_poll_core` (s246) and `os_signal_listen`, `os_signal_wait`,
-  `os_signal_raise` (s114) — each with its declared row, and
+  `os_wait_poll_core` (wolf-lang#789) and `os_signal_listen`, `os_signal_wait`,
+  `os_signal_raise` (wolf-lang `d99d81a`) — each with its declared row, and
   `os_signal_text(0)` is no longer `invalid`.
 - **One meaning's disposition and the end by a signal** (wolf-interp#261;
   `[os.signal.disp.one]`, `[os.signal.exit]`). The sending shape is every
@@ -719,20 +719,20 @@ are its archive's.
   `invalid`; windows answers `unsupported`; a well-formed call is
   refused by name (std has no `sigaction` and no `raise`). The checked
   machine refuses the fault meanings' dispositions and every well-formed
-  end by name too. `tests/signal_one_is77.rs` holds s246's corpus row
+  end by name too. `tests/signal_one_is77.rs` holds wolf-lang#789's corpus row
   (`os/signal_one_rows.lu`) byte for byte.
 - **Signal 0's words** (wolf-interp#262; `[os.signal.text]`). 0 passes
   the shape, then windows `unsupported`, then the by-name refusal every
   meaning gets: the words are the C library's `strsignal`, never a table
   of lupin's own (`docs/approximation-contract.md` §6.20).
-  `tests/group_s241.rs` carries s246's `group_rows.lu`, with `text_zero`
+  `tests/group_s241.rs` carries wolf-lang#789's `group_rows.lu`, with `text_zero`
   moved out of the shape rows.
 - **The core siblings** (wolf-interp#263; `[os.proc.status]`,
   `[os.proc.poll]`, ruling #88 R3 D). `os_wait_status_core(h)` is the
   released wait with an end that dumped core answered `-(256 + N)` (std's
   `ExitStatusExt::core_dumped()`); `os_wait_status` keeps `-N`.
   `os_wait_poll_core()` answers and refuses as `os_wait_poll` does
-  (ruling #84 R9). `tests/core_is77.rs` runs s246's `core.lu` in a
+  (ruling #84 R9). `tests/core_is77.rs` runs wolf-lang#789's `core.lu` in a
   container: CI's linux runner sets a file core pattern for the cores-on
   row (`LUPIN_CORE_REQUIRE`).
 - **The listen, the wait and the raise** (wolf-interp#259;
@@ -748,9 +748,9 @@ are its archive's.
 
 THE FIFTY-FOURTH, the lupin half of wolf 0.2.31. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Forty-one commits since 0.1.53: the
-lupin halves of two wolf-lang lanes, s241 (the group send; 5 commits)
-and s242 (the job wait; 6 commits), and is76 (lupin catches up with
-wolf 0.2.31's s237 and s239 and closes #251, #250, #249, #245; 30
+lupin halves of two wolf-lang lanes, #252 (the group send; 5 commits)
+and #254 (the job wait; 6 commits), and #255 (lupin catches up with
+wolf 0.2.31's wolf-lang#748 and wolf-lang#760 and closes #251, #250, #249, #245; 30
 commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
 `21a7e94`, among them). Every lane was merged before the release lane
 (r36) began; r36 adds the version.
@@ -762,21 +762,21 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
   net family sets `os_error()` (it stayed 0). A run that ends in this
   machine's own refusal now ends the processes it started (#249).
 - **The other lanes in wolf 0.2.31 have no lupin half of their own.**
-  wolf-lang's s239 (the readiness set before `main`) and s243 (the
+  wolf-lang#760 (the readiness set before `main`) and wolf-lang#772 (the
   signal hub before `main`) are the compiled runtime's start; lupin has
-  no reactor and no signal family, and is76 mirrors s239's
-  `os_error()`. s238 and s240 change no program (a test race; a note).
+  no reactor and no signal family, and #255 mirrors wolf-lang#760's
+  `os_error()`. wolf-lang#761 and wolf-lang#759 change no program (a test race; a note).
 - **The walk at this release:** 1002 files, 955 entries, 47 members;
   760 reach `run`, 721 match, 94 dynamic, 64 conservatism, 72 out of
   scope, 4 mismatch, every one filed. Unchanged from 0.1.53, entry for
-  entry (the pin did not move; s241's, s242's and is76's rows live in
-  `tests/` until a re-pin brings them into the walk; is76 checked every
+  entry (the pin did not move; #252's, #254's and #255's rows live in
+  `tests/` until a re-pin brings them into the walk; #255 checked every
   vendored file's verdict, phase and stdout digest unchanged).
 - **Rulings now made** that the lanes implemented ahead of them, each as
-  implemented: #79 (s241's R1–R9; R8: lupin answers the shape rows and
-  refuses each well-formed call by name), #84 (s242's R1–R9; R9: lupin
+  implemented: #79 (#252's R1–R9; R8: lupin answers the shape rows and
+  refuses each well-formed call by name), #84 (#254's R1–R9; R9: lupin
   answers `(-1, 0)` with no live child and refuses the poll by name
-  once one is live) and #77 A (the shift rule, which is76 mirrors).
+  once one is live) and #77 A (the shift rule, which #255 mirrors).
 - **A row that now finishes:** wolf-std's
   `tests/x/crypto/sha2/wycheproof_hkdf256_full.lu` runs to `exit(0)`
   inside the 50,000,000-step budget, where 0.1.53 answered `unsupported`
@@ -787,7 +787,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
 
 ### The mirrors
 
-- **The job wait — the mirror** (wolf-lang s242, #680; `[os.proc.poll]`,
+- **The job wait — the mirror** (wolf-lang#771, #680; `[os.proc.poll]`,
   `[os.proc.wait.note]` R9, ruling #84). `os_wait_poll` resolves with
   its declared row (`{io}`). With no child left — none spawned, or every
   one reaped — it answers `(-1, 0)`, as every compiler machine does,
@@ -799,7 +799,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
   (3 tests) holds the compiler's corpus row and three fixtures byte for
   byte.
 - **The group send, the move, host numbers and a signal's words — the
-  mirror** (wolf-lang s241, #739, #740, #741, #762; ruling #79 R8). The
+  mirror** (wolf-lang#768, #739, #740, #741, #762; ruling #79 R8). The
   six names resolve with their declared rows: `os_signal_send_group` and
   `os_signal_send_all` (`{denied, invalid, io, not_found,
   unsupported}`), `os_set_pgid` (`{denied, invalid, io, unsupported}`),
@@ -816,8 +816,8 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
   refused by name, as before). `tests/group_s241.rs` (4 tests) holds the
   compiler's corpus row byte for byte and its fixtures' refusals.
 
-- **lupin catches up** (is76; wolf-interp#251, #250, #249, #245).
-  - **Shifts, `[type.int.shift]`** (wolf-lang s237, ruling #77 A; #251).
+- **lupin catches up** (#255; wolf-interp#251, #250, #249, #245).
+  - **Shifts, `[type.int.shift]`** (wolf-lang#748, ruling #77 A; #251).
     A count of 128 or more on a plain integer is the value's shift, not
     a trap (`255 >> 200` at `u8` is 0; 0.1.53 ran out of `i128` shift
     range), and a set bit shifted past every bit this machine holds
@@ -839,7 +839,7 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
     verdict, phase and stdout digest, release builds, the Linux build host).
     `tests/shift_is76.rs` holds wolf-lang's six shift rows byte for byte.
   - **The net family sets `os_error()`, `[os.net.error]`** (wolf-lang
-    s239, #751; ruling #80; #250): cleared on entry, the host's number
+    wolf-lang#760, #751; ruling #80; #250): cleared on entry, the host's number
     where the host refused (ECONNREFUSED, EADDRINUSE, ENOENT, EPIPE,
     EMFILE at the descriptor limit), 0 after a success, a failure
     decided before the host, a fired budget and an end of stream. A
@@ -859,35 +859,35 @@ commits, two planted breaks, `e18b7c9` and `0787454`, and their revert,
   - **The wasm decline** (#245): `os_pid`, `os_ppid`,
     `os_signal_number` and the rest of the tier are declined as the
     hosted-only process and signal tier with no host process in a
-    page, not as "the s40 process trio" with "no processes to spawn".
+    page, not as "the wolf-lang `73ea338` process trio" with "no processes to spawn".
 
 ## 0.1.53 — 2026-10-14
 
 THE FIFTY-THIRD, the lupin half of wolf 0.2.30. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Twenty-three commits since 0.1.52: the
-lupin halves of two wolf-lang lanes, s234 (the terminal; 8 commits, a
+lupin halves of two wolf-lang lanes, #242 (the terminal; 8 commits, a
 planted break, `df78e26`, and its revert, `a9f94bd`, among them) and
-s236 (the ids; 7 commits, plant `8ff4012`, revert `d4a96e8`), and tl21
+#244 (the ids; 7 commits, plant `8ff4012`, revert `d4a96e8`), and #247
 (CI tiers; 8 commits, the workflow, `ci/tiers.py` and CONTRIBUTING, no
 code). Every lane was merged before the release lane (r35) began; r35
 adds the version.
 
 - **The other lanes in wolf 0.2.30 have no lupin half.** wolf-lang's
-  s233 (the must-join check, #678) is a compile-time refusal; lupin
+  wolf-lang#727 (the must-join check, #678) is a compile-time refusal; lupin
   0.1.52 already ran its sound shapes and logged the refused ones.
-  s755 (the 0.2.29 crash, #755) fixed the compiler's lowering; lupin
+  wolf-lang#757 (the 0.2.29 crash, #755) fixed the compiler's lowering; lupin
   0.1.52 already answered all seven rows.
 - **The walk at this release:** 1002 files, 955 entries, 47 members;
   760 reach `run`, 721 match, 94 dynamic, 64 conservatism, 72 out of
   scope, 4 mismatch, every one filed. Unchanged from 0.1.52, entry for
-  entry (the pin did not move; s234's and s236's rows live in `tests/`
+  entry (the pin did not move; #242's and #244's rows live in `tests/`
   until a re-pin brings them into the walk).
 - **Rulings now made** that the lanes implemented ahead of them, each as
-  implemented: #73 (s234's R1–R6; R6: lupin answers the shape rows and
-  refuses the three by name) and #78 (s236's R1–R10 and the std
+  implemented: #73 (#242's R1–R6; R6: lupin answers the shape rows and
+  refuses the three by name) and #78 (#244's R1–R10 and the std
   spellings S1–S4; R10: lupin serves the owner calls and refuses the
   reads and the drop by name).
-- **CI runs in tiers** (tl21): a pull request's push runs `tier pr`
+- **CI runs in tiers** (#247): a pull request's push runs `tier pr`
   (ubuntu's shards and ladder, a windows and a macOS smoke); the
   `full-matrix` label, trunk, the nightly and a dispatch run `tier
   full`; a prose-only change runs `tier noop`. A PR merges only with a
@@ -896,9 +896,9 @@ adds the version.
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.30 `wolf` reads the `std/` wolf ships.
 
-### The terminal: the mirror (wolf-lang s234, #719; ruling #73)
+### The terminal: the mirror (wolf-lang#725, #719; ruling #73)
 
-wolf-lang s234 adds what a line editor asks of the terminal:
+wolf-lang#725 adds what a line editor asks of the terminal:
 `os_term_size` (the window's rows and columns), `os_term_chars` (the
 twelve special characters, -1 for one disabled), `os_signal_wait_fd` (one
 wait that a key and a signal both end), and the mode bits `FLOW` (8,
@@ -914,12 +914,12 @@ links no libc, and std has no `ioctl`, `tcgetattr` or `poll` (ruling
   same check).
 - **Refused by name:** `os_term_size`, `os_term_chars` and
   `os_signal_wait_fd` on unix; windows answers their `unsupported` row.
-- `tests/term_editor_s234.rs` runs wolf-lang s234's corpus row and its
+- `tests/term_editor_s234.rs` runs wolf-lang#725's corpus row and its
   three pseudo-terminal fixtures, byte for byte.
 
-### Who a process runs as, a file's owner, and the drop: the mirror (wolf-lang s236, #633, #701, #742; ruling #78)
+### Who a process runs as, a file's owner, and the drop: the mirror (wolf-lang#747, #633, #701, #742; ruling #78)
 
-wolf-lang s236 adds eight builtins: `os_uid`, `os_euid`, `os_gid`,
+wolf-lang#747 adds eight builtins: `os_uid`, `os_euid`, `os_gid`,
 `os_egid` and `os_groups` (who the process runs as), `fs_set_owner` and
 `fs_set_owner_fd` (`chown` by path and on a handle), and `os_set_ids`
 (the permanent drop to another user, in the one order that works,
@@ -936,7 +936,7 @@ read back). This machine forbids `unsafe` and links no libc (ruling
   their `unsupported` row. `os_set_ids` answers its shape rows
   (`invalid`), then the `unsupported` row on every host but linux — the
   compiler's own answer there — and on linux is refused by name.
-- `tests/ids_s236.rs` runs wolf-lang s236's two corpus rows and its
+- `tests/ids_s236.rs` runs wolf-lang#747's two corpus rows and its
   fixtures, byte for byte. Nothing in it changes an id or an owner: the
   owner calls are asked only for changes that change nothing and for
   refusals, and wolf-lang's three container programs are refused at
@@ -946,11 +946,11 @@ read back). This machine forbids `unsafe` and links no libc (ruling
 
 THE FIFTY-SECOND, the lupin half of wolf 0.2.29. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Eleven commits since 0.1.51, all the
-lupin half of one wolf-lang lane, s232 (the shell's signals; a planted
+lupin half of one wolf-lang lane, #238 (the shell's signals; a planted
 break, `04f2554`, and its revert, `5dd150f`, among them). Every lane was
 merged before the release lane (r34) began; r34 adds the version.
 
-- **The other lane in wolf 0.2.29 has no lupin half.** wolf-lang's s231
+- **The other lane in wolf 0.2.29 has no lupin half.** wolf-lang#716
   (no cap on parked tasks, parked waits that do not poll, a dial outside
   the socket lock, wolf-lang#713) changed only the compiled runtime.
   lupin answers #713's witness at N = 64 as the compiled tiers do (it
@@ -960,19 +960,19 @@ merged before the release lane (r34) began; r34 adds the version.
 - **The walk at this release:** 1002 files, 955 entries, 47 members;
   760 reach `run`, 721 match, 94 dynamic, 64 conservatism, 72 out of
   scope, 4 mismatch, every one filed. Unchanged from 0.1.51 to the byte
-  (the pin did not move; s232's rows live in `tests/` until a re-pin
+  (the pin did not move; #238's rows live in `tests/` until a re-pin
   brings them into the walk).
 - **Ruling now made** that the lane implemented ahead of it, as
-  implemented: #70 (s232's signals, R1–R9; R9: lupin serves what the
+  implemented: #70 (#238's signals, R1–R9; R9: lupin serves what the
   Rust standard library reaches and refuses the send and the
   disposition read by name).
 - **lupin's archive still ships no std** (ruling #59 B(1)): a `lupin`
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.29 `wolf` reads the `std/` wolf ships.
 
-### The shell's signals: the mirror (wolf-lang s232, #679, #681, #141; ruling #70)
+### The shell's signals: the mirror (wolf-lang#715, #679, #681, #141; ruling #70)
 
-wolf-lang s232 gives every signal POSIX names a bit (twenty a program may
+wolf-lang#715 gives every signal POSIX names a bit (twenty a program may
 catch, eight it may only send), one shape rule for every set, a read of
 the ignored set, a send to any pid, a meaning's number and this
 process's id and its parent's. This machine mirrors what std reaches
@@ -993,20 +993,20 @@ without `unsafe` (ruling #70, R9, wolf-lang `[os.signal.shell.note]`):
   SIGKILL, and only to a child it holds) and `os_signal_ignored` (no
   `sigaction`) on unix; windows answers their `unsupported` row. lupin
   still never listens.
-- `tests/signal_shell_s232.rs` runs wolf-lang s232's corpus row, the row
+- `tests/signal_shell_s232.rs` runs wolf-lang#715's corpus row, the row
   it moved and its nine fixtures, byte for byte.
 
 ## 0.1.51 — 2026-10-11
 
 THE FIFTY-FIRST, the lupin half of wolf 0.2.28. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Nine commits since 0.1.50, all the
-lupin half of one wolf-lang lane, s230 (the calls that change a file;
+lupin half of one wolf-lang lane, #236 (the calls that change a file;
 a planted break, `71014ec`, and its revert among them). Every lane was
 merged before the release lane (r33) began; r33 adds the version.
 
 - **The other lanes in wolf 0.2.28 have no lupin half.** wolf-lang's
-  s226 (the checked machine runs tasks), s227 and s229 (E1010 at a call
-  that keeps or sends what it is handed: wolf-lang#660, #665) and s228
+  wolf-lang#657 (the checked machine runs tasks), wolf-lang#666 and wolf-lang#697 (E1010 at a call
+  that keeps or sends what it is handed: wolf-lang#660, #665) and wolf-lang#668 and wolf-lang#673
   (the runtime residue) changed only the compiler. Where lupin answers
   their programs differently, the difference is filed and still open,
   and wolf-lang's gates pin it by version: wolf-interp#227 (no
@@ -1021,18 +1021,18 @@ merged before the release lane (r33) began; r33 adds the version.
 - **The walk at this release:** 1002 files, 955 entries, 47 members;
   760 reach `run`, 721 match, 94 dynamic, 64 conservatism, 72 out of
   scope, 4 mismatch, every one filed. Unchanged from 0.1.50 to the byte
-  (the pin did not move; s230's rows live in `tests/` until a re-pin
+  (the pin did not move; #236's rows live in `tests/` until a re-pin
   brings them into the walk).
 - **Ruling now made** that the lane implemented ahead of it, as
-  implemented: #67 (s230's spellings and shapes; R10 = A: lupin serves
+  implemented: #67 (#236's spellings and shapes; R10 = A: lupin serves
   what the Rust standard library reaches and refuses the rest by name).
 - **lupin's archive still ships no std** (ruling #59 B(1)): a `lupin`
   installed alone answers `unsupported` for `use std.…` with nothing
   set; one placed beside a 0.2.28 `wolf` reads the `std/` wolf ships.
 
-### The calls that change a file, and `os_error()` after `exists` (s230, wolf-lang#346, #698, #699, #700, #702, #704; #235)
+### The calls that change a file, and `os_error()` after `exists` (#236, wolf-lang#346, #698, #699, #700, #702, #704; #235)
 
-lupin's half of wolf-lang s230, written from `[os.fs.mode]`,
+lupin's half of wolf-lang#712, written from `[os.fs.mode]`,
 `[os.fs.create.mode]`, `[os.fs.symlink]`, `[os.fs.link]`,
 `[os.fs.times]`, `[os.fs.truncate]` and `[os.fs.umask]`. Eight names
 resolve. Seven are served through the standard library's own calls, no
@@ -1080,10 +1080,10 @@ as the sibling.
 
 THE FIFTIETH, the lupin half of wolf 0.2.27. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Thirty-six commits since 0.1.49, the
-lupin halves of six wolf-lang lanes: s220 (5, a wrapping product past
-`i128`), s219 (7, jobs and the signal poll), s225 (9, `env_unset` and
-`os_exec`), s224 (4, json last-wins), s218 (7, the stat record, `lstat`,
-`readlink`, the typed listing) and s204 (4, the std beside the binary).
+lupin halves of six wolf-lang lanes: #219 (5, a wrapping product past
+`i128`), #217 (7, jobs and the signal poll), #224 (9, `env_unset` and
+`os_exec`), #225 (4, json last-wins), #218 (7, the stat record, `lstat`,
+`readlink`, the typed listing) and #223 (4, the std beside the binary).
 Every lane was merged before the release lane (r32) began; r32 adds the
 version and one CI line. wolf-lang's gates pin 0.1.49 as pre-mirror in
 `int_truth_lanes`, `json_dup_lanes`, `fs_stat_lanes`, `ctrl_c_lanes` and
@@ -1096,9 +1096,9 @@ published archive and drops what it answers.
   (the pin did not move; the six lanes' rows live in `tests/` until a
   re-pin brings them into the walk).
 - **Rulings now made** that lanes implemented ahead of them, each as
-  implemented: #57 (s219's surface, R8 = A: lupin refuses the terminal
+  implemented: #57 (#217's surface, R8 = A: lupin refuses the terminal
   half by name), #59 (the std beside the binary; lupin's archive ships
-  no std), #60 (s218's spellings), #61 (json: one member per name, first
+  no std), #60 (#218's spellings), #61 (json: one member per name, first
   position, last value), #62 (`env_unset`, the execve shape).
 - **lupin's archive still ships no std** (ruling #59 B(1)). A `lupin`
   installed alone answers `unsupported` for `use std.…` with nothing
@@ -1106,29 +1106,29 @@ published archive and drops what it answers.
   beside that `wolf` reads the `std/` wolf ships.
 - **CI:** the PR smoke's cap goes from 20 to 30 minutes. The windows
   smoke had grown to about 19 m 40 s across these lanes and was
-  cancelled at the cap twice with nothing failed (r31's #214, s224's
+  cancelled at the cap twice with nothing failed (r31's #214, #225's
   #225; wolf-interp#215, #226). The cap is a budget, not a fix: trimming
   the smoke's targets stays open in #215.
 
-### The std beside the binary is the last std root (wolf-lang s204, ruling #29)
+### The std beside the binary is the last std root (wolf-lang#647, ruling #29)
 
 wolf-lang ruling #29 makes the compiler's default std root a `std`
 directory beside the `wolf` binary, where its release archive now ships
 wolf-std at a pin. lupin reads the same default beside its own binary,
 last: `--std-root`, then `LUPIN_STD`, then a `std/` beside the entry
-(s166's fixture rule), then `std/` beside `lupin`. A lupin unpacked
+(wolf-lang#409's fixture rule), then `std/` beside `lupin`. A lupin unpacked
 beside such a `wolf` (the pairing's sibling layout) therefore reads the
 very tree the compiler reads, and `use std.env` runs there with nothing
 set, where it answered `unsupported`. A lupin with nothing beside it
 answers as before. lupin's own archive ships no std (the ruling owed
-is named in wolf-lang's s204 PR). The no-std refusal for a home-module
+is named in wolf-lang#647 PR). The no-std refusal for a home-module
 method now names the `std/` beside `lupin` as a third way to configure
 a root.
 
-### A repeated json object key is last-wins (wolf-lang s224, #124)
+### A repeated json object key is last-wins (wolf-lang#648, #124)
 
 Ruling B22 (2026-09-11) made a repeated object name last-wins, and
-wolf-lang s224 writes it as `[os.json.dup]`: one member per name, at the
+wolf-lang#648 writes it as `[os.json.dup]`: one member per name, at the
 position where the name first appears, holding its last value. lupin
 read the FIRST occurrence and counted every one, as the three compiler
 machines did, so `json_get("{\"a\": 1, \"a\": 2}", "a")` was `1` and
@@ -1143,7 +1143,7 @@ headers; lupin 0.1.49 answers all seven first-wins. wolf-lang's
 `json_dup_lanes` gate pins 0.1.49 (`f516a5f`) by version and commit
 until a lupin release carries this.
 
-### Exec and env unset: the mirror (wolf-lang s225, #534)
+### Exec and env unset: the mirror (wolf-lang#651, #534)
 
 wolf-lang's `[os.proc.exec]` and `[os.env.unset]` add two builtins.
 
@@ -1166,13 +1166,13 @@ wolf-lang's `[os.proc.exec]` and `[os.env.unset]` add two builtins.
   never reaches it. Under `conform-run` the buffered stdout is written
   before the exec and no record follows. A map that names a descriptor
   above 2, or closes one, is refused BY NAME, as `os_spawn_fds`'s is.
-  Witnesses: `tests/exec_s225.rs` over wolf-lang s225's rows and
+  Witnesses: `tests/exec_s225.rs` over wolf-lang#651's rows and
   fixtures, byte for byte (the new image's pid is the pid the test
   started). Red at `51cb491`: neither name resolves (`unsupported`).
 
-### A wrapping product past `i128` keeps its low bits (wolf-lang s220)
+### A wrapping product past `i128` keeps its low bits (wolf-lang#638)
 
-wolf-lang s220's four-machine integer sweep found that lupin multiplied
+wolf-lang#638's four-machine integer sweep found that lupin multiplied
 every integer in `i128` with `checked_mul`, so a `wrapping[u64]`
 product whose exact value passes 2^127 — `(2^64 - 2)^2`, or
 `(2^64 - 2) * 16648325558172019491` — trapped `overflow` where its
@@ -1181,12 +1181,12 @@ every compiler machine. A wrapping product now falls back to `i128`'s
 wrapping product, whose low 128 bits `reduce` reads; a saturating one
 saturates by sign; a checked one still traps. Red at `f516a5f`
 (0.1.49): `tests/int_truth_s220.rs`, which holds all eighteen of
-wolf-lang s220's `int_truth_*` corpus rows (copied verbatim) to their
+wolf-lang#638's `int_truth_*` corpus rows (copied verbatim) to their
 headers; lupin answered the other seventeen already. wolf-lang's
 `int_truth_lanes` gate pins 0.1.48 and 0.1.49 by version and commit on
 this row until a lupin release carries the fix.
 
-### Ctrl-C and jobs: what lupin can mirror (wolf-lang s219, #622)
+### Ctrl-C and jobs: what lupin can mirror (wolf-lang#636, #622)
 
 wolf-lang's `[os.signal.disp]`, `[os.signal.poll]`, `[os.proc.job]`,
 `[os.proc.status]` and `[os.term]` add eleven builtins. lupin forbids
@@ -1209,9 +1209,9 @@ rest by name (`[os.term.note]` R8):
 - `tests/job_s219.rs` runs wolf-lang's `job_rows.lu` and `status.lu` byte
   for byte and asserts each refusal names its call.
 
-### The full stat record, `lstat`, `readlink` and the typed listing (s218, wolf-lang#625, #626)
+### The full stat record, `lstat`, `readlink` and the typed listing (#218, wolf-lang#625, #626)
 
-lupin's half of wolf-lang s218, written from `[os.fs.stat]`,
+lupin's half of wolf-lang#637, written from `[os.fs.stat]`,
 `[os.fs.readlink]` and `[os.fs.readdir]`. `fs_stat` and `fs_lstat`
 answer the twenty-word record (kind with links, fifos, sockets and
 devices told apart; size; modified_ms; the `have` mask; mode, nlink,
@@ -1229,10 +1229,10 @@ since they follow nothing. No `unsafe`. Every row of wolf-lang's
 
 THE FORTY-NINTH, the lupin half of wolf 0.2.26. **Pin unchanged:
 `294d626d` (wolf-lang v0.2.24).** Fifty-three commits since 0.1.48, in
-six lanes: is74 (11, volatile and atomics), is75 (9, the CI slot
-budget), and the lupin halves of wolf-lang's s200 (5, the byte surface),
-s213 (13, the kernel papercuts, with r31's four), s215 (9, a child's
-descriptors) and s216 (6, `copy region`). Integrated by r31 one lane at
+six lanes: #201 (11, volatile and atomics), #207 (9, the CI slot
+budget), and the lupin halves of wolf-lang#627 (5, the byte surface),
+#212 (13, the kernel papercuts, with r31's four), #213 (9, a child's
+descriptors) and #214 (6, `copy region`). Integrated by r31 one lane at
 a time. The 0.2.26 pairing drops the wolf-lang gate pins that waited on
 #185, #194, #200 and each lane's mirror.
 
@@ -1240,14 +1240,14 @@ a time. The 0.2.26 pairing drops the wolf-lang gate pins that waited on
   760 reach `run`, 721 match, 94 dynamic, 64 conservatism, 72 out of
   scope, 4 mismatch, every one filed. Two rows newly run and match
   (`memory/packed_field_raw_read.lu`, `memory/raw_ub_misaligned_repr_c_field.lu`):
-  s213's struct pointee over is74's pointee class, which also answers
+  #212's struct pointee over #201's pointee class, which also answers
   wolf-interp#205.
 - **Rulings now made** that lanes implemented ahead of them: #50
   (`-> never`), #51 (`!` on integers), #56 (`copy region`), each A.
 
-### Volatile access and atomics on `*T` (is74, #185, #194)
+### Volatile access and atomics on `*T` (#201, #185, #194)
 
-kw07 (K3 = B) and kw11 (K5 = A) gave wolf `read_volatile`/`write_volatile`
+wolf-lang#564 (K3 = B) and wolf-lang#593 (K5 = A) gave wolf `read_volatile`/`write_volatile`
 and nine raw-pointer atomics with `Order` as syntax; lupin answered
 `unsupported` on every row. On every row lupin now answers what the
 compiler's lanes answer (64 witnesses in `tests/rulings_is74/`, measured
@@ -1277,7 +1277,7 @@ against wolf 0.2.24), the counts of tasks running atomics included.
   points, so a spin-wait whose writer has not run does not terminate here
   (`docs/approximation-contract.md` §10.7).
 
-### CI: the slot budget (is75)
+### CI: the slot budget (#207)
 
 The org's free plan runs 20 jobs at once, five of them macOS, across every
 repo, and a full wolf-interp run is 17 jobs and about 21 slot-hours. The
@@ -1296,9 +1296,9 @@ before a merge. The plant (a windows-only failing test in `cli`) went red
 in the full matrix (run 37549965195, windows shard 3) and was absent from
 the smoke, as designed; reverted.
 
-### The byte surface, mirrored (s200; wolf-lang#405, #411, #417, #407)
+### The byte surface, mirrored (#211; wolf-lang#405, #411, #417, #407)
 
-wolf-lang's s200 gives a program its standard streams as bytes, a bulk
+wolf-lang#627 gives a program its standard streams as bytes, a bulk
 byte scan, a copy the host makes, and the host's error number beside the
 row. lupin answers each one as the compiler's three lanes do
 (`tests/byte_surface.rs`: wolf-lang's four corpus rows and two stdin
@@ -1327,11 +1327,11 @@ fixtures, standard input a file, a pipe and an offset the test shares).
   mappers record the host error even where the row stays `io` (`io_row`
   keeps its uniform row).
 
-### The kernel papercuts, lupin's half (s213, #200; wolf-lang #572, #575, #577, #579)
+### The kernel papercuts, lupin's half (#212, #200; wolf-lang #572, #575, #577, #579)
 
-wolf-lang s213 closes four gaps the PAX kernel worked around; lupin now
+wolf-lang `bc173bf` closes four gaps the PAX kernel worked around; lupin now
 answers each of its rows as the compiler's checked machine does (22
-witnesses in `tests/rulings_s213/`, 19 of them the s213 corpus rows
+witnesses in `tests/rulings_s213/`, 19 of them the #212 corpus rows
 verbatim). Two of the four spellings — `-> never` and `!` on an integer — were
 ruled on 2026-10-07 as implemented (rulings #50 and
 #51, A each).
@@ -1359,7 +1359,7 @@ ruled on 2026-10-07 as implemented (rulings #50 and
   body holding a `return`, or whose tail is `()` by shape, is **E0401** at
   the `return` or the tail.
 
-### A child's descriptors, a pipe, the working directory, isatty (s215, pelt's H2)
+### A child's descriptors, a pipe, the working directory, isatty (#213, pelt's H2)
 
 wolf-lang s215 adds four host builtins (`[os.proc.fds]`, `[os.proc.pipe]`,
 `[os.fs.chdir]`, `[os.fs.isatty]`); lupin mirrors them, witnessed by the
@@ -1384,7 +1384,7 @@ compiler's own rows and fixtures in `tests/proc_fd_s215.rs`.
   this crate forbids, and stable Rust 1.97 has no safe call for it. An
   unmapped 0..2 keeps this machine's spawn posture, the null device.
 
-### `copy region { … }` (wolf-lang s216, #612)
+### `copy region { … }` (wolf-lang `647b4d1`, #612)
 
 wolf-lang's `[mem.region.copyout]`: a region block whose value is copied
 into the region the block was entered from before the block's region is
@@ -1406,10 +1406,10 @@ trapped `region-fault` at the `}` on every such program (0.1.47, 0.1.48).
 
 ## 0.1.48 — 2026-10-06
 
-THE FORTY-EIGHTH (is72 and is73), the lupin half of wolf 0.2.25.
+THE FORTY-EIGHTH (#195 and #199), the lupin half of wolf 0.2.25.
 **Pin: `294d626d` (wolf-lang v0.2.24, the TAG), two releases forward of
 0.1.47's `8e36bc1a` (v0.2.22).** Thirty-four commits since 0.1.47, in
-two lanes: is72 (14, the place trace) and is73 (20, the re-pin
+two lanes: #195 (14, the place trace) and #199 (20, the re-pin
 blockers). lupin now carries the spec and corpus of the compiler it
 pairs with, and the 0.2.25 pairing drops the sixteen wolf-lang gate pins
 that waited on #190 and #188.
@@ -1420,33 +1420,33 @@ that waited on #190 and #188.
   leaves), entries 900 → 955, members 47. Anchors 569 → 595: 26 added
   (`abi.interrupt`, `abi.layout.*`, `abi.link*`, `conc.mm.atomic.*`,
   `conc.mm.fence`, `mem.prov.device`, `mem.static*`, `mem.unsafe.raw.4`,
-  `mem.unsafe.volatile*`), none dropped. s209's L4 clause
+  `mem.unsafe.volatile*`), none dropped. #193's L4 clause
   (`mem.unsafe.raw.4`), which 0.1.47 answered ahead of its anchor, is in
   the vendored registry now.
 - **The walk.** 749 entries reach `run`: 704 match, 94 are dynamic
   counterparts, 64 conservatism, 89 out of scope, 4 mismatch, every one
   filed. The bundle: 1042 programs, 995 records, 313 anchors covered (the
   ratchet 290 → 313).
-- **DIV-2026-028, new** (wolf-lang#603). kw11's
+- **DIV-2026-028, new** (wolf-lang#603). wolf-lang#593's
   `conc/atomic_race_plain.lu` is `check: pass` at phase `wir`: four tasks
   race on one non-atomic word, UB that the row "promises only compiles".
   This machine detects the race and traps `race`, which
   `[conc.mm.race.3]` permits, and `pass` cannot spell it. Filed as a
   known divergence; neither machine changes.
-- **Not mirrored yet, by name.** kw11's other nine `conc/atomic_*` rows
+- **Not mirrored yet, by name.** wolf-lang#593's other nine `conc/atomic_*` rows
   (raw-pointer atomics and `fence`, wolf-interp#194) decline at resolve
-  and count out of scope; `conc/atomic_outside_unsafe.lu` and kw07's
+  and count out of scope; `conc/atomic_outside_unsafe.lu` and wolf-lang#564's
   `memory/volatile_outside_unsafe.lu` (#185) pin E1301 on a surface this
   machine does not resolve, and the conformance gate names both.
-- is73's two rows ruled ahead of the old pin (`grammar/attr_repr_unimplemented.lu`,
+- #199's two rows ruled ahead of the old pin (`grammar/attr_repr_unimplemented.lu`,
   `grammar/attr_section.lu`) are re-spelled at this pin; both waivers
   retired by name.
 
-### The re-pin blockers: module state, the link, exact layout (is73, #190, #188, #197)
+### The re-pin blockers: module state, the link, exact layout (#199, #190, #188, #197)
 
-r29 found lupin could not re-pin on wolf v0.2.23: kw09's
+r29 found lupin could not re-pin on wolf v0.2.23: wolf-lang#576's
 `memory/static_init_cycle.lu` overflowed the interpreter's stack (SIGABRT,
-no record) and aborted the corpus walk, and kw08's and kw09's rows parted
+no record) and aborted the corpus walk, and wolf-lang#573's and wolf-lang#576's rows parted
 eight times. On every row lupin now answers what the compiler's three lanes
 answer (90 witnesses in `tests/rulings_is73/`, measured against wolf 0.2.23),
 or refuses by name where the clause says the machines do.
@@ -1479,18 +1479,18 @@ or refuses by name where the clause says the machines do.
   field, or a `read` lend of an aggregate one, is **E0819**. The
   whole-aggregate raw store stays refused by name.
 - **#197, the fuzz record.** `fuzz_smoke` held a rejection to one
-  diagnostic, a contract older than is70's every-E0817 records and
+  diagnostic, a contract older than #189's every-E0817 records and
   `[proto.record.first]`; seed `0x1001f43a57eed01` at the v0.2.23 pin found
   it. The harness checks `[proto.record.first]`'s record now, and the
   seed's mutant is kept (`tests/fuzz_seeds/`).
 - At the old pin (v0.2.22) two rows were ruled ahead of it until the
   re-pin re-spelled them: `grammar/attr_repr_unimplemented.lu` and
   `grammar/attr_section.lu`. The re-pin to v0.2.24 above carries both.
-  is73 proved the walk on an overlay of v0.2.23 (`8edac3ee`): 982 files,
+  #199 proved the walk on an overlay of v0.2.23 (`8edac3ee`): 982 files,
   935 entries, 3 mismatches, each a standing DIV entry; r30 re-measured
   that overlay byte for byte before choosing v0.2.24.
 
-### The place trace: `lupin --trace-places` (is72)
+### The place trace: `lupin --trace-places` (#195)
 
 The book's chapter 7 asked what a plain `=` on a `str` field does (it
 copies: `str` is `Copy`). lupin now shows it. `--trace-places` writes one
@@ -1531,11 +1531,11 @@ values the program addressed.
 
 ## 0.1.47 — 2026-10-05
 
-THE FORTY-SEVENTH (s209's lupin half), the lupin half of wolf 0.2.24.
+THE FORTY-SEVENTH (#193's lupin half), the lupin half of wolf 0.2.24.
 **Pin: `8e36bc1a` (wolf-lang v0.2.22, the TAG). This is the same pin as
 0.1.46: there is no re-pin in this release.** Eleven commits since 0.1.46,
 all in one lane. lupin now answers ruling #36's row L4 the way the
-checked machine does, so the 0.2.24 pairing drops the six L4 pins s209
+checked machine does, so the 0.2.24 pairing drops the six L4 pins #193
 set in `raw_align_lanes.rs`.
 
 **The re-pin on v0.2.23 (`8edac3ee`) waits** (r29, measured at the
@@ -1556,12 +1556,12 @@ things block it:
   test finds a `fail` record carrying two diagnostics (seed
   `0x1001f43a57eed01`).
 
-Every other new row matched or was out of scope; kw07's volatile rows
+Every other new row matched or was out of scope; wolf-lang#564's volatile rows
 (#185) do not mismatch. L4's own clause, `[mem.unsafe.raw.4]`, is not at
 v0.2.23 either: it lands at wolf-lang `a3465f87`, after the tag, so a
 re-pin on v0.2.23 still would not carry it.
 
-### Row L4: a misaligned ordinary raw access (s209, ruling #36 = A, #192)
+### Row L4: a misaligned ordinary raw access (#193, ruling #36 = A, #192)
 
 - **lupin defined what the compiled tiers assume away.** A `*u16`,
   `*u32` or `*u64` read or write at an address that is not a multiple of
@@ -1570,7 +1570,7 @@ re-pin on v0.2.23 still would not carry it.
   §7 row **L4** (`x-ub-row` L4, `x-ub-clause` `mem.unsafe.raw.4`;
   licenses O12), asked in `raw_load`/`raw_store` before the provenance
   check and only for a pointer with an allocation; a pointer no
-  allocation owns keeps L2. Wolf-lang s209 lands the clause and the
+  allocation owns keeps L2. Wolf-lang #193 lands the clause and the
   checked machine's half; its `raw_align_lanes.rs` pins 0.1.46 as
   pre-mirror.
 - `tests/ub/l4_misaligned.lu` and its twin `ok/l4_aligned_ok.lu`; the
@@ -1579,14 +1579,14 @@ re-pin on v0.2.23 still would not carry it.
 
 ## 0.1.46 — 2026-10-04
 
-THE FORTY-SIXTH (s208's lupin half, is70, and r28's re-pin), the lupin
+THE FORTY-SIXTH (#186's lupin half, #189, and r28's re-pin), the lupin
 half of wolf 0.2.23. **Pin: `8e36bc1a` (wolf-lang v0.2.22 — the TAG)**,
 one release forward of 0.1.45's `dfcc2f13` (v0.2.21). Fifty-two commits
 since 0.1.45 in two lanes, then the re-pin. It closes the gaps the PAX
 and compiler lanes filed against lupin (#174, #175, #178, #179, #180,
 #181, #182, #184): on every row they pinned, lupin now answers what the
 compiler answers, so the 0.2.23 pairing drops 25 of the 26 pins 0.2.22
-kept and kw06's 7. **One place lupin was looser than the compiler is
+kept and wolf-lang#565's 7. **One place lupin was looser than the compiler is
 closed: `*p` outside `unsafe` is E1301.** And it mirrors ruling #34: an
 else-less `if` is `()` whatever its taken block answered.
 
@@ -1595,34 +1595,34 @@ else-less `if` is `()` whatever its taken block answered.
 (`merge-base --is-ancestor dfcc2f13 8e36bc1a` holds); the two trees are
 byte-identical to wolf-lang's at the tag. The census moves (every count
 asserted by a test): corpus files 892 → 947 (55 new, none leaves),
-entries 846 → 900, members 46 → 47 (kw02's `membrane/geo/geo.lu`;
+entries 846 → 900, members 46 → 47 (wolf-lang#549's `membrane/geo/geo.lu`;
 `09779e8`, `87d8792`); anchors 546 → 569 (23 added, none dropped, the key
 sets diffed both ways); distinct `conforms:` anchors 379 → 392; the
 coverage ratchet 276 → 290; the bundle 930/884 → 985/938 programs and
 records (`ff55678`). Thirty-four of the fifty-four new entries reach
 `run` (`3037ef1`): twenty-three match their `check:` and eleven are the
-dynamic counterparts of s207's E1010 rows (`region-fault` at run time).
-kw03's three narrowing-cast traps gain fault snapshots (`1bdb791`).
-**The three rows is70 ruled ahead of the pin retire** (`0f2e540`,
+dynamic counterparts of wolf-lang#547's E1010 rows (`region-fault` at run time).
+wolf-lang#552's three narrowing-cast traps gain fault snapshots (`1bdb791`).
+**The three rows #189 ruled ahead of the pin retire** (`0f2e540`,
 `3037ef1`, `b0fbceb`): `memory/unsafe_sig.lu`'s `peek` is `pub` now
 (be13b445), so it fails E1302 at resolve as pinned and leaves the run
 ledger; `comptime.lu` drops its `#[noalloc]` (e951afbb) and resolves;
 `ffi.lu` carries an aarch64 twin of its asm, so every host keeps one and
 declines it by name, and the CI ladder's check has one answer again. The
 walk's mismatch count is 3 on every host: DIV-2026-019 and DIV-2026-027's
-two rows. s203's `first_*` rows pin E0107 and E0207, so both numbers
+two rows. wolf-lang#546's `first_*` rows pin E0107 and E0207, so both numbers
 leave `UNPINNED_CODES` (`0cc24c1`; the not-UTF-8 and nesting-rail sites
 ride them); E0817 and E0818 are resolve-rung codes in
 `tests/conformance.rs`; and a `phase: lex` row may carry a lexical fault
 after the parse refusal it pins (ruling #28; `0f2e540`, `fa60f85`).
 
-**An else-less `if` is `()`** (s208, ruling #34 = A; #179's `if` half;
+**An else-less `if` is `()`** (#186, ruling #34 = A; #179's `if` half;
 `3ec58bc`). Whatever its taken block answered, a raise included, the
 value of an `if` with no `else` is `()`: `rows/unit_discard_if_value.lu`
-prints `() ()`. s208 left no changelog text; this paragraph is written
+prints `() ()`. #186 left no changelog text; this paragraph is written
 from its commits (`54d6c3f..8d82031`, PR #186).
 
-**is70 — the gaps the PAX lanes filed.** lupin now answers what the
+**#189 — the gaps the PAX lanes filed.** lupin now answers what the
 compiler at wolf-lang `50830027` answers on the rows the KWC and
 compiler lanes pinned against it. Every row is a witness under
 `tests/rulings_is70/`, measured on the compiler's three lanes and seen
@@ -1634,7 +1634,7 @@ re-pin carries their re-spelling (below).
   lupin was looser than the compiler). `*p = v`, `*p op= v` and a read of
   `*p` take the ring `p[0]` takes, at the `*p`.
 - **The provenance methods and the integer side of the casts** (#184,
-  `[mem.prov.expose]`, kw06). `expose`, `with_addr` and `with_exposed`
+  `[mem.prov.expose]`, wolf-lang#565). `expose`, `with_addr` and `with_exposed`
   join `addr` and `is_null`. A pointer made from an integer no
   allocation owns keeps its address: `N as *T` widens `N` by its own
   signedness and never traps; `*T as N` is the address's bits for a
@@ -1653,12 +1653,12 @@ re-pin carries their re-spelling (below).
 - **`errdefer` in a function that cannot fail is E0607** at the keyword
   (#179's second half, `[err.errdefer]`).
   `rows/negative/errdefer_infallible.lu` leaves the run ledger, refused
-  as pinned. The `if` half shipped with s208 (`3ec58bc`), which left no
+  as pinned. The `if` half shipped with #186 (`3ec58bc`), which left no
   changelog text.
 - **E0602 at an annotated binding** (#180, `[err.rows]`). `let a: T !
   {row} = e` is refused at `e` when `e`'s known row holds a tag the
   declaration cannot; a `!T` annotation admits no row.
-- **The C membrane** (#181, `[mem.unsafe.sig]`, kw02). E1302 applies
+- **The C membrane** (#181, `[mem.unsafe.sig]`, wolf-lang#549). E1302 applies
   only to `pub`/`pub(pkg)` fn items and methods. A module-private fn,
   an `export fn` and an `extern "c" fn` may carry `*T`. A raw pointer
   argument is a copy of the pointer: no retag, no protector. A call into
@@ -1694,7 +1694,7 @@ re-pin carries their re-spelling (below).
 
 ## 0.1.45 — 2026-10-03
 
-THE FORTY-FIFTH (is68, is69, s199's lupin half, and r27's re-pin), the
+THE FORTY-FIFTH (#172, #177, #171's lupin half, and r27's re-pin), the
 lupin half of wolf 0.2.22. **Pin: `dfcc2f13` (wolf-lang v0.2.21 — the
 TAG)**, one release forward of 0.1.44's `cdde128a` (v0.2.20). Forty-five
 commits since 0.1.44 in three lanes, then the re-pin. It heals the one
@@ -1712,7 +1712,7 @@ context's value is `()` (#103 row 1). And it mirrors wolf 0.2.22's
 (`merge-base --is-ancestor cdde128a dfcc2f13` holds); the two trees are
 byte-identical to wolf-lang's at the tag. The census moves (every count
 asserted by a test): corpus files 861 → 892 (31 new, none leaves), entries
-816 → 846, members 45 → 46 (s202's
+816 → 846, members 45 → 46 (wolf-lang#539's
 `memory/versioned_loop_cross_module/ring/ring.lu`; `b8fa2a9`, `fd90571`);
 anchors 544 → 546 (`type.row.defer`, `type.row.match`; none dropped, the
 key sets diffed both ways); distinct `conforms:` anchors 376 → 379; the
@@ -1722,9 +1722,9 @@ line moves; `faults/index_origin_min_overflow.lu` annotates its binding,
 so it now traps at the 1-origin shift it is about rather than at the
 literal (`e0d1b96`). Twenty-four of the thirty new entries reach `run`
 (`79c0d45`): nineteen match their `check:`, three are conservatism rows
-(s202's `typecheck/numlit_binding_literal*.lu` pin E0415 at the binding;
+(wolf-lang#539's `typecheck/numlit_binding_literal*.lu` pin E0415 at the binding;
 this machine traps `overflow` at the literal) and two are filed. The six
-that do not reach `run` are is67's refusals, matched at resolve:
+that do not reach `run` are #168's refusals, matched at resolve:
 `tests/conformance.rs` now reads E0801 and E0816 under `[type.row.match]`
 and E0611 under `[type.row.defer]` as resolve-rung codes, keyed on the
 clause (`2c2cba3`, `fd414b2`).
@@ -1738,7 +1738,7 @@ only the dropped rendering, so both are a `MISMATCH` and both are now
 waived by name. lupin 0.1.44 did the same thing. The walk's mismatch count
 is 3: DIV-2026-019 and these two.
 
-**A `-> !T` function's row is what its body can raise** (is69,
+**A `-> !T` function's row is what its body can raise** (#177,
 wolffe-lang/wolf-interp#176). `01-grammar.md` gives `-> !T` an *inferred
 private row*, and the compiler seals it per module (s15): the least
 fixpoint, over the module's inferred functions, of the tags a body raises
@@ -1761,7 +1761,7 @@ method call, a closure call or a spawn whose row would flow out) keeps
 nineteen red at `8f08e49` (on 0.1.44's code), green at `675ccea`, beside
 the compiler on every one; one control unchanged.
 
-**A view carries its receiver's region** (is68, wolffe-lang/wolf-interp#126,
+**A view carries its receiver's region** (#172, wolffe-lang/wolf-interp#126,
 the mirror of wolf-lang#392). A `[mem.str.view]` product — a slice, a
 `trim`, a `split`/`words`/`lines` piece, a view of a view — carries the home
 of the `str` it views (`1a1c14f`). A view that outlives the region its
@@ -1771,7 +1771,7 @@ such shapes to `exit(0)` from freed bytes; each is E1010 on the compiler.
 `memory/region_str_view_return.lu` is now a dynamic counterpart, not a
 conservatism row (`d11cafe`).
 
-**A unit context's value is `()`** (is68, #103 row 1). An else-less `if` and
+**A unit context's value is `()`** (#172, #103 row 1). An else-less `if` and
 a unit `fn` body yield `()` (`5314dfb`). Where this machine can type the
 tail, a typed tail in a unit context is refused **E0401** at wolf's code
 and span, in a late tier pass (`db9ac2a`). Rows 2 and 4's static halves
@@ -1779,18 +1779,18 @@ stay owed on #103. Found beside it and filed for the compiler:
 wolf-lang#541 (checked propagates a discarded W0601 row that native and
 release drop).
 
-**`trim` and its family take no argument** (is68, #125). A
+**`trim` and its family take no argument** (#172, #125). A
 `[mem.str.ws]` call that passes an argument is **E0402** at resolve where
 the receiver is visibly a `str` (`a4862f7`). Where the receiver cannot be
 typed, the evaluator declines it by name and never trims a cutset
 (`a77c4a4`). `trim_cutset_refused.lu` is a match at resolve.
 
-**`str` and `bool` are declared scalars** (is68, #138). They join the
+**`str` and `bool` are declared scalars** (#172, #138). They join the
 declared-scalar lattice in a late wide pass (`a75adcc`), so `let s: str =
 side` from an `int` is E0401 in the root and in a sibling module alike. The
 sibling's diagnostic names its file. `lint_is61`'s `t01` parting heals.
 
-**A nested fn's parameter modes are a module fn's** (is68, #169). A call to
+**A nested fn's parameter modes are a module fn's** (#172, #169). A call to
 a nested fn is held to its declared modes, **E1007** at resolve
 (`3ffdfd7`). A moded nested fn runs with the module fn's convention
 (`7dc33ba`), so `nested_fn_mut_param.lu` matches and
@@ -1798,7 +1798,7 @@ a nested fn is held to its declared modes, **E1007** at resolve
 `NESTED_MODED_FN_DECLINED` waiver went red by name and was retired
 (`b6ea927`).
 
-**Seek, tell and positional read; the standard streams** (s199's lupin half,
+**Seek, tell and positional read; the standard streams** (#171's lupin half,
 wolffe-lang/wolf-interp#171, the mirror of wolf-lang#426 and #424).
 `fs_seek`, `fs_tell` and `fs_read_at` resolve, dispatch and declare the
 rows `[os.host.sigs]` gives them, including the new tag `unseekable`
@@ -1812,7 +1812,7 @@ passes 0 of 4 before the mirror and 4 of 4 after.
 
 ## 0.1.44 — 2026-10-02
 
-THE FORTY-FOURTH (is65, is67, and r26's re-pin), the lupin half of wolf
+THE FORTY-FOURTH (#167, #168, and r26's re-pin), the lupin half of wolf
 0.2.21. **Pin: `cdde128a` (wolf-lang v0.2.20 — the TAG)**, one release
 forward of 0.1.43's `c2401f05` (v0.2.19). Twenty-three commits since
 0.1.43 in two lanes, then the re-pin. It carries every lupin mirror wolf
@@ -1833,8 +1833,8 @@ anchors 542 → 544 (`mem.tier0.excl.4`, `type.row.else`; none dropped,
 the key sets diffed both ways); distinct `conforms:` anchors 374 → 376;
 the coverage ratchet 271 → 273, the two new anchors; the bundle
 816/771 → 899/854 programs and records (`189f141`). Two `check:` lines
-move, `memory/elem_dyn_read_after_mut.lu` (`run "3 2"`, eg03) and
-`memory/mut_read_overlap.lu` (`run`, s186), both `fail(E1002)` before;
+move, `memory/elem_dyn_read_after_mut.lu` (`run "3 2"`, wolf-lang#491) and
+`memory/mut_read_overlap.lu` (`run`, wolf-lang#485), both `fail(E1002)` before;
 this machine already ran each, so both turn from conservatism rows into
 matches. Eighty of the eighty-three new entries reach `run` (`69b3e18`):
 forty-five match their `check:`, twenty-eight are dynamic counterparts of
@@ -1850,7 +1850,7 @@ it by name until the mirror lands (`6b7ac41`, #169). No new divergence;
 DIV-2026-019 is still the one filed.
 
 **A flow out of an argument list withdraws the call's claims and
-protectors** (is65: wolffe-lang/wolf-interp#163). A `?`, a `return`, a
+protectors** (#167: wolffe-lang/wolf-interp#163). A `?`, a `return`, a
 `break`, a `continue` or a trap that leaves a call's argument list never
 enters the call; `[mem.tier0.excl.4]` has a `mut` claim take effect at
 entry and `[mem.prov.tag]` protects the parameter-entry tag for the call's
@@ -1872,9 +1872,9 @@ red at `3e7f230` and green at `dfebf6b`; six controls (a trap in a program,
 a `take`, a field, an element, an impl and a view-set receiver) unchanged.
 No new divergence; the ratchet holds at 271.
 
-**A `match` over a fallible value has two halves** (is67, lupin's half of
+**A `match` over a fallible value has two halves** (#168, lupin's half of
 the ruling #21 — wolffe-lang/wolf-lang#497, the clause
-`[type.row.match]` s197 writes). The scrutinee has type `T ! {row}`; a row
+`[type.row.match]` wolf-lang#510 writes). The scrutinee has type `T ! {row}`; a row
 arm names a tag of the row (binding its payload: `Io(e) => …`), a value arm
 is any pattern over `T`; an identifier that names a tag of the scrutinee's
 row is a row arm, anything else a value pattern; `_` covers what is left on
@@ -1894,15 +1894,15 @@ rung naming the missing tag, the missing variant or literal, or the
 uncovered value half (`[proto.cmp.rung]` makes the resolve-rung emission of
 the checker's code agreement, as E0805); a guarded arm counts for nothing;
 a tag that is also a constructor name reachable from `T` is **E0816**
-(s197's code, wolf-lang PR #510), whether or not an arm spells it; an
+(wolf-lang#510's code, wolf-lang PR #510), whether or not an arm spells it; an
 or-pattern mixing the halves or an `@` at the top of an arm is refused by
 name before anything runs. The lint reads a row arm as no
 binder, and E0802 says nothing about a row match. `else |e| match e { … }`
 is unchanged. Twenty-one witnesses red at `c08285f`, green at `79af9df`,
 five controls green on both sides.
 
-**A `?` inside a `defer` or `errdefer` is refused** (is67, lupin's half of
-ruling #19 — wolffe-lang/wolf-lang#498, s196's `[type.row.defer]` and
+**A `?` inside a `defer` or `errdefer` is refused** (#168, lupin's half of
+ruling #19 — wolffe-lang/wolf-lang#498, wolf-lang#509's `[type.row.defer]` and
 **E0611**). The deferred expression runs while the function is already
 leaving, so the error has nowhere honest to go: the shape is `fail(E0611)`
 at the resolve rung, at the `?` expression, reading the whole deferred
@@ -1914,7 +1914,7 @@ programs.
 
 ## 0.1.43 — 2026-10-01
 
-THE FORTY-THIRD (is61, is63, is62, and r25's re-pin), the lupin half of
+THE FORTY-THIRD (#158, #161, #165, and r25's re-pin), the lupin half of
 wolf 0.2.20. **Pin: `c2401f05` (wolf-lang v0.2.19 — the TAG)**, one release
 forward of 0.1.42's `ec56a08f` (v0.2.18). Forty-nine commits since 0.1.42
 in three lanes, then the re-pin. It carries every lupin mirror wolf
@@ -1937,7 +1937,7 @@ anchors 542 → 542, the same key set diffed both ways; the coverage ratchet
 268 → 271 (`mem.dyn.unsize`, `mem.iter.excl`, `mem.tier0.borrow`, each
 cited first by a new `memory/elem_*` row); the bundle 785/740 → 816/771
 programs and records (`41be529`). One `check:` line moves:
-`memory/mut_elem_excl.lu`, `fail(E1002)` → `run "2"` (eg02), which this
+`memory/mut_elem_excl.lu`, `fail(E1002)` → `run "2"` (wolf-lang#473), which this
 machine already answered, so it turns from a conservatism row into a match.
 Thirty of the thirty-one new entries reach `run` (`7da5709`): seventeen
 match their `check:`, eight are dynamic counterparts of the compiler's
@@ -1949,7 +1949,7 @@ index the compiler cannot prove distinct, whose value this machine sees);
 divergence; DIV-2026-019 is still the one filed.
 
 **Every operand once, the shorthand is the longhand, a receiver's own
-argument** (is62: wolffe-lang/wolf-interp#157, #162, #159, #164 and the
+argument** (#165: wolffe-lang/wolf-interp#157, #162, #159, #164 and the
 lupin halves of wolffe-lang/wolf-lang#487 and #494).
 
 - **A slice of an indexed element runs each index once** (`9fb80c8`,
@@ -1967,7 +1967,7 @@ lupin halves of wolffe-lang/wolf-lang#487 and #494).
   the flow as "not a place" and evaluated the base again. Only "not a
   place" falls back now; `?`, `return`, `break`, `continue` and a trap
   leave from the operand.
-- **The field shorthand is the longhand** (`301fdef`, #159, s190's reading
+- **The field shorthand is the longhand** (`301fdef`, #159, wolf-lang#488's reading
   of wolffe-lang/wolf-lang#486). `W { xs }` is parsed as `W { xs: xs }`, so
   it moves a non-`Copy` value (through 0.1.42 it copied and printed `1 2`),
   a later use traps `use-after-move`, a closure capturing through it
@@ -1984,7 +1984,7 @@ lupin halves of wolffe-lang/wolf-lang#487 and #494).
   (`(mut c).absorb(c)`) and a closure lend — some of which ran through
   0.1.42 (`3 9`, `3`, `2`). A read of the receiver in its own argument
   (`(mut xs).push(xs.len)`, `total(xs)`, `(mut c).add(c.n)`) runs.
-- **All fourteen of s192's receiver rows trap** (wolffe-lang/wolf-interp#164,
+- **All fourteen of wolf-lang#495's receiver rows trap** (wolffe-lang/wolf-interp#164,
   by the same claim): through 0.1.42 eight answered `ub(mem.ub)` and six
   ran — `(mut a).absorb(mut a)`, `(mut a).absorb(a)`, a closure lend, the
   container of an element receiver or the struct of a field receiver
@@ -1999,7 +1999,7 @@ lupin halves of wolffe-lang/wolf-lang#487 and #494).
 - 53 witnesses in `tests/rulings_is62/`; the shorthand rows run beside
   their longhand twins.
 
-**The move is the write** (is61, wolffe-lang/wolf-interp#155).
+**The move is the write** (#158, wolffe-lang/wolf-interp#155).
 
 - **W1002 stands down where the body moves a `mut` parameter out**
   (`62cfe67`). The compiler refuses a move out of a `mut` parameter that
@@ -2015,10 +2015,10 @@ lupin halves of wolffe-lang/wolf-lang#487 and #494).
   W1003, as on the compiler. Measured against wolf 0.2.19 on 118 shapes
   (`tests/lint_is61.rs`): 117 agree; the one parting is a program the
   compiler refuses at typecheck, before the at-return check runs.
-- **r24's waiver retires** (`8aa78d2`): the warns ledger now holds s184's
+- **r24's waiver retires** (`8aa78d2`): the warns ledger now holds wolf-lang#467's
   `mut_param_moveout_{whole,elem,field,map}.lu` with no filing.
 
-**Two-phase arguments** (is63, the ruling #17 of 2026-09-30;
+**Two-phase arguments** (#161, the ruling #17 of 2026-09-30;
 `[mem.tier0.excl.4]`, wolffe-lang/wolf-lang#485's clause, not yet at the
 pin).
 
@@ -2050,15 +2050,15 @@ pin).
   claimed capture all run.
 - 58 witnesses in `tests/rulings_is63/` (27 reads that run with wolf
   0.2.19's bytes where it runs them, 18 writes, moves, re-claims and lends
-  that trap, and s186's 13 corpus rows verbatim at their `check:` lines); 15 earlier witnesses and tests move to the ruling
+  that trap, and wolf-lang#485's 13 corpus rows verbatim at their `check:` lines); 15 earlier witnesses and tests move to the ruling
   by name (`15cfade`, `dee7167`, `31b8354`). The corpus census moves one
   row, `memory/mut_read_overlap.lu`, from dynamic counterpart to
-  static-conservatism (46 → 45, 55 → 56) until the re-pin carries s186's
+  static-conservatism (46 → 45, 55 → 56) until the re-pin carries wolf-lang#485's
   re-spelled header.
 
 ## 0.1.42 — 2026-09-30
 
-THE FORTY-SECOND (is57, is58, is59, is60, and r24's re-pin), the lupin
+THE FORTY-SECOND (#148, #150, #153, #154, and r24's re-pin), the lupin
 half of wolf 0.2.19. **Pin: `ec56a08f` (wolf-lang v0.2.18 — the TAG)**,
 two releases forward of 0.1.41's `93a5fe50` (v0.2.16). Forty-four commits
 since 0.1.41 in four lanes, then the re-pin. It carries every lupin mirror
@@ -2084,25 +2084,25 @@ asserted by a test): corpus files 690 → 747 (57 new, none leaves), entries
 `mem.model.place.elem`, `mem.model.place.rhs`, `os.fs.path.domain`, key
 sets diffed both ways, none dropped — and the coverage ratchet 264 → 268;
 the bundle 728/684 → 785/740 programs and records (`7a7ac64`). The fixture
-set gains s181's `with-file-index.json`, accepted and round-tripped
+set gains wolf-lang#454's `with-file-index.json`, accepted and round-tripped
 (`4617c65`). Fifty-two of the fifty-six new entries reach `run`
 (`88416d3`): thirty-two match their `check:`, eighteen are dynamic
 counterparts of the compiler's E1001/E1002/E1014 (fourteen trap
 `use-after-move`, four `exclusivity`), and two are conservatism rows
 (`elem_dyn_move_const_read`, `elem_dyn_mut_pair`: a run-time index the
 compiler cannot prove distinct, whose value this machine sees); the three
-`Pool` rows are out of scope and s181's `resolve/sibling_diag/main.lu`
+`Pool` rows are out of scope and wolf-lang#454's `resolve/sibling_diag/main.lu`
 matches `fail(E0302)` at resolve (its member, `geometry/shapes.lu`, holds
-the duplicate and is refused read alone, `bc19fa8`). s180's two index stores that `take`
+the duplicate and is refused read alone, `bc19fa8`). wolf-lang#456's two index stores that `take`
 (`index_store_take_{list,map}.lu`) are dynamic counterparts, not resolve
 refusals as `push(take …)` is here (`f3801c8`).
 
 - **DIV-2026-026 retires** (`9c3c98a`, `a5bf4ba`): the pin carries
-  wolf-lang eg01's `let s2 = copy tbl[2]` in
+  wolf-lang#462's `let s2 = copy tbl[2]` in
   `memory/list_session_struct.lu`, and the published wolf 0.2.18 and this
   machine both answer `exit(0)` printing `102 1 1408 4 184`. One filed
   divergence is left, DIV-2026-019.
-- **Filed, not fixed: W1002 on s184's moveout rows**
+- **Filed, not fixed: W1002 on wolf-lang#467's moveout rows**
   (wolffe-lang/wolf-interp#155). On `mut_param_moveout_{whole,elem,field,map}.lu`
   this machine's lint says W1002 ("never written") where the corpus
   `warns:` ledger is empty; the body moves the parameter out, the compiler
@@ -2110,7 +2110,7 @@ refusals as `push(take …)` is here (`f3801c8`).
   warns-ledger test waives exactly those four rows for exactly that code,
   and fails if the waiver outlives the disagreement (`bc0ea33`).
 
-**Header reads, whole reads, element reads and one evaluation** (is60; the
+**Header reads, whole reads, element reads and one evaluation** (#154; the
 maintainer's ruling of 2026-09-30 on wolffe-lang/wolf-lang#474 and #149:
 "`len`, `count`, `is_empty` are header reads … `push`, `get`, `pop`, slices
 and an impl method's `self` read the whole container").
@@ -2118,7 +2118,7 @@ and an impl method's `self` read the whole container").
 - **`count()`, `is_empty()` and `len()` under an element claim run**
   (wolffe-lang/wolf-lang#474's lupin half, `4708106`): `bump(mut xs[0],
   xs.count())` trapped `exclusivity`; a bare header method on a `List` or
-  `Map` place now asks is59's header route, as `xs.len` does. An impl method
+  `Map` place now asks #153's header route, as `xs.len` does. An impl method
   named `count`, a whole-container claim, and the element's own header still
   trap with trunk's record.
 - **An element read inside an expression checks the element** (#152,
@@ -2134,7 +2134,7 @@ and an impl method's `self` read the whole container").
   `Map.remove`, an impl or home-module method's `self` in any mode, and a
   slice beside the moved element now trap `use-after-move` at the receiver
   (before any argument or endpoint runs); `len`, `count()` and `is_empty()`
-  keep running on every container above the moved part. is56's and is58's
+  keep running on every container above the moved part. #142's and #150's
   tests that pushed, `get`-ed and sliced beside a moved element follow the
   ruling (`80434ba`, `ea7e403`).
 - **A read of an evaluated place runs its operands once** (#151,
@@ -2146,11 +2146,11 @@ and an impl method's `self` read the whole container").
   key, and a slice (`xs[a()..2]`, whose endpoints `place_of` ran before
   refusing a slice as a place). Each now runs once, with the same record.
 
-Witnesses: `tests/rulings_is60/` (82; s185's nine rows from wolf-lang
+Witnesses: `tests/rulings_is60/` (82; wolf-lang#478's nine rows from wolf-lang
 `ecaf655a` among them), and path tests in `src/eval/tests.rs` and
 `src/eval/place.rs`.
 
-**A member read under an element claim reads the member** (is59,
+**A member read under an element claim reads the member** (#153,
 wolffe-lang/wolf-lang#472, ruled A; `[mem.model.place.elem]` 1(c) at
 wolf-lang `d3bd49cc`: "an element is never the container's header").
 `bump(mut xs[0], xs.len)` trapped `exclusivity`: a member that is not a
@@ -2165,7 +2165,7 @@ and a `Map`, under a call's claim or a borrow's (`1709aec`). A claim on the
 whole container, a prefix of it, or the element whose member is read still
 traps with the same record, clause and span as before, and a program with
 no claim on the binding reads exactly as it did. Witnesses:
-`tests/rulings_is59/` (18, `0d45a6a`; eg02's
+`tests/rulings_is59/` (18, `0d45a6a`; wolf-lang#473's
 `elem_member_read_after_mut.lu` among them). Not carried: `xs.count()`
 and `xs.is_empty()` are method calls and still read the receiver whole
 (wolffe-lang/wolf-lang#474 asks for a ruling); an element read inside an
@@ -2173,10 +2173,10 @@ expression still checks the whole container (#152); a member read's base
 operand runs three times (#151). wolf-lang's
 `a_member_read_under_an_element_claim_stays_refused` (at `d3bd49cc`)
 expects this machine's old trap for any lupin version, so it goes red
-against any lupin carrying this change until eg02b pins 0.1.41 as
+against any lupin carrying this change until wolf-lang#475 pins 0.1.41 as
 pre-mirror.
 
-**The four mirrors** (is58; wolf 0.2.18's gates pin lupin 0.1.41's answer on
+**The four mirrors** (#150; wolf 0.2.18's gates pin lupin 0.1.41's answer on
 three of them by version, so the release that carries this turns those rows
 to the ruled answer).
 
@@ -2201,7 +2201,7 @@ and a `for` head read only what they pick. The walk costs nothing until a
 program first moves a part.
 
 **A `mut` parameter left moved-out is moved-out in the caller** (#146,
-`c3af852`; `[mem.tier0.mode.mut]`, wolf-lang s184). The writeback carried
+`c3af852`; `[mem.tier0.mode.mut]`, wolf-lang#467). The writeback carried
 the parameter's value and always marked the caller's place live, so
 `var t = move xs` in the callee left the caller reading its original
 `[1]`. The parameter slot's state now travels back with its value — through
@@ -2222,7 +2222,7 @@ reads it.
 The nineteen corpus rows wolf 0.2.18's three gates name for these clauses
 run against their ruled lupin cell in `tests/rulings_is58.rs`; five flip.
 
-**CI is sharded on every OS** (is57, #123). The linux and macOS test jobs
+**CI is sharded on every OS** (#148, #123). The linux and macOS test jobs
 ran unsharded against the 355-minute cap — the trunk run at 0.1.41's
 `0cfc0cf` timed out on linux at 355.3 min. Both now run three test shards
 and a ladder-and-bundle job, as windows did (`229d7b4`): the shard key is a
@@ -2235,10 +2235,10 @@ macOS (1,260) (`19849e3`, `38a0a7a`); the PR run fell from 5 h 52 m to
 
 ## 0.1.41 — 2026-09-27
 
-THE FORTY-FIRST (is56), the lupin half of wolf 0.2.18's point release.
+THE FORTY-FIRST (#142), the lupin half of wolf 0.2.18's point release.
 Pin unchanged: **`93a5fe50` (wolf-lang v0.2.16 — the TAG)**. Eighteen
 commits since 0.1.40, one lane. It mirrors the read half of wolf-lang's
-`[mem.model.place.elem]` (eg00): a moved element is moved on every read
+`[mem.model.place.elem]` (wolf-lang#461): a moved element is moved on every read
 path, which is the answer wolffe-lang/wolf-lang#460's witness needed
 from this machine. **Not carried, and still open:** a whole read of a
 container holding a moved part (#143), a `Map` read that copies a
@@ -2248,8 +2248,8 @@ parameter its callee moved out (#146). wolf 0.2.18's gates pin 0.1.41's
 answers on #144, #145 and #146 by version, so the release that mirrors
 each one turns its row red by name.
 
-**A read of a moved element traps** (is56, #141; `[mem.tier0.move.2]`
-under wolf-lang's `[mem.model.place.elem]`, eg00). `move xs[0]` always
+**A read of a moved element traps** (#142, #141; `[mem.tier0.move.2]`
+under wolf-lang's `[mem.model.place.elem]`, wolf-lang#461). `move xs[0]` always
 marked that one slot moved, and a place read (`let b = xs[0]`,
 `xs[0].field`) always trapped on it; but every read that picks an element
 out of a container VALUE handed the moved bytes on. `let a = move xs[0];
@@ -2262,7 +2262,7 @@ The slice and `par` trap lines name no element number (`bda3ed7`, D61):
 a 0-based position is not the number an origin-1 writer reads, and the
 move site already says which element it was. Reads of no element are
 untouched — `xs.len`, a push, a store, another
-element or key. eg00's fourteen witnesses run against their ruled lupin
+element or key. wolf-lang#461's fourteen witnesses run against their ruled lupin
 cell in `tests/rulings_eg00.rs`; five flip to the trap, among them
 wolf-lang#460's, where 0.1.40 printed `2 1 1`. Not widened: a read of the
 WHOLE container or struct holding a moved part (`copy xs`, `"{xs}"`,
@@ -2271,7 +2271,7 @@ WHOLE container or struct holding a moved part (`copy xs`, `"{xs}"`,
 **One corpus row filed, DIV-2026-026.** `memory/list_session_struct.lu`
 moves `tbl[2]` with a plain `let` and iterates `tbl`: it traps here now,
 and its header's `exit(0)` holds on the compiler only through
-wolffe-lang/wolf-lang#460. Filed until the pin carries wolf-lang eg01's
+wolffe-lang/wolf-lang#460. Filed until the pin carries wolf-lang#462's
 `copy tbl[2]` (`057c99e`, `b444fd0`).
 
 **`diff-run` retires a waiver only on a full-depth clean compare**
@@ -2281,12 +2281,12 @@ to count as "compared clean", and asked for DIV-2026-026's retirement.
 
 ## 0.1.40 — 2026-09-25
 
-THE FORTIETH (is55). Pin unchanged: **`93a5fe50` (wolf-lang v0.2.16 —
+THE FORTIETH (#139). Pin unchanged: **`93a5fe50` (wolf-lang v0.2.16 —
 the TAG)**. Sixteen commits since 0.1.39, one lane, and it mirrors two
-rulings taken on 2026-09-24 that wolf-lang's s182 wrote into
+rulings taken on 2026-09-24 that wolf-lang#453 wrote into
 the spec (wolf-lang `0468dead`). No corpus row moves and no answer in the
 differential against the published wolf 0.2.16 moves; what moves is
-lupin's answer on seven of s182's ten ruled witnesses, each now the
+lupin's answer on seven of wolf-lang#453's ten ruled witnesses, each now the
 ruled cell. Measured on the Linux build host against trunk and head release builds,
 before and after the rebase onto 0.1.39 (`docs/divergence-log.md`,
 "The two mirrors III").
@@ -2299,7 +2299,7 @@ assignment admits a mode in. At 0.1.39 the plain store moved the place
 (a later `(mut xs).push(4)` trapped `use-after-move`) and the `take`
 store was E0201. `take` anywhere else in an assignment is still E0201,
 and a store through a field still moves (`b8e54e0`, `60b37fe`,
-`53ec794`). The compiler half is wolf-lang s180. A use after a `take` store is a
+`53ec794`). The compiler half is wolf-lang#456. A use after a `take` store is a
 static E1001 on the compiler and a dynamic `trap(use-after-move)` here,
 each machine's ruled cell — the resolve rung's move check keys on
 call-site markers and is not widened.
@@ -2321,7 +2321,7 @@ conform-run` does, and until now took the private observation root that
 exists for walks observing many programs in one process — so a program
 reading a file its harness had put in the cwd, or writing through a link
 its setup made there, answered `not_found` about a directory it was
-never run in. **That is the row s182 read as a symlink defect in 0.1.38**:
+never run in. **That is the row wolf-lang#453 read as a symlink defect in 0.1.38**:
 `lupin run` served the same program, and a plain file in the cwd with no
 link anywhere failed the same way. The corpus walk, `diff-run`, the
 conformance export, the explorer, the fuzzer and every in-process test
@@ -2350,12 +2350,12 @@ sides, every report and conservatism ledger identical except the native
 tier's `memory/unsafe_ub_uaf.lu`, where the COUNTERPARTY's exit status
 after its own use-after-free read differs run to run; lupin's side is
 `ub(mem.ub)` in both. New divergences: zero. The ruled ones sit outside
-the corpus; the wolf-lang corpus carries s180's index-store witnesses
+the corpus; the wolf-lang corpus carries wolf-lang#456's index-store witnesses
 from 0.2.17, which this release is the first to answer as ruled.
 
 ## 0.1.39 — 2026-09-24
 
-THE THIRTY-NINTH (is54). Pin `2e4ca769` (wolf-lang v0.2.15) ->
+THE THIRTY-NINTH (#135). Pin `2e4ca769` (wolf-lang v0.2.15) ->
 **`93a5fe50` (wolf-lang v0.2.16 — the TAG)**; `git merge-base
 --is-ancestor 93a5fe50 v0.2.16` answers 0. 666 -> 690 corpus files,
 625 -> 646 entries, 41 -> 44 members, 524 -> 539 anchors (fifteen added,
@@ -2380,7 +2380,7 @@ import nothing names is still E0305. `rows/error_alias_qualified/main.lu`
 moves from a mismatch to a match (`7a50d0e`).
 
 **The handles have type names, and a proc talks back** (wolf-interp#130,
-`[conc.proc.handle]`, `[conc.proc.join]`, wolf-lang s170). `Scope` and
+`[conc.proc.handle]`, `[conc.proc.join]`, wolf-lang#430). `Scope` and
 `Proc[T]` are prelude type names: `fn fan_out(s: Scope)` and `fn
 collect(p: Proc[int])` resolve, `Scope[T]` and a `Proc` without exactly
 one argument are E0401 at the written type (wolf 0.2.16's code and span),
@@ -2392,7 +2392,7 @@ reason read synchronously, so a join after the exit answers at once
 (`7dc4982`). The site's census parting, `conc/proc_join_param.lu`, is a
 match, and so is `conc/proc_join_value.lu`.
 
-**The protocol mirror's tail** (wolf-interp#129 items 2–5, wolf-lang s169).
+**The protocol mirror's tail** (wolf-interp#129 items 2–5, wolf-lang#427).
 The record emits `trap_message` — a failing `assert(cond, msg)`'s own
 words — on that trap only, never compared (`de020d2`, `40c1e2b`).
 `--phase` stops answer `pass`, never `unsupported`, short of the rung
@@ -2408,7 +2408,7 @@ a rejection, as every front door does under `[conf.exit.static]`
 (`12fd79a`).
 
 **A file index on record diagnostics** (wolf-lang#437, the lupin half, in
-the shape s181 fixed on the issue). The validator admits a top-level
+the shape wolf-lang#454 fixed on the issue). The validator admits a top-level
 `files` table and a `file` index on each diagnostic and refuses them out
 of shape (`31bdffd`); the record emits them when a diagnostic lies outside
 the entry — package-relative, entry at index 0, every warning attributed,
@@ -2436,7 +2436,7 @@ gone at every tier (`proc_join_param`, `error_alias_qualified`,
 
 ## 0.1.38 — 2026-09-21
 
-THE RE-PIN (is53). Pin `41695e7` (wolf-lang s166, dev-stamped) ->
+THE RE-PIN (#133). Pin `41695e7` (wolf-lang#409, dev-stamped) ->
 **`2e4ca769` (wolf-lang v0.2.15 — the TAG)**. 654 -> 666 corpus files,
 613 -> 625 entries, 514 -> 524 anchors (ten added, none dropped, key
 sets diffed both ways).
@@ -2444,7 +2444,7 @@ sets diffed both ways).
 **0.1.37 could not be pinned by anybody, and this release is why it can
 be now.** 0.1.37 declared its specification checkout as `41695e7`, and
 `git merge-base --is-ancestor 41695e7 v0.2.15` answers **no** — it is a
-branch head the rebase-merge landing s166 rewrote under other shas,
+branch head the rebase-merge landing wolf-lang#409 rewrote under other shas,
 surviving only because wolf-lang preserved it as
 `refs/tags/lupin-0.1.37-conformance-pin`. So no downstream had a
 truthful way to say "this runs wolf 0.2.15 and lupin 0.1.37"
@@ -2455,15 +2455,15 @@ answers **yes**, reflexively, and the sentence has a referent.
 wolf-lang's own 0.2.15 changelog records that a trunk re-pin was tried
 at the cut and reverted, for two reasons that were both this machine's:
 it materialized `for i in a..b` (3.91 GB peak RSS on a 50-million
-range), and its corpus runner could not parse s163's
-`run(exit=nonzero)`. is52 fixed both against synthesized witnesses,
+range), and its corpus runner could not parse wolf-lang#399's
+`run(exit=nonzero)`. #124 fixed both against synthesized witnesses,
 because the corpus at the old pin had no file that exercised either.
 Both hold against the real files now:
 `grammar/range_value_wide_iter.lu` and
 `grammar/range_header_inclusive_max.lu` are matches at first sight, and
 `conc/proc_link_root_death.lu` — the first `run(exit=nonzero)` file this
 corpus has ever carried — is a match in the ledger. It also found the
-one site is52 missed: `tests/run_corpus.rs` keeps its own matcher beside
+one site #124 missed: `tests/run_corpus.rs` keeps its own matcher beside
 `ledger::judge`'s, and that copy had no `Nonzero` arm, so the file
 panicked `expected exit=nonzero, observed exit(1)` while the census
 called it a match. A duplicate matcher is only as good as its
@@ -2482,7 +2482,7 @@ machine does not perform, and it is a **match**, because the move
 analysis lives on `resolve` here and `E1001` is answered there.
 
 **`trap_message` is accepted** (wolf-interp#129, `[proto.record.trap]`,
-wolf-lang s169). `OPTIONAL_FIELDS` gains a fourth entry, so wolfgang's
+wolf-lang#427). `OPTIONAL_FIELDS` gains a fourth entry, so wolfgang's
 records for a failing two-argument `assert` stop reading to this
 validator as malformed. The field is never compared — `[conf.trap.assert]`
 lets an implementation drop the message, and
@@ -2491,18 +2491,18 @@ closes: a bare key that is not on the list is still refused with
 "implementation extensions must begin with `x-`". Both halves were seen
 red before the fix was trusted, each break planted in turn.
 
-**E0206 stopped being this implementation's choice.** s163 landed
+**E0206 stopped being this implementation's choice.** wolf-lang#399 landed
 `corpus/grammar/type_position_keyword.lu`, the file wolf-lang#320 asked
 for, so "a keyword where a type must begin" is corpus-pinned and comes
 out of `diag::UNPINNED_CODES`. Following the counterparty's number cost
-nothing: is45 had already moved `assume noalias` off E0206 to E0212 to
+nothing: #93 had already moved `assume noalias` off E0206 to E0212 to
 keep it free.
 
-**DIV-2026-021 is RETIRED — the let-group locus row, open since is38.**
+**DIV-2026-021 is RETIRED — the let-group locus row, open since `4d64d901`.**
 `let a, b = 1, 2` is `fail(E0201)@parse` on both machines, and for eight
 releases they pointed ten bytes apart: this parser at the comma, the
 compiler at the end of the initializer list. wolf-lang#228 ruled and
-s163 moved the compiler onto the comma. Measured before the entry came
+wolf-lang#399 moved the compiler onto the comma. Measured before the entry came
 out, not inferred from the corpus header that announces it: the
 counterparty answers `span [511, 512]` under `conform-run --json
 --checked`, byte-for-byte this machine's locus, and the differential
@@ -2521,26 +2521,26 @@ reason: CI's differential lane SKIPs without a counterparty, so nothing
 automatic can see any of them.
 
 **The bundle.** `programs`/`records` 692/651 -> **704/663**, moving
-together for the first time since is47 because every new corpus file is
+together for the first time since #108 because every new corpus file is
 an entry; `anchors_covered` 248 -> **256**; `forward_tags` holds at 109.
 
 ## 0.1.37 — 2026-09-16
 
-THE METHOD SURFACE (is49, is50, is51). Pin `a7f517e` (wolf-lang
+THE METHOD SURFACE (#113, #116, #120). Pin `a7f517e` (wolf-lang
 **v0.2.12**) -> `30731a6` (**v0.2.14**) -> **`41695e7`** — two pin moves
 in one release, the first time this machine has taken two, and the
 reason is that three lanes landed behind one tag.
 
 **The pin this release declares is preserved by a tag.** `41695e7` is an
-s166 branch head, and the rebase-merge that landed s166 on wolf-lang's
+wolf-lang#409 branch head, and the rebase-merge that landed wolf-lang#409 on wolf-lang's
 trunk left it reachable from no branch and no tag — so the sha
 `lupin --version` prints could not be checked out of a fresh clone. It is
 now `refs/tags/lupin-0.1.37-conformance-pin` in wolf-lang, a tag rather
 than a branch because it is a fixed point. Re-pinning to a trunk sha was
 tried at the cut and reverted: at `12ca8acc` this machine OOMs on
 `grammar/range_value_wide_iter.lu` and `range_header_inclusive_max.lu`
-(it materializes the range s161's #381 taught the checked machine to
-walk) and its corpus runner does not know s163's `run(exit=nonzero)`.
+(it materializes the range wolf-lang#394's #381 taught the checked machine to
+walk) and its corpus runner does not know wolf-lang#399's `run(exit=nonzero)`.
 Those are this repository's mirrors to take, not the pin's fault.
 
 **What a reader can do at 0.1.37 that they could not at 0.1.36.** Write
@@ -2553,11 +2553,11 @@ beside them and get `map`'s answer. Write a list literal, name a
 `io.Eof`, and open, create and remove real files and directories through
 `std.fs`. Three lanes, one surface.
 
-is49 wrote the three clauses (list literals, `range[int]`/`range[char]`,
-named error-set aliases) and took the pin to v0.2.14. is50 mirrored
-s157's and s160's clauses that is49 had ledgered and left, filled in the
+#113 wrote the three clauses (list literals, `range[int]`/`range[char]`,
+named error-set aliases) and took the pin to v0.2.14. #116 mirrored
+wolf-lang#358's and wolf-lang#373's clauses that #113 had ledgered and left, filled in the
 `std.fs` names that did not resolve, and closed all five of its issues.
-is51 took the pin to s166's tree and mirrored the method surface and the
+#120 took the pin to wolf-lang#409's tree and mirrored the method surface and the
 combinator set from the clause text, never from wolfc.
 
 **The ten combinators, and why the number is ten.** `[type.comb.set]`
@@ -2572,11 +2572,11 @@ missing while its body records that `sorted` shipped. Ten is the number
 this machine mirrors and ten is the number the pairing below is derived
 for; a nine-row table drops `sorted` silently.
 
-THE COMBINATORS (is51). Pin `30731a6` (wolf-lang v0.2.14) -> **`41695e7`
-(wolf-lang s166, dev-stamped, rebased on trunk `4b56441`)**: 615 -> 654
+THE COMBINATORS (#120). Pin `30731a6` (wolf-lang v0.2.14) -> **`41695e7`
+(wolf-lang#409, dev-stamped, rebased on trunk `4b56441`)**: 615 -> 654
 corpus files, 498 -> 514 anchors (sixteen added, none dropped, key sets
 diffed both ways). The subject is wolf-lang#390, ruled option 1 by the
-maintainer — **`par` stays** — and the clauses s166 wrote for it:
+maintainer — **`par` stays** — and the clauses wolf-lang#409 wrote for it:
 `[type.method]` (methods on std data), `[type.comb]` (the combinator set),
 and `[conc.task.par]` completed with order, failure, captures, chunking,
 determinism and cost. Mirrored from the clause text, never from wolfc.
@@ -2616,25 +2616,25 @@ in schedule order becomes the `par`'s row — a failed `par` has no value.
 along there: its text is a claim about one task's own copy and `par` has
 `k` of them, which is what the witnesses pin.
 
-**The census**, measured on the rebased tree (trunk `92d98af`, is50
+**The census**, measured on the rebased tree (trunk `92d98af`, #116
 underneath): 478 match, 60 out of scope, 26 dynamic counterparts, 48
 static-conservatism, 1 mismatch — filed, zero unfiled — with 476 entries
-reaching `run`. DIV-2026-024 retires at is50, which is why the filed
-mismatch falls from two to one. Sixteen of s166's rows are new here: ten match and
+reaching `run`. DIV-2026-024 retires at #116, which is why the filed
+mismatch falls from two to one. Sixteen of wolf-lang#409's rows are new here: ten match and
 six are the refusals this machine makes by name at run time rather than at
 resolve. One prediction missed in each direction, both recorded in
 `docs/divergence-log.md`.
 
 **A lupin gap the new clauses exposed.** `[type.comb.set]`'s `collect` is
-one generic function over `range[T]`, and is49's `[type.range.name]` check
+one generic function over `range[T]`, and #113's `[type.range.name]` check
 refused that signature outright — `T` is neither `int` nor `char` — so every
 home module carrying `collect` was E0401 at its own declaration. The check
 now admits a RIGID generic parameter, exactly as `[type.map.key]`'s sibling
 check already did; `range[bool]` is still E0401 and bare `range` still
 E0405.
 
-THE TWO MIRRORS (is50). No pin move: `30731a6` (wolf-lang v0.2.14), is49's.
-The subject is s157's and s160's clauses that is49 ledgered and left,
+THE TWO MIRRORS (#116). No pin move: `30731a6` (wolf-lang v0.2.14), #113's.
+The subject is wolf-lang#358's and wolf-lang#373's clauses that #113 ledgered and left,
 wolf-interp#107 and #111, and three smaller issues: #112 (std.fs names that
 did not resolve), #110 (the fs tier's residue) and #102 (an imported trait
 alias).
@@ -2741,10 +2741,10 @@ unsupported / hard), coverage B 451 and BOTH 331/361. That is five ledger
 counts moved per tier, all `-> agreement`, and hard is now the eight #167
 warning-parity rows alone. Every cell was predicted before the first edit.
 
-THE THREE CLAUSES (is49). Pin `a7f517e` (wolf-lang v0.2.12) -> **`30731a6`
+THE THREE CLAUSES (#113). Pin `a7f517e` (wolf-lang v0.2.12) -> **`30731a6`
 (wolf-lang v0.2.14)**, two releases in one bump: 580 -> 615 corpus files,
 475 -> 498 anchors (twenty-three added, none dropped, key sets diffed both
-ways). The subject is wolf-interp#106, s158's mirror — three surface
+ways). The subject is wolf-interp#106, wolf-lang#357's mirror — three surface
 additions the compiler carried at 0.2.14 and this machine refused by E0201
 at the first new token: **list literals** (`[gram.expr.list]`,
 `[type.list.lit]`), **a nameable `range[int]` / `range[char]`** with
@@ -2823,8 +2823,8 @@ negatives answering E0201 for the wrong reason, and `match_nullary_variant`),
 reaching `run`** — six of seven cells as predicted, the seventh (449, not
 448) an arithmetic slip in the prediction, not a row the census surprised.
 The rows this lane leaves, by name: `grammar/match_nullary_variant.lu`
-(s157's `[gram.pat.nullary]`, filed as DIV-2026-024 against wolf-interp#107
-and waived — is50's), `net/writev_head_gather.lu` (`net_writev_head`
+(wolf-lang#358's `[gram.pat.nullary]`, filed as DIV-2026-024 against wolf-interp#107
+and waived — #116's), `net/writev_head_gather.lu` (`net_writev_head`
 declined by name, #111), `memory/region_str_{repeat,from_utf8}_return.lu`
 and `memory/read_param_take.lu` (static refusals this machine runs clean —
 conservatism, #111). **The compiler's table, re-derived at the head** (`cargo xtask differ` with
@@ -2839,9 +2839,9 @@ r20 predicts against these.
 
 ## 0.1.36 — 2026-09-12
 
-THE FS TIER (is48). Pin unchanged at `a7f517e` (wolf-lang **v0.2.12**); this
+THE FS TIER (#109). Pin unchanged at `a7f517e` (wolf-lang **v0.2.12**); this
 release adds no spec and no corpus, only an implementation this machine had
-declined since s38.
+declined since wolf-lang `5be3dd2`.
 
 **The ruling.** lupin has answered the whole io/fs family with "this machine
 has no filesystem by design" for every release up to 0.1.35 — a reading of
@@ -3006,14 +3006,14 @@ reader already did.
 1. **0.1.35's census line was one file stale.** It reads "413 -> **422**
    match … 62 -> 63 out of scope" and asserts "every number above is the
    pin's, measured before a line was edited and unchanged after". It was not
-   unchanged after: is47's own E0413 mirror moved
+   unchanged after: #108's own E0413 mirror moved
    `typecheck/interp_spec_on_union.lu` from out-of-scope to `match`, so the
    0.1.35 binary answers **423 match / 62 out of scope**, not 422 / 63. The
-   figures in the is47 table in `docs/divergence-log.md` are correct as
+   figures in the #108 table in `docs/divergence-log.md` are correct as
    labelled — they say "measured with the 0.1.34 binary at the new pin" — and
    it is only the "unchanged after" sentence that was wrong. The baseline
    column above is the re-measured one.
-2. **The sprint's premise did not survive measurement.** is48 was written
+2. **The sprint's premise did not survive measurement.** #109 was written
    expecting an `unsupported` count of "87-114 rows, most of them fs/net".
    Measured at `a7f517e` it is **62**, of which fs, net, os and ffi together
    are 16; the largest single group is `comptime` at 21. The tier is worth
@@ -3026,12 +3026,12 @@ name, for the next compiler release lane to predict against.
 
 ## 0.1.35 — 2026-09-11
 
-THE REMAINDER (is47). Pin `c9237c1` -> `a7f517e` — **the v0.2.12 tag**. The
-delta is two sprints and a release lane: s154 (nine papercuts — E0409 on
+THE REMAINDER (#108). Pin `c9237c1` -> `a7f517e` — **the v0.2.12 tag**. The
+delta is two sprints and a release lane: wolf-lang#338 (nine papercuts — E0409 on
 either operand side, W1002 standing down beside a mode error, a `!T` tail in
 a unit context as W0601, W0318 over a swallowed term, E0410 on a `let`
 binding's fields, the one-line body-less trait member, and **`[gram.inv.ctx]`
-naming `then`**), s156 (eleven — `fmt`'s break selection and fallback parens,
+naming `then`**), wolf-lang#350 (eleven — `fmt`'s break selection and fallback parens,
 `%` on a float as `fmod`, the checked tier's converting casts, an operator's
 trait being the one reachable, a container-index store lending, **E0413** on a
 format spec over a `!T` hole, `str.find` by needle length, and the two stale
@@ -3048,7 +3048,7 @@ holds at thirteen.
 complete `if` condition, `[gram.expr.if]`)**, …", so `lex::CONTEXTUAL` goes to
 twelve in the same change as the pin that carries the sentence. Nothing in the
 parser moves: `then` was matched by spelling in the one position after a
-complete condition from is45, which is what "contextual" means. The test that
+complete condition from #93, which is what "contextual" means. The test that
 was supposed to make this impossible to get wrong only ran ONE way — over
 `lex::CONTEXTUAL`, asserting §6.2 names each entry — so a word the CLAUSE
 names and this machine does not list, `then`'s exact shape for two pins,
@@ -3074,11 +3074,11 @@ them are controls in the other direction.
 
 **The declared-scalar check learns `char` (wolf-interp#61).** `[type.char]`
 and `[type.byte]` state one rule in two documents — a width-bearing scalar
-"adopts no numeric literal, in every position" — and is37 paid the `byte` half
+"adopts no numeric literal, in every position" — and lupin 0.1.26 paid the `byte` half
 as a `byte`-only lattice, deliberately, naming `char`'s false-positive surface
 as the reason not to smuggle it in. `ByteTy` becomes `ScalarTy` with `Char`
 and `ListChar`; `'a'` is a `char` the way `65` is an `int`; and the rule reads
-`is_width_bearing` rather than naming one type, so is37's two guards are
+`is_width_bearing` rather than naming one type, so lupin 0.1.26's two guards are
 generalised rather than joined by a third sibling. Eight programs, each
 measured against `wolf 0.2.12 conform-run --json --checked`, and lupin answers
 every one with the SAME CODE AT THE SAME SPAN: a `char` parameter handed `65`
@@ -3126,20 +3126,20 @@ the next release lane closes this one from the other side.
 
 ## 0.1.34 — 2026-09-11
 
-THE MAP MIRROR (is46). Pin `662b14c` -> `c9237c1` — **the v0.2.11 tag**. The
-delta is the five sprints 0.1.33's pin left past its tag: s149 (`[os.fs.open]`
-mode 5, the accept posture), s150 (`[type.fn.value]`, `[abi.native.closure]`,
-`[conc.chan.payload]`), s151 (`[gram.expr.if]` — mirrored at 0.1.33, its
-twelve witnesses arrive now and match at first sight), s152 (`[type.map]`,
-`[type.map.key]`, `[mem.map.absent]`), s153 (`[exec.checked.budget]`,
-`[mem.region.escape]`) and s155 (`[type.trait.op]`, `[type.trait.op.alias]`).
+THE MAP MIRROR (#101). Pin `662b14c` -> `c9237c1` — **the v0.2.11 tag**. The
+delta is the five sprints 0.1.33's pin left past its tag: wolf-lang#306 (`[os.fs.open]`
+mode 5, the accept posture), wolf-lang#315 (`[type.fn.value]`, `[abi.native.closure]`,
+`[conc.chan.payload]`), wolf-lang#317 (`[gram.expr.if]` — mirrored at 0.1.33, its
+twelve witnesses arrive now and match at first sight), wolf-lang#324 (`[type.map]`,
+`[type.map.key]`, `[mem.map.absent]`), wolf-lang#322 (`[exec.checked.budget]`,
+`[mem.region.escape]`) and wolf-lang#328 (`[type.trait.op]`, `[type.trait.op.alias]`).
 Thirty-six corpus files (536 entries), thirteen anchors (471; key sets diffed
 BOTH ways, nothing dropped), and a new namespace: `exec` joins
 `anchor::REGISTERED_NAMESPACES` in the same change as the clause's list
 (`[conf.anchor.ns.admit]`) — without it the walk refused
 `strings/bytes_view_walk.lu`, the one thing the pre-bump prediction missed.
-s154 is past the tag: #99 is mirrored from the trunk clause the way is45
-mirrored s151, and `then` stays out of `lex::CONTEXTUAL` until §6.2 names
+wolf-lang#338 is past the tag: #99 is mirrored from the trunk clause the way #93
+mirrored wolf-lang#317, and `then` stays out of `lex::CONTEXTUAL` until §6.2 names
 it at a pin. **Pairing:** this release declares v0.2.11; the compiler's
 PAIRING still names lupin 0.1.32 — the next release lane closes that from
 the other side.
@@ -3157,7 +3157,7 @@ and impl generics now. Both witnesses need a staged module and live in
 `tests/std_root.rs`; together they unblock wolf-std's `[K: Eq]` five and
 every `ops` impl.
 
-**The key protocol (wolf-interp#91, s152).** A `Map` key was its RENDERING:
+**The key protocol (wolf-interp#91, wolf-lang#324).** A `Map` key was its RENDERING:
 an `int` key projected as an ordinal index and "did not denote a place" on
 `squares[i] = …`; a `char` or `bool` key rendered on the way in and compared
 against the stored value on the way out, so every read missed. `MapKey`
@@ -3172,7 +3172,7 @@ is E0418** at the key type, in a signature and in `Map[K, V]()` alike, a
 rigid `K` clean. Five witnesses print the pinned bytes; the two refusals are
 the compiler's spans, `[786,801]` and `[648,653]`.
 
-**The operator bridge (wolf-interp#92, s155).** `a + b` IS `Add.add(a, b)`
+**The operator bridge (wolf-interp#92, wolf-lang#328).** `a + b` IS `Add.add(a, b)`
 when `a` is a struct; `==` is `Eq.eq` and `!=` its negation — an inverting
 impl is consulted, nothing synthesized (D49), so a struct's `==` no longer
 compares structurally; the ordering family reads `Ord.cmp` against
@@ -3192,7 +3192,7 @@ memberless `TraitDef` carrying its bound (`[gram.item.trait]`); its trait
 heads count as uses. An enum value with an impl dispatches; one without
 keeps the structural tag comparison, the conservative side.
 
-**A built `str` has a region (wolf-interp#88, s153 / wolf-lang#310).**
+**A built `str` has a region (wolf-interp#88, wolf-lang#322 / wolf-lang#310).**
 `Value::Str` is a newtype: the text and an optional home, equal and ordered
 by the text alone. `s + u`, `s += u` and a holed interpolation are charged
 to the ambient region at the building expression — the site rule a struct
@@ -3211,14 +3211,14 @@ checked before the bridge reads bounds so it is never a later E0501; a
 temporary cast to `dyn` is **E0810** over the cast (#98 — an outside witness,
 and `traits/dyn_temp_refused.lu` leaves the conservatism ledger for a
 match); a field write through a `let` binding is **E0410** at the place,
-one level down too, an index left alone (#99, s154's clause from trunk).
+one level down too, an index left alone (#99, wolf-lang#338's clause from trunk).
 Every span the compiler's on its reduction. #100: the body-less member
 followed by another on one line is still E0201, checked; `then` waits for
 the pin that carries §6.2.
 
 **Two seed files filed upstream (wolf-lang#341).** `wordcount.lu`'s
-`tally[w] += 1` is E0417 under s152 and `grammar/structlit_paren.lu`'s
-struct `==` is E0301 under s155; both headers still pin the pre-clause
+`tally[w] += 1` is E0417 under wolf-lang#324 and `grammar/structlit_paren.lu`'s
+struct `==` is E0301 under wolf-lang#328; both headers still pin the pre-clause
 verdicts, and the compiler's ledger stops one rung short of seeing it.
 DIV-2026-022 and DIV-2026-023, waived; both leave `RUN_LEDGER`, the CLI's
 exit(2) probe stands on its own program, `tests/s151/` retires into the
@@ -3231,11 +3231,11 @@ and every witness as predicted) -> **3**: DIV-2026-019, -022, -023.
 
 ## 0.1.33 — 2026-09-11
 
-THE MIRROR TAKES `then` (is45). Pin `e0ce018` -> `662b14c` — **the v0.2.10
+THE MIRROR TAKES `then` (#93). Pin `e0ce018` -> `662b14c` — **the v0.2.10
 tag**, closing the gap 0.1.32 left at a dev stamp 22 commits short of it. The
-delta is s148: `[type.fn.ret]`, `[type.row.operand]` and `[mem.str.imm]`, five
+delta is wolf-lang#296: `[type.fn.ret]`, `[type.row.operand]` and `[mem.str.imm]`, five
 corpus files (500 entries), five anchors (458; key sets diffed BOTH ways,
-nothing dropped). s149, s150 and s151 are all past the tag and wait for the
+nothing dropped). wolf-lang#306, wolf-lang#315 and wolf-lang#317 are all past the tag and wait for the
 next pin; the clause this release mirrors was read from wolf-lang trunk
 `f608487`.
 
@@ -3251,13 +3251,13 @@ position after a complete condition, so a bool named `then` is a condition
 and `less.then(greater)` is a member — and it is NOT in `lex::CONTEXTUAL`,
 because §6.2 does not name it (wolf-lang#318). A bare branch is a brace-less
 block holding its one expression, so sema, lint and the evaluator are
-untouched. s151's twelve witnesses live under `tests/s151/` byte-identical
+untouched. wolf-lang#317's twelve witnesses live under `tests/s151/` byte-identical
 to trunk until the pin that carries them: nine run to the pinned stdout,
 three refuse E0201 at the compiler's own spans.
 
 **A comparison on a bare row is E0409 on either side (wolf-interp#85,
-`[type.row.operand]`).** is43 read the rule off `[type.interp.union]`'s
-carve-out and answered E0401 for a comparison; s148 wrote the rule down and
+`[type.row.operand]`).** #82 read the rule off `[type.interp.union]`'s
+carve-out and answered E0401 for a comparison; wolf-lang#296 wrote the rule down and
 ruled one code for every operator with a `!T` operand. The pin's one new
 mismatch, `rows/negative/row_operand_compare.lu`, matches. The second half:
 `s[a..b] = v` on a `str` is **E0416** at the place (`[mem.str.imm]`), decided
@@ -3284,7 +3284,7 @@ counterparty's number for a keyword in type position, followed the way
 E0203 was; `E_ASSUME_ARITY` moves off E0206 to E0212 (wolf-lang#320 asks for
 the corpus witness).
 
-**wolf-interp#86 (`fs_open_mode` 5)** has nothing to answer at this pin: s149
+**wolf-interp#86 (`fs_open_mode` 5)** has nothing to answer at this pin: wolf-lang#306
 is past v0.2.10, so `corpus/fs/open_nonblock.lu` is not in the vendored
 corpus, and the fs tier still declines by name.
 
@@ -3294,10 +3294,10 @@ scope, 42 conservatism and 16 dynamic counterparts unmoved. Mismatches 1 -> 2
 
 ## 0.1.32 — 2026-09-10
 
-THE MIRROR TAKES THE RANGE ARM (is44). Pin `4c60946` -> `e0ce018` — a dev
-stamp, s147, because `[gram.pat.range]` landed after the v0.2.9 tag and its
+THE MIRROR TAKES THE RANGE ARM (#87). Pin `4c60946` -> `e0ce018` — a dev
+stamp, wolf-lang#294 and wolf-lang#295, because `[gram.pat.range]` landed after the v0.2.9 tag and its
 four witnesses cannot be mirrored without the pin that carries them. The delta
-spans two sprints: s147's range arm and s146's `[type.unit]` family. Eight
+spans two sprints: wolf-lang#294 and wolf-lang#295's range arm and wolf-lang#288's `[type.unit]` family. Eight
 corpus files join (495 entries), five anchors (453; key sets diffed BOTH ways,
 nothing dropped).
 
@@ -3333,7 +3333,7 @@ deliberately silent. The rule is gated on a range having been spelled, so the
 `spec/01` — the clause states it in full — and not from the counterparty's
 checker, which the independence doctrine forbids opening.
 
-**wolf-interp#79's method half (`sema::MethodDef`).** is43 closed #79 over
+**wolf-interp#79's method half (`sema::MethodDef`).** #82 closed #79 over
 signature positions and named the half it left: `MethodDef` recorded the decl
 and the trait, not the impl block's generic parameters, so `impl[T] Stack`'s
 `fn push(self, v: T)` had no scope the annotation check could read `T` from.
@@ -3342,7 +3342,7 @@ inside the check. Trait DEFAULT bodies stay out — a trait's own parameters are
 still not collected, and guessing is the failure the sema boundary exists to
 prevent. Corpus motion: zero.
 
-**s146 cost zero source motion.** `typecheck/unit_context_discard.lu`,
+**wolf-lang#288 cost zero source motion.** `typecheck/unit_context_discard.lu`,
 `conc/chan_send_closed_row.lu` and `conc/spawn_tail_send_raised_row.lu` all
 matched at first sight with the 0.1.31 binary at the new pin, as did
 `grammar/match_switch.lu` (#286). `[type.unit.discard]`'s reading was chosen
@@ -3355,11 +3355,11 @@ scope, 42 conservatism and 16 dynamic counterparts unmoved. Mismatches 4 -> 1
 
 ## 0.1.31 — 2026-09-10
 
-THE TAIL IS CHECKED (is43). Pin `2c03ed9` -> `4c60946` — **the v0.2.9 tag**,
+THE TAIL IS CHECKED (#82). Pin `2c03ed9` -> `4c60946` — **the v0.2.9 tag**,
 not a dev stamp. The sprint said the pin need not move, and for three of the
 four items it did not need to: the clauses items 1 and 3 mirror are already at
-`2c03ed9`. #78's are not. wolf-lang#278 is spec commit `8d1e003`, s145 merged
-after is42 pinned, and it is not an ancestor of `2c03ed9`, so the char rows
+`2c03ed9`. #78's are not. wolf-lang#278 is spec commit `8d1e003`, wolf-lang#279 merged
+after #80 pinned, and it is not an ancestor of `2c03ed9`, so the char rows
 could not be mirrored without the pin that carries them — and the vendored
 corpus would have kept pinning `fail(E0409)` on a program the compiler runs.
 The delta is four files: `spec/10-types.md`, `spec/anchors.json` (446 -> 448,
@@ -3464,8 +3464,8 @@ gains a first line saying directives start with `:`.
 
 ## 0.1.30 — 2026-09-09
 
-THE MIRROR LETS `else` START A LINE (is42). Pin `e9a17cb` -> `2c03ed9`,
-wolf-lang trunk past the s144 merge, **dev-stamped**: v0.2.9 is r13's and is
+THE MIRROR LETS `else` START A LINE (#80). Pin `e9a17cb` -> `2c03ed9`,
+wolf-lang trunk past the wolf-lang#277 merge, **dev-stamped**: v0.2.9 is r13's and is
 being cut in parallel, and the clauses this sprint mirrors do not exist at
 v0.2.8, so the sha is the only pin this repository can record. Three rulings,
 four witnesses, and **every one of the four is byte-identical from here**. The
@@ -3495,15 +3495,15 @@ first. (The prediction's other miss was smaller and in the same direction:
 there is no E-table in this repository's manual to move a row out of.)
 
 **`[conc.chan.close]` spells `closed` and `cancelled` (wolf-lang#273,
-wolf-interp#76).** is41 filed the posture with four line numbers attached and
-s144 ruled against this machine's spelling — the same shape as
+wolf-interp#76).** #74 filed the posture with four line numbers attached and
+wolf-lang#277 ruled against this machine's spelling — the same shape as
 `[mem.str.parse]` one wave earlier, and W0603's same pact: a payload-free mark
 is a lowercase bare word, CapCase names a payload's type. `recv`'s row is
 `T ! {closed, cancelled}`, `{err}` renders a caught row by its tag's name
 (`[type.interp.row]`), so the spelling was observable and `Closed` was a
 divergence rather than a detail. Four literals moved. The rename also found
 that this machine had never agreed with itself: the net tier has spelled the
-same condition `closed` since s39, and `err.is_cancelled()` compared against
+same condition `closed` since wolf-lang `dae8ea0`, and `err.is_cancelled()` compared against
 `"cancelled"` — a predicate that could not answer true for any value
 `cancelled_error()` ever minted.
 
@@ -3518,7 +3518,7 @@ with them, the second CapCase payload-free mark on the builtin surface and the
 last. The subscript `xs[i]` stays the faulting twin, and a test now says so,
 because "these reads never fault" is the sentence a later reader over-applies.
 All four cite `Rule::ErrUnion`, which is what `[mem.str.get]`'s identical miss
-has cited since is22; the reason names `[mem.list.pop]` so a `--trace` carries
+has cited since `17c5318f`; the reason names `[mem.list.pop]` so a `--trace` carries
 the clause.
 
 Two tests lost their provocation and neither lost its claim. Both halves of the
@@ -3543,12 +3543,12 @@ and it is the next lane's.
 
 ## 0.1.29 — 2026-09-09
 
-THE MIRROR SPELLS `parse` (is41). Pin `5c729e8` -> `e9a17cb`, wolf-lang trunk
-past the s143 merge, **dev-stamped**: v0.2.9 is not cut this wave, and the
+THE MIRROR SPELLS `parse` (#74). Pin `5c729e8` -> `e9a17cb`, wolf-lang trunk
+past the wolf-lang#272 merge, **dev-stamped**: v0.2.9 is not cut this wave, and the
 clauses this sprint mirrors do not exist at v0.2.8 — `5c729e8` is an ANCESTOR
 of the merge that lands them, so the newest tag has nothing to mirror and the
 sha is the only pin this repository can record. `e9a17cb` is `3103577` (the
-s143 merge) plus one bench-only commit that folds the five new witnesses into
+wolf-lang#272 merge) plus one bench-only commit that folds the five new witnesses into
 the per-file IR-volume record; the `spec/` and `corpus/` trees are
 byte-identical at the two shas, which is why the pin moved to the later one
 for free. Two families ruled, and the two halves priced in opposite
@@ -3557,7 +3557,7 @@ directions.
 **`[mem.str.parse]` — `to_int`'s row is the mark `parse` (wolf-lang#265,
 wolf-interp#71).** `str.to_int()` was served by every implementation and ruled
 by none: this one since before 0.1.13, wolf-std's corpus, the book's first
-chapter, and both compiler tiers from s142 — which copied the spelling from
+chapter, and both compiler tiers from wolf-lang#269 — which copied the spelling from
 here. The clause writes the family down and renames the row on the way past.
 `NotAnInt` was the ONE CapCase payload-free tag on the builtin surface, and the
 language's own pact says payload-free marks are lowercase bare words while
@@ -3585,7 +3585,7 @@ again in value position building a `str`), `conc/reason_interp.lu`
 `conc/chan_param_for.lu` printed their pinned `stdout` exactly;
 `grammar/else_default.lu` printed it but for the mark. The only edits under §4c
 are CITATIONS: `Rule::StrInterp` retires the forward-namespace `str.interp`
-for the registered `[type.interp.value]` — the is26 move at a second address,
+for the registered `[type.interp.value]` — the lupin 0.1.15 move at a second address,
 and the forward-debt list falls from nine rows to eight — and E0412/E0413 cite
 the clause that now rules a format spec on a hole. `[type.interp.none]` is
 uncitable by construction: it says a conformance witness may not interpolate a
@@ -3605,7 +3605,7 @@ choose for the spec. The closed-channel row is `Closed` here
 the same question; `List.pop()` on an empty list traps `bounds` here
 (`src/eval/builtin.rs:1181`) where the compiler answers the `none` row.
 `docs/divergence-log.md` carries both postures with the line numbers, and the
-cost of each ruling, so s144 can rule with the numbers in front of it.
+cost of each ruling, so wolf-lang#277 can rule with the numbers in front of it.
 
 Census at this pin: 514 -> **517** files / 480 -> **483** entries / 34 members;
 368 -> **371** reach `run` and 358 -> **361** match — the three new witnesses
@@ -3623,12 +3623,12 @@ ledger unmoved at 126.
 
 ## 0.1.28 — 2026-09-09
 
-THE SCHEDULE IN THE MIRROR (is39). Pin `398e5f5`, wolf-lang **v0.2.6**, the tag
+THE SCHEDULE IN THE MIRROR (#65). Pin `398e5f5`, wolf-lang **v0.2.6**, the tag
 itself. The delta is one corpus file and two anchors, and the reading that
 matters is what is NOT in it.
 
 **wolf-lang#64 — `sched` — is deferred, deliberately, and the deferral has
-teeth.** s139 ruled `spec/07-schedule-points.md` normative and admitted `sched`
+teeth.** wolf-lang#248 ruled `spec/07-schedule-points.md` normative and admitted `sched`
 (anchors 424 -> 431, additive). That landed at `ed8f526`, **one merge after the
 `v0.2.6` tag**: at `398e5f5` the `[conf.anchor.ns]` list registers eleven
 namespaces and `anchors.json` publishes **zero** `sched.*`. So this machine's
@@ -3636,7 +3636,7 @@ eleven are exactly right at this pin, and a twelfth entry would put this side
 on the *permissive* half of the very silence `[conf.anchor.ns.admit]` was
 written to stop — the #239 shape, which this list wore for four pins with
 `diag`, `ct`, `type` and `os`. The clause says a namespace is admitted **in one
-change or not at all**; the one change is s139's, and it is not at this pin.
+change or not at all**; the one change is wolf-lang#248's, and it is not at this pin.
 
 What lands instead is the gate that was missing on both sides:
 `tests/anchor_admission.rs` reads `[conf.anchor.ns]` out of the pinned spec and
@@ -3645,16 +3645,16 @@ registered set against the namespaces `anchors.json` actually publishes, **both
 ways** again — every registered namespace publishes, every published namespace
 is registered. Until now that list was a hand-copy kept honest by whoever
 bumped the pin noticing, which is precisely the defect #120, #239 and #246 each
-name. The s139 clause text ships beside it as a planted control, so the
+name. The wolf-lang#248 clause text ships beside it as a planted control, so the
 deferral is checkable *now*, and the moment the pin advances the gate goes red
 until `REGISTERED_NAMESPACES` grows `sched` and its length in the type.
 
-**#242 is taken, and is38's reason for deferring it does not survive contact.**
+**#242 is taken, and `4d64d901`'s reason for deferring it does not survive contact.**
 `[os.net.accept]` arrives at this pin and names the checked machine directly:
 "its budgeted accept polls a non-blocking listener and retries `would_block`
 against the same budget". **Nothing moved to meet it** — `poll_accept` answers
 `Poll::NotYet` on `WouldBlock` and `net_park` measures one `started` against
-one `armed(fd)`, which has been the posture since is18. The clause's arrival is
+one `armed(fd)`, which has been the posture since `e2dbd40d`. The clause's arrival is
 what makes it testable rather than incidental, and it is now tested the hard
 way: **a lost race needs two HANDS, not two PROCESSES.** Two tasks in one
 `scope` accepting one listener, one dial — one takes it, the other's
@@ -3662,9 +3662,9 @@ way: **a lost race needs two HANDS, not two PROCESSES.** Two tasks in one
 budget the call began with**, not a fresh one (`tests/net_accept_race.rs`,
 which asserts the elapsed bound because a count alone would not separate
 same-budget from re-armed). The corpus witness `net/accept_race.lu` reaches for
-`os_spawn_with` with a non-empty inherit set and is refused BY NAME with s137's
+`os_spawn_with` with a non-empty inherit set and is refused BY NAME with wolf-lang#240's
 own construct string — a verdict, never the `unsupported` ROW, which would be a
-claim about the host — so it ledgers **out-of-scope**, which is the row s138's
+claim about the host — so it ledgers **out-of-scope**, which is the row wolf-lang#244's
 own directive anticipated for this machine.
 
 Census at this pin: 507 -> **508** files / 473 -> **474** entries / 34 members;
@@ -3695,40 +3695,40 @@ with the pin-equality refusal that keeps it from going stale, the per-host
 record set the os tier requires, and the honest boundary that it closes the
 regression half and not the exploratory one.
 
-THE MIRROR WRITES VECTORED (is40). Pin `398e5f5` -> `5c729e8`, wolf-lang
+THE MIRROR WRITES VECTORED (#70). Pin `398e5f5` -> `5c729e8`, wolf-lang
 **v0.2.8**, the tag itself. The mirror was written against trunk `bd7caff`
-(the s141 merge) because **`v0.2.7` could not carry it**: `b482c52` is an
+(the wolf-lang#262 merge) because **`v0.2.7` could not carry it**: `b482c52` is an
 ANCESTOR of `b3208b6`, the commit that lands the clauses, so the newest tag at
 the time had nothing to mirror. r11 cut v0.2.8 during the sprint and the pin
 moved to it before anything was committed, so the tag is the only pin this
-repository records — and it brings s142 along, which cost this side nothing it
+repository records — and it brings wolf-lang#269 along, which cost this side nothing it
 had not already paid.
 
 Census at this pin: 508 -> **514** files / 474 -> **480** entries / 34
 members; 363 -> **368** reach `run` and 353 -> **358** match, which is five of
 the six new witnesses and nothing else moving — 16 dynamic counterparts and 42
-conservatism unmoved, 62 -> **63** out of scope (s142's `fs/fstat.lu`, which
+conservatism unmoved, 62 -> **63** out of scope (wolf-lang#269's `fs/fstat.lu`, which
 this machine declines by design), and the one standing walk mismatch is still
 DIV-2026-019. Anchors **424 -> 436** with the key sets diffed both ways
 (twelve added, **nothing dropped, no owner changed**) and the ratchet floor
-187 -> **192**: five rather than twelve, because three of s141's anchors are
+187 -> **192**: five rather than twelve, because three of wolf-lang#262's anchors are
 cited by the witness that ships with each, the fourth is `sched.stable` whose
-citation arrives with the pin, and the fifth is s142's `os.fs.fstat` —
+citation arrives with the pin, and the fifth is wolf-lang#269's `os.fs.fstat` —
 coverage counts the CITATION, so a witness this machine declines still covers
-its clause. The six remaining `[sched.*]` and s142's `[os.fs]` section heading
+its clause. The six remaining `[sched.*]` and wolf-lang#269's `[os.fs]` section heading
 are published and uncited, which is a document outrunning the corpus that
 names it and not a gap. Distinct `conforms:` tags 289 -> **294**; bundle 546
 -> **552** programs and 512 -> **518** records over 563 -> **569** files;
 conservatism ledger 124 -> **126**.
 
-**s142 arrives with the tag and asks for nothing.** `strings/to_int.lu` and
+**wolf-lang#269 arrives with the tag and asks for nothing.** `strings/to_int.lu` and
 `rows/to_int_not_an_int.lu` (wolf-lang#263) are twenty-three readings of
 `str.to_int` row for row, and both run and match here — because
 wolf-interp#69 landed first, below. `fs/fstat.lu` (`[os.fs.fstat]`,
 wolf-lang#261) is a stat on an open HANDLE, and it ledgers out-of-scope with
 the rest of `corpus/fs/`: this machine has no filesystem by design
 (wolf-interp#18 item 6), which is a verdict and not an absence. Zero source
-motion for the s142 delta.
+motion for the wolf-lang#269 delta.
 
 **`net_writev` and `net_nodelay` (`[os.net.writev]`, `[os.net.nodelay]`,
 wolf-lang#254 / wolf-interp#67).** The gathered write sends every part in
@@ -3764,15 +3764,15 @@ and `io` where it does not, read out of `builtin::declared_row` so a call
 cannot hold two opinions about its own row. The clause states the coarsening
 in those words; the bug was older than the clause that exposed it.
 
-**`sched` is admitted, in the same change as the pin that carries it.** is39
-deferred the namespace because s139 admitted it one merge AFTER the `v0.2.6`
+**`sched` is admitted, in the same change as the pin that carries it.** #65
+deferred the namespace because wolf-lang#248 admitted it one merge AFTER the `v0.2.6`
 tag, and mechanized the deferral so it could not go inert. This pin is past
 `ed8f526`: the pinned `[conf.anchor.ns]` registers twelve namespaces,
 `anchors.json` publishes seven `sched.*`, and `corpus/test/conc_schedules_test.lu`
 now carries a real `conforms: … sched.stable` tag instead of the prose comment
 it wore before. Both gates went red on the pin bump alone and green on the
 admission — which is the deferral working, not a lucky catch — and the planted
-s139 control is kept rather than deleted, with its assertion flipped.
+wolf-lang#248 control is kept rather than deleted, with its assertion flipped.
 
 **wolf-interp#68 — the D57 suffix can go stale, and in a WORKTREE the
 invalidation set was empty outright.** r10 found `target/release/lupin`
@@ -3812,7 +3812,7 @@ harness scores a timeout as a verdict, and that is right for a program the
 counterparty finishes and this machine does not. It is not right when the only
 thing that produced it is the profile: `memory/byte_list_ledger.lu` is under a
 second at `--release` and was still running at 60 against a 30-second budget
-under `debug`, and is38 wrote that row down as a load artefact because nothing
+under `debug`, and `4d64d901` wrote that row down as a load artefact because nothing
 in the output could tell it apart from a divergence. Of #63's three
 dispositions, a per-row budget is the weakest and the issue says so — it makes
 one row pass and leaves the cliff unnamed for the next allocation-heavy
@@ -3827,7 +3827,7 @@ taking it does not restore the silence — the warning names the build, every
 divergence carries `x-self-profile`, on the release side too, and the
 `harness profile:` line prints on every run.
 
-**wolf-interp#69 (wolf-lang#263, s142) — `str.to_int` minted an `int` that is
+**wolf-interp#69 (wolf-lang#263, wolf-lang#269) — `str.to_int` minted an `int` that is
 not one.** `int` is 64
 bits, signed and checked; `to_int` parsed into an `i128`, so
 `"9223372036854775808"` answered a value no `int` can hold. Nothing rejected
@@ -3843,14 +3843,14 @@ corpus from here.
 
 ## 0.1.27 — 2026-09-06
 
-THE CORES IN THE MIRROR (is38). r08 shipped a server's other half: several
+THE CORES IN THE MIRROR (`4d64d901`). r08 shipped a server's other half: several
 processes holding one listening address, a parent handing a listener down to
 its children, one call that waits on a whole SET of sockets instead of
 time-slicing across them, and a program that can ask how many cores it may
 actually be scheduled on. This release is the reference interpreter catching
 up to all five anchors at once, and the half worth reading is that catching
 up does not mean serving everything. Two of the five are refused BY NAME
-here, in s137's own words, because the reason the checked machine refuses
+here, in wolf-lang#240's own words, because the reason the checked machine refuses
 them is the reason this machine does.
 
 Released against pin `6ade878`, wolf-lang v0.2.5, the tag itself; trunk's
@@ -3894,7 +3894,7 @@ merely on a relation. A host that cannot answer is the `io` row and never a
 silent 1; the distinction #233 was filed about, kept where a program can act
 on it.
 
-s90's `os_exe()` lands beside it, because the corpus calls it for the first
+wolf-lang `17ba766`'s `os_exe()` lands beside it, because the corpus calls it for the first
 time at this pin: `net/inherit_listener.lu` re-executes itself. The honest
 answer here is this binary (`lupin` is the process that is running, and a
 wolf program it interprets has no separate image) and the witness asserts a
@@ -3902,11 +3902,11 @@ predicate over the answer, never a path.
 
 ### Readiness over a set (`[os.net.wait]`, wolf-lang#127)
 
-`net_wait(fds, deadline_ms)` is the one s137 clause that names no host and
+`net_wait(fds, deadline_ms)` is the one wolf-lang#240 clause that names no host and
 no refusal, so it serves on every lane this machine has. There is no
 `poll(2)` to reach from here (this crate forbids `unsafe` and `std::net`
 exposes no readiness surface), so the question is asked of each socket in
-turn, on the non-blocking handles this machine has held since is18:
+turn, on the non-blocking handles this machine has held since `e2dbd40d`:
 
 - a listener by accepting and HOLDING the connection: `net_accept` takes it
   back before it touches the socket;
@@ -3955,7 +3955,7 @@ answer either. Non-loopback stays refused by name, and `backlog` is a hint
 ### The two constructs refused BY NAME (`[os.proc.inherit]`, wolf-lang#235)
 
 `net_adopt_listener(fd)` and a non-empty `os_spawn_with` inherit set
-decline here, with the construct strings s137 published for the checked
+decline here, with the construct strings wolf-lang#240 published for the checked
 machine, verbatim:
 
 ```
@@ -3979,10 +3979,10 @@ the spawn's own row.
 
 ### wolf-lang#228 / DIV-2026-021 — the locus row gets a gate, not a ruling
 
-is38 offered two branches: implement the span comparison at that rung so the
+`4d64d901` offered two branches: implement the span comparison at that rung so the
 row becomes measurable, or rule the divergence and close it.
 
-The first is already done and has been since is01. `compare::compare` and
+The first is already done and has been since `4d9ed236`. `compare::compare` and
 `differ::compare_deep` compare the first diagnostic's code AND span at every
 rung through `mem`, and `lupin diff-run` reports the row today. r08's "no
 harness surfaces it" is true of the harness it was written about
@@ -4033,7 +4033,7 @@ still a fact about the pair.
 
 ## 0.1.26 — 2026-09-04
 
-THE BYTE HAS A DOMAIN (is37). Last release gave this machine the byte TYPE
+THE BYTE HAS A DOMAIN. Last release gave this machine the byte TYPE
 and left the DOMAIN to the compilers. sc35 measured what that cost:
 `push(256)` into a `List[byte]` stored 256, an un-cast `int` flowed into a
 byte slot, and eight wolf-std rows carried `divergent(…)`, the word for "the
@@ -4041,7 +4041,7 @@ compilers refuse this at typecheck and the interpreter runs it to an honest
 end", used for the first time outside the take-mode pair. All eight flip to
 agreement here, and two more rows with them.
 
-Released against pin `982f857`, wolf-lang v0.2.4; unchanged: s137 has not
+Released against pin `982f857`, wolf-lang v0.2.4; unchanged: wolf-lang#240 has not
 merged, and trunk's head (`1323c4e`, the r07 merge) is tree-identical to the
 tag, so there was nothing newer to take. Census at this release: 503 files /
 469 entries / 34 members; 360 reach run, 350 match (348 at 0.1.25), 16
@@ -4076,7 +4076,7 @@ answers.
     `net_read_bytes` hand back lists carrying it, and an `int` reaching a
     byte element is refused by name. A static property never becomes a trap
     here, so the answer is `unsupported` naming E0401, the same posture
-    is36's byte-place rule takes, which stays where it is for the flows the
+    lupin 0.1.25's byte-place rule takes, which stays where it is for the flows the
     static pass declines to guess about.
 - `[type.byte.op]`'s widening is the guard rail, and it was measured. `b +
   1` is an `int` by clause, so the pass says nothing about it (verified
@@ -4110,7 +4110,7 @@ answers.
 - wolf-interp#59 closes by measurement, not by assertion. D74's three layout
   rules landed at 0.1.25; this release verified them on both machines rather
   than taking the release note's word, and pinned the result in a test that
-  reads the corpus. All five of s136's witnesses answer wolfc's code at
+  reads the corpus. All five of wolf-lang#236's witnesses answer wolfc's code at
   wolfc's span: E0103 `[437,441]` and `[598,601]`, E0104 `[520,526]`, E0105
   `[575,583]`, E0101 `[1566,1568]`. The issue's own table (this machine's
   invented E0109 at `[31,49]` against wolfc's E0103 at `[31,35]`) has no
@@ -4120,10 +4120,10 @@ answers.
 
 ## 0.1.25 — 2026-09-03
 
-THE BYTE ARRIVES (is36). Last release deferred `byte` by name: D72 had ruled
-the scalar in and s135 had not merged, so this machine answered E0301
+THE BYTE ARRIVES. Last release deferred `byte` by name: D72 had ruled
+the scalar in and wolf-lang#229 had not merged, so this machine answered E0301
 ("nothing with this name is in scope") to every program that wrote the type.
-s135 and s136 merged together, and this release is the mirror catching up to
+wolf-lang#229 and wolf-lang#236 merged together, and this release is the mirror catching up to
 both halves at once: the type, its two casts, its widening operators and its
 octet compares; the producers that speak it; the 1-byte ledger slot the
 whole ruling exists for; the unix-domain socket family beside them; and
@@ -4161,13 +4161,13 @@ and not one stopped.
   into an empty list and trapped `bounds`, which is a true statement about a
   program that should never have been admitted. Both are refused by name
   now, which is where this machine's type mismatches live (its `char` twins
-  have sat there since s121).
+  have sat there since wolf-lang `a900b8c`).
 - The producers speak `List[byte]` (wolf-lang#231). `str.bytes()`,
   `str_from_utf8`, `net_read_bytes` and `net_write_bytes` (the four of the
   eight this machine serves) are declared over the octet type, so a net echo
   hands its read straight to its write and converts nothing, because the
   types agree. The other four are the `fs_*` byte calls, which are not here
-  and never were: this machine declines the whole s38 fs surface by design
+  and never were: this machine declines the whole wolf-lang `5be3dd2` fs surface by design
   (wolf-interp#18 item 6), so `fs/bytes_dirs.lu` and
   `memory/byte_producers_ledger.lu` stay out of scope for the FS tier and
   not for the byte one.
@@ -4182,7 +4182,7 @@ and not one stopped.
   pays no growth history at all. The relations are what the clause compares
   and the units are per-tier, so it is a coincidence worth recording rather
   than a claim: this machine's 64 KiB byte push charges 131,120 (the number
-  s135 measured on the NATIVE arena, to the byte) and its exact-capacity
+  wolf-lang#229 measured on the NATIVE arena, to the byte) and its exact-capacity
   read charges 65,568 against native's 65,584, the two headers differing by
   sixteen.
 - The phantom 16× (wolf-lang#232). `s.bytes()` CONSUMED on the spot (a `for`
@@ -4200,7 +4200,7 @@ and not one stopped.
   ruling performed; E0104 is a content line sitting left of the margin;
   E0105 is a margin with the right number of whitespace bytes and the wrong
   ones, compared byte for byte so eight tabs against eight spaces is a fault
-  even though the widths agree. All five of s136's witnesses answer wolfc's
+  even though the widths agree. All five of wolf-lang#236's witnesses answer wolfc's
   code and wolfc's span exactly (`[437,441]`, `[598,601]`, `[520,526]`,
   `[575,583]`, `[680,694]`), measured against the counterparty at the pin,
   and `multiline_mixed_margin.lu` is the one that RAN here before, silently
@@ -4274,7 +4274,7 @@ and not one stopped.
 - The unix family broke clippy on a host that has no unix family. Three
   `std::path` imports and one `let Some(sock)` binding are used only inside
   `#[cfg(unix)]` arms, so on windows they are dead and `-D warnings` is a
-  gate rather than a preference. Local green is not green, is35's lesson in
+  gate rather than a preference. Local green is not green, lupin 0.1.24's lesson in
   a different shape, and the answer is the same one: the check that finds it
   runs BEFORE the push. `cargo clippy --target x86_64-pc-windows-msvc
   --all-targets -- -D warnings` reproduces the runner's verdict on a laptop
@@ -4291,7 +4291,7 @@ and not one stopped.
 
 ## 0.1.24 — 2026-09-02
 
-THE BYTE IN THE MIRROR (is35). A diagnostic code is a name two machines say
+THE BYTE IN THE MIRROR. A diagnostic code is a name two machines say
 to each other, and this release is about one that meant two things. lupin
 answered E0103 for an escape wolf does not have (`"a\qb"`), while
 `[gram.lex.str.escape]` had read "any other `\` is E0101 at the escape"
@@ -4380,7 +4380,7 @@ field that moved anywhere is one file's human-only `x-unsupported` sentence.
   green.
 - Two waivers retire; the eighth row gets its own name. DIV-2026-020 closes
   where wolf-lang#220's own closing comment said it would, D71 ruled the
-  span IS the offending token, s134 aligned wolfc, and seven of its eight
+  span IS the offending token, wolf-lang#221 aligned wolfc, and seven of its eight
   files are byte-identical here now. The eighth was never the width
   question: `grammar/let_group_bare_tuple.lu` is `fail(E0201)@parse` on both
   machines, ten bytes apart, on every tier, this one at the comma in `let a,
@@ -4397,15 +4397,15 @@ field that moved anywhere is one file's human-only `x-unsupported` sentence.
   nothing this sprint wrote caused the drop, taking the pin did.
   Conservatism 251/215/215. Everything still gating is older than this
   sprint.
-- `byte` is DEFERRED to is36, by name. D72 rules the byte-width scalar and
-  assigns the landing to wolf-lang s135, with this lane mirroring it. s135
+- `byte` is DEFERRED to lupin 0.1.25, by name. D72 rules the byte-width scalar and
+  assigns the landing to wolf-lang#229, with this lane mirroring it. wolf-lang#229
   has not merged, checked at the pin step and again at the release commit:
   `origin/trunk` at `5241ab7`, no `s135` branch, no open PR, wolf-lang#203
   still OPEN, so nothing here parses the type name, sizes a 1-byte ledger
-  slot, or implements the casts. is36 takes it at whichever pin carries
-  s135.
+  slot, or implements the casts. lupin 0.1.25 takes it at whichever pin carries
+  wolf-lang#229.
 - Pin, census, ratchets. Pin `8cda3aa` -> `3befc3e`. Corpus 482 -> 486:
-  #215's multiline pair and s134's two-file `conc/proc_cross_module/`, the
+  #215's multiline pair and wolf-lang#221's two-file `conc/proc_cross_module/`, the
   first MULTI-FILE addition in four pins, so members move too (33 -> 34).
   Anchors 411, diffed both ways, nothing gained, nothing dropped, which is
   the #177 check run rather than assumed. Coverage ratchets 175 -> 176:
@@ -4415,9 +4415,9 @@ field that moved anywhere is one file's human-only `x-unsupported` sentence.
 
 ## 0.1.23 — 2026-09-02
 
-THE LETTERS IN THE MIRROR (is34). Three letters came back from r05 with
+THE LETTERS IN THE MIRROR. Three letters came back from r05 with
 v0.2.2, and the one that mattered was a sentence about death: a trap runs no
-`defer` or `errdefer`, anywhere. is33 implemented the proc half of
+`defer` or `errdefer`, anywhere. lupin 0.1.22 implemented the proc half of
 `[conf.trap.exit]` and left the ROOT path alone by name, because the clause
 ruled the proc and was silent about the root, the correct posture when the
 spec is the defendant. wolf-lang#209 closed that silence the consistent way,
@@ -4451,7 +4451,7 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
   guard, one sentence. `eval_block`'s trap arm drops its `inside_proc()`
   half, so the same rule governs both domains: inside a proc the trap is
   contained at the boundary and runs the killed-proc sequence below it
-  (s132's amendment, unchanged); in the root domain death is immediate and
+  (wolf-lang#204's amendment, unchanged); in the root domain death is immediate and
   the pending scope-exit effects of the trapping scope and of every scope
   enclosing it are abandoned. A trap is not an error value and never
   unwinds (`[abi.native.nounwind]`); effects that had already run, ran.
@@ -4546,19 +4546,19 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
 
 ## 0.1.22 — 2026-09-01
 
-THE MIRROR HOLDS (is33). The region cap lands whole-pipe, and with it the
+THE MIRROR HOLDS. The region cap lands whole-pipe, and with it the
 last thing lupin 0.1.21 deferred by name: `region r(cap: n)` bounds a
 region's ledger, a charge past the budget is `trap(alloc-contract)` at the
 allocating site, and inside a proc that trap is contained at the boundary
-and reaches the join as `fault(alloc-contract)`, s132's ruled shape for
+and reaches the join as `fault(alloc-contract)`, wolf-lang#204's ruled shape for
 `[mem.region.cap.1-3]` and `[conc.proc.exit]` (D68, wolf-lang#187, now
 closed). All three of the wave's cap witnesses flip from parse-refusal to
 running, and they compare relations rather than byte counts for the reason
 the account witnesses did: the clause denominates the budget in each tier's
 own ledger units, and wolf-lang#203 measured an order of magnitude between
 ledger units and payload bytes. Released against pin `2bfbe5e`, wolf-lang
-trunk's head, the s132 merge; no `v0.2.2` tag existed at the release step,
-so the merge sha is the pin (the is31 check-the-tag pattern). And the
+trunk's head, the wolf-lang#204 merge; no `v0.2.2` tag existed at the release step,
+so the merge sha is the pin (the lupin 0.1.20 check-the-tag pattern). And the
 release now HAS binaries: wolf-interp had no dist workflow at all, so 0.1.22
 is the first lupin with archives on its release page for all four tier-1
 hosts, including the `lupin.exe` the learners' path has been waiting for.
@@ -4594,7 +4594,7 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
   two-token shape `cap` `:` inside a region's parenthesis opens the clause,
   so `let cap = 7` and `region cap { }` are untouched.
 - The contained trap is `fault(kind)` (`[conc.proc.exit]`). This machine has
-  contained proc traps since is06 and spelled the reason `error("trap",
+  contained proc traps since `859df403` and spelled the reason `error("trap",
   kind)`, which made a crash answer `is_error()` true, a class error the
   amended clause names. The fifth member of the closed set is now its own
   reason: the join reads `is_fault()` for the class and
@@ -4611,7 +4611,7 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
   cannot free anything (it never touches the store) and so delivered
   first; reasons are now PARKED with the exit's message and vector
   clock, handed back with the regions, and published once the memory is
-  back. s132 measured the reverse order as a live monitor race on the
+  back. wolf-lang#204 measured the reverse order as a live monitor race on the
   native machine; lupin's cooperative baton HID the same window rather
   than closing it, and a hidden window is still a window.
 - Below the boundary, no further user code. Containment runs the killed-proc
@@ -4627,7 +4627,7 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
 - D69's twin check, no code. lupin already refuses lax literal and closure
   separators, and the span parity is the interesting half: `Point { x: 1 y:
   2 }` reports at `y` (18:26) and `fn(a b)` at `b` (14:18), the token the
-  missing comma should PRECEDE, byte-for-byte where s132 measured wolfc
+  missing comma should PRECEDE, byte-for-byte where wolf-lang#204 measured wolfc
   pointing. This parser's letter was the measured one, as it was for D67's
   trio at the previous pin.
 - The dist lane exists (D57). wolf-interp had no release workflow;
@@ -4640,7 +4640,7 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
   and smoke-run before it can reach the release page. `.zip` on
   Windows, `.tar.gz` elsewhere, one directory each; on Windows the bare
   `lupin.exe` is uploaded beside the archive so a learner-facing page
-  can link one URL (wolf-web ww09).
+  can link one URL (wolf-web#6).
 - The differential, before and after. The five entries the pin
   adds, at 0.1.21's binary and at this release:
 
@@ -4666,9 +4666,9 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
 
 ## 0.1.21 — 2026-09-01
 
-THE LEDGER IN THE MIRROR (is32). The region machine learns to say how much
+THE LEDGER IN THE MIRROR. The region machine learns to say how much
 it has charged: `region_bytes(r)` and `live_region_bytes()` land against
-`[mem.region.account.1/.2]` (s131, wolf-lang#187), and the interesting part
+`[mem.region.account.1/.2]` (wolf-lang#202, wolf-lang#187), and the interesting part
 is *what the two machines are allowed to disagree about*. The clause leaves
 the UNITS per tier ("what charges, and by how much, are
 implementation-measured facts per tier, not comparison surface") and pins
@@ -4677,9 +4677,9 @@ native tier's is alignment-rounded arena storage, the checked machine's is
 its shadow memory, the three numbers differ, and the two witnesses still
 agree byte for byte, because what they print is booleans. That is the
 differential working as designed rather than in spite of a divergence.
-Released against pin `e6cf24e`, wolf-lang trunk's head, the s131 merge plus
+Released against pin `e6cf24e`, wolf-lang trunk's head, the wolf-lang#202 merge plus
 the 2026-09-01 ledger ritual; the newest tag `v0.2.1` sits seven commits
-behind it, so the merge sha is the pin (the is31 check-the-tag pattern).
+behind it, so the merge sha is the pin (the lupin 0.1.20 check-the-tag pattern).
 Census at this release: 474 files / 441 entries / 33 members; 345 reach run,
 324 match, 16 dynamic counterparts, 42 conservatism, 58 out of scope, and
 the one standing mismatch is still DIV-2026-019, filed. Every one of the 463
@@ -4706,10 +4706,10 @@ files carried over from 0.1.20 is verdict-IDENTICAL, class for class.
 - Birth-region attribution. A container's storage charges the region that
   was ambient at its ALLOCATION site, not the one ambient at the push,
   `[mem.region.create.3]`'s rule, which this machine has carried on
-  `Value::home` since is16. Growing a root-born list inside `in r { … }`
+  `Value::home` since `859a23b9`. Growing a root-born list inside `in r { … }`
   moves `r`'s ledger not one byte.
 - What a byte means here, written down. There is no arena in this machine:
-  is02 made a `Value` a plain owned Rust tree, so the real bytes are the
+  `2db56b73` made a `Value` a plain owned Rust tree, so the real bytes are the
   Rust allocator's business and would be neither stable across builds nor
   meaningful to a wolf program. `eval::region::ledger` therefore models the
   storage the same program would take in a compiled arena (a 16-byte grain,
@@ -4786,14 +4786,14 @@ files carried over from 0.1.20 is verdict-IDENTICAL, class for class.
 
 ## 0.1.20 — 2026-08-31
 
-THE ARMS AGREE (is31). Match arms take the product domain, and with them the
+THE ARMS AGREE. Match arms take the product domain, and with them the
 last pattern asymmetry between the two machines closes: the c06 refusal
-family s130 retired on the compiler's side had a deliberately symmetric twin
-here, and it dies in the same motion (s130, wolf-lang#179). Released against
-pin `b80d239` (wolf-lang's s130 merge; no `v0.2.1` tag existed at the
+family wolf-lang#194 retired on the compiler's side had a deliberately symmetric twin
+here, and it dies in the same motion (wolf-lang#194, wolf-lang#179). Released against
+pin `b80d239` (wolf-lang#194 merge; no `v0.2.1` tag existed at the
 release step, so the merge sha is the pin, and the spec tree it carries is
 BYTE-IDENTICAL to 0.1.19's `83f83bb` (404 anchors, nothing gained, nothing
-dropped), s130's whole delta is lowering, corpus and CHANGELOG). Census at
+dropped), wolf-lang#194's whole delta is lowering, corpus and CHANGELOG). Census at
 this release: 463 files / 430 entries / 33 members; 338 reach run, 313
 match, 16 dynamic counterparts, 42 conservatism, 58 out of scope, and the
 one standing mismatch is still DIV-2026-019, filed. Every one of the 455
@@ -4861,15 +4861,15 @@ files carried over from 0.1.19 is verdict-IDENTICAL, class for class.
 
 ## 0.1.19 — 2026-08-31
 
-THE SHAPE BINDS (is30). Struct patterns land whole-pipe from the
-`[gram.pat.struct]` text alone (s129, wolf-lang#179), the destructure tier
+THE SHAPE BINDS. Struct patterns land whole-pipe from the
+`[gram.pat.struct]` text alone (wolf-lang#186, wolf-lang#179), the destructure tier
 they generalize learns the element-move discipline it owed since s128, and
-the s106 net byte tier resolves at last (F-0102). Released against pin
-`83f83bb` (wolf-lang's s129 merge, two bumps past 0.1.18's `addcd7f`) and
+the wolf-lang `7b5897b` net byte tier resolves at last (F-0102). Released against pin
+`83f83bb` (wolf-lang#186 merge, two bumps past 0.1.18's `addcd7f`) and
 the pin question 0.1.18 left open is closed twice over: the first bump
 (v0.2.0, `c88ab64`) retired the FILED_REGISTRY_HOLES waiver for
 wolf-lang#177 the day r03's spec-extract fix re-gained `gram.lex.ident` (403
-anchors, zero export notices), and the second bump took the s129 merge
+anchors, zero export notices), and the second bump took the wolf-lang#186 merge
 itself the moment it reached origin, so the full witness set rides the
 census (404 anchors, `+gram.pat.struct`). Census at this release: 455 files
 / 422 entries / 33 members; 329 reach run, 306 match, 15 dynamic
@@ -4897,7 +4897,7 @@ verdict-identical across the span except the two movers named below.
   empty (E0814)), never guessed past. Match ARMS defer symmetric with the
   compiler's own c06 product-domain refusal: the arm witness answers
   `unsupported` on both machines, and the two advance together the day the
-  product match domain lands. The ten-file s129 witness set compares clean
+  product match domain lands. The ten-file wolf-lang#186 witness set compares clean
   across the machines: six byte-identical agreements (the binder sweep and
   partial-live among them), one dynamic counterpart, two refusals-by-name,
   one unsupported-both-machines, zero divergences.
@@ -4920,7 +4920,7 @@ verdict-identical across the span except the two movers named below.
 
 ## 0.1.18 — 2026-08-30
 
-THE FIRST ARM YIELDS (is29). The two thrice-measured lupin-side correctness
+THE FIRST ARM YIELDS. The two thrice-measured lupin-side correctness
 debts behind wolf-std's four `divergent(…)` ledger rows, paid from the spec
 clauses and the F-0079 lineage, never from the compiler's source: a
 multi-arm handler over a BUILTIN-raised row took its first arm for every tag
@@ -4929,14 +4929,14 @@ rungs), executed here to its dynamic outcome (#48, wolf-std F-0098).
 
 Released against pin `addcd7f`, unchanged from 0.1.17; wolf-lang has no
 `v0.2.0` tag at this release, so the FILED_REGISTRY_HOLES waiver for
-wolf-lang#177 (`gram.lex.ident`) carries to is30 and the pin question
+wolf-lang#177 (`gram.lex.ident`) carries to lupin 0.1.19 and the pin question
 re-opens there. Every pre-existing corpus file is verdict-identical before
 and after every commit in this span: the judge counts are 310 run / 287
 match / 13 counterpart / 41 conservatism / 55 out of scope / 1 mismatch,
 byte-for-byte the 0.1.17 per-file table, three times over.
 
 - The row rides with the raising builtin (#47). The #29 mechanism at its
-  third address: entry-file raises discriminated (s70), imported-module
+  third address: entry-file raises discriminated (wolf-lang `feb29b8`), imported-module
   raises were fixed by 0.1.13's arm-selection pass (the row travels with the
   value), and a BUILTIN's raise carried `row: []`, so a handler's every
   lowercase arm read as a binding and the first arm matched every tag,
@@ -4949,7 +4949,7 @@ byte-for-byte the 0.1.17 per-file table, three times over.
   `-1`/`-9`) and hermetically on `env_get`'s two-tag row. The lint walk's
   `operand_row` reads the same table, so the static arm rule and the dynamic
   one keep answering alike. The spec pins none of these signatures, filed as
-  wolf-lang#181 per the is26 pattern rather than absorbed.
+  wolf-lang#181 per the lupin 0.1.15 pattern rather than absorbed.
 - Take-mode reuse joins the static rung (#48). The E1007 discipline at the
   moved place: an explicitly moded argument or receiver over a whole binding
   an earlier call-site `take` marker consumed is `fail(E1001)` at the reuse
@@ -4983,7 +4983,7 @@ built to read.
 
 ## 0.1.17 — 2026-08-29
 
-THE INTERPRETER KEEPS TWO PROMISES (is28). Two user-visible fixes,
+THE INTERPRETER KEEPS TWO PROMISES. Two user-visible fixes,
 both measured live on 0.1.16: a scratch directory where every file
 says `//! member: false` still collided on `main` (#49, the run-door
 half of D59 was never landed), and the origin marker the language
@@ -4993,7 +4993,7 @@ ran `grammar/index_origin_scopes.lu` to the WRONG answer
 (wolf-lang#169). Both promises implemented from the ruling texts and
 the spec clauses, never from the compiler's source.
 
-Released against pin `addcd7f` (the s126 wave; one bump, `e561c6f` →
+Released against pin `addcd7f` (the wolf-lang `c1ca543` wave; one bump, `e561c6f` →
 `addcd7f`). Corpus 422 → 430 files (397 entries + 33 members); coverage
 ratchets 157 → 159; anchors 396 → 397. All six run-reaching `index_origin_*`
 witnesses MATCH at first sight (including the byte-exact stdout pins on the
@@ -5056,15 +5056,15 @@ nothing else.
 
 ## 0.1.16 — 2026-08-28
 
-THE INTERPRETER NAMES THE LINE (is27, the lupin half of s125's trap-site
+THE INTERPRETER NAMES THE LINE (this release, the lupin half of wolf-lang `e561c6f`'s trap-site
 pair, sequenced after 0.1.15 as that contract required). At 0.1.15 a trap
 said `at 51..58`, byte offsets no editor jump-to and no human counts out
-(#158, measured in the s125 report). The renderer HAD the span; the gap was
+(#158, measured in the wolf-lang `e561c6f` report). The renderer HAD the span; the gap was
 purely rendering. This release renders it: implemented from
 `[conf.trap.render]`, never from the compiler's rendering (the independence
 doctrine).
 
-Released against pin `e561c6f` (the s122–s125 wave; one bump, `a900b8c` →
+Released against pin `e561c6f` (the wolf-lang `e7abf03` to wolf-lang `e561c6f` wave; one bump, `a900b8c` →
 `e561c6f`). Corpus 403 → 422 files (389 entries + 33 members, including the
 corpus's FIRST four bare members, D59); coverage ratchets 153 → 157; anchors
 393 → 396; twelve of the thirteen new run-reaching entries match at first
@@ -5083,7 +5083,7 @@ sight.
   wolf-std's runner parses records only, and a filtered `std-test`
   smoke against this build stayed green.
 - The two machines name the same place. `tests/faults/trap_site.lu` pins the
-  s125 witness shape: the trap expression sits at 6:5; the compiled tier
+  wolf-lang `e561c6f` witness shape: the trap expression sits at 6:5; the compiled tier
   reports `  at ./trap_site.lu:6:5` (`[conf.trap.report]`, exit 134) and
   this machine `[mem.ub.defined] at 6:5` (exit 3); the KIND is the contract,
   the statuses are per-machine documented facts (`[conf.trap.exit]`, D60;
@@ -5118,7 +5118,7 @@ sight.
 
 ## 0.1.15 — 2026-08-28
 
-THE SCALAR RELEASE (is26, one sprint behind s121/D58). At 0.1.14 the lexer
+THE SCALAR RELEASE (this release, one sprint behind s121/D58). At 0.1.14 the lexer
 refused `'` outright (`fail(E0101)`, "`'` begins no token"), so every char
 witness the compiler landed was wolfc-lane evidence only: wolf accepted
 programs its oracle could not even lex, the weakest position a differential
@@ -5126,7 +5126,7 @@ oracle can hold. This release teaches lupin the scalar, independently, from
 `[type.char]`, `[gram.lex.char]` and `[mem.str.chars]`, never from the
 compiler's source.
 
-Released against pin `a900b8c` (the s117–s121 wave; one bump, `90c90df` →
+Released against pin `a900b8c` (the wolf-lang `dde12aa` to wolf-lang `a900b8c` wave; one bump, `90c90df` →
 `a900b8c`). Corpus 385 → 403 files (374 entries + 29 member files), all 14
 new run-reaching entries matching at first sight because the scalar landed
 here BEFORE the bump; coverage ratchets 144 → 153. The seven char witnesses
@@ -5181,7 +5181,7 @@ holds 0 mismatches.
 
 ## 0.1.14 — 2026-08-27
 
-THE CATCH-UP RELEASE (r02, sprints is14 → is25). 0.1.13 shipped on
+THE CATCH-UP RELEASE (r02, sprints `34e8c512` to lupin 0.1.14). 0.1.13 shipped on
 2026-08-15, and then twelve sprints landed, 58 commits, with the upstream
 pin re-vendored eight times, while the version, this file, and the tag never
 moved. Two materially different interpreters could both answer `lupin
@@ -5190,7 +5190,7 @@ identifying a state. This entry is the correction, and it is honest about
 the gap: one release covering the whole span, grouped by theme, not twelve
 retroactive versions pretending each had shipped.
 
-Released against pin `90c90df` (the s114–s116 wave). The span advanced the
+Released against pin `90c90df` (the wolf-lang `d99d81a` to wolf-lang `90c90df` wave). The span advanced the
 pin `02c1e88` → `c9da6d9` → `b522b8a` → `1b149ba` → `87405ac` → `21b129e`
 → `da8582d` → `77466a3` → `90c90df`; each re-vendor sits under its
 sprint's merge in the log, and each registered what its wave demanded (the
@@ -5207,7 +5207,7 @@ file(s), 0 failure(s)), and the run-ledger holds 0 mismatches throughout.
   sibling reports a release build, which is the check that would have caught
   this whole gap on day one.
 
-- The divergence families closed from the slower side (is14–is17).
+- The divergence families closed from the slower side (`34e8c512` to `d5a02cff`).
   `?` keeps its widening promise (#33); the dispatch floor under an
   `impl` is the trait's default (#32); the list spine is copy-on-write
   and every write diverges its copy (#28); a container knows its home,
@@ -5218,33 +5218,33 @@ file(s), 0 failure(s)), and the run-ledger holds 0 mismatches throughout.
   refuses instead of answering (#36); prim impls dispatch, so the
   trait-qualified call reaches `impl Text for int` (#34).
 
-- The interpreter crossed behind: net, json, process (is18). The s39/s40 std
+- The interpreter crossed behind: net, json, process (`e2dbd40d`). The wolf-lang `dae8ea0` and `73ea338` std
   families run, sockets over `std::net` (nonblocking polls under the baton),
   the process trio over `std::process` (wait reaps, kill never tombstones),
   and the query tier on lupin's own RFC 8259 reading. Plus the twins: a
   nested named `fn` binds like a `let` (#38) and module identity is the full
   path, so same-leaf modules coexist (#39).
 
-- The literal tier and the width rules (is21, is23, D52/D54). Int literals
+- The literal tier and the width rules (`1f425c53`, `b682bcf3`, D52/D54). Int literals
   adopt a float expectation and the operator bridge propagates it (D54); a
   declared row resolves its tags one position wider, the D52 mirror;
   wrapping shift counts mask to the type's bit width (#42); the
   expected-type flow reaches container-argument position, so a full-range
   wrapping literal no longer traps there (#43).
 
-- The lint and arm corrections (is19, is24). E0812 lands
+- The lint and arm corrections (`67f58acf`, `7b136385`). E0812 lands
   (explicit-application arity is one count against another); W0316 is
   implemented, not absent; a match arm over a tag-shaped scrutinee
   resolves as the tag, not a binding (#44); the capture law healed with
   the arm fix and the `free_names` gap was filed rather than papered
   over (#45).
 
-- The scheduler keeps time (is20). A sleeping task parks and the
+- The scheduler keeps time (`ec4b9c45`). A sleeping task parks and the
   park bound is the earliest pending wakeup (#40); provenance prune
   revisits only dirty allocations, not the program's whole history
   (#41). The witnesses moved 503ms → 66ms and 279s → 3s.
 
-- The line editor (is25). The REPL prompt gets readline at a TTY:
+- The line editor. The REPL prompt gets readline at a TTY:
   history (JSON-line, capped, deduped, in the platform state dir),
   three-source TAB completion (surface names, never `f#N`), word/kill/
   case ops, `Alt-.` yank-last-arg cycling, and a Ctrl-C that cancels the
@@ -5254,7 +5254,7 @@ file(s), 0 failure(s)), and the run-ledger holds 0 mismatches throughout.
   carries the glue; the editor's own layer is pure logic with PTY
   keystroke evidence behind it. `:keys` lists the bindings. Also from
   the span: the REPL's trap-survival reminder prints once per session,
-  not once per trap (is22).
+  not once per trap (`17c5318f`).
 
 ## 0.1.13 — 2026-08-15
 
@@ -5432,15 +5432,15 @@ programs / 298 records.
   bump would make any resulting divergence un-bisectable.
 
 - The re-pin: `str_from_utf8` is the only implementation work the wave asked
-  for. Three new corpus files, one per sprint. s80's
+  for. Three new corpus files, one per sprint. wolf-lang `430f5a4`'s
   `memory/foreign_root_aliasing.lu` (the witness for a real miscompile,
   where the release tier answered `x=5 y=5` for a program whose answer is
   `x=5 y=7`) runs clean here at first sight and always did: there was never
   a bug on this side, because the aliasing question the optimizer got wrong
   is one an interpreter never has to ask. It is the cleanest demonstration
-  of what the oracle is for that this project has produced. s81's
+  of what the oracle is for that this project has produced. wolf-lang `e794ea7`'s
   `strings/equality_lanes.lu` likewise ran clean.
-- `str_from_utf8`, implemented against a spec that does not mention it. s81
+- `str_from_utf8`, implemented against a spec that does not mention it. wolf-lang `e794ea7`
   adds the language's first bytes-to-`str` path (the byte SOURCE to match
   s77's byte VIEW) and it validates, because an unchecked one is the forging
   hole for "every `str` is valid UTF-8". It has no `spec/` clause: it is
@@ -5461,7 +5461,7 @@ programs / 298 records.
   byte for byte: DIV-2026-017. Both machines now execute 117 (checked), 119
   (native) and 109 (release) of the 261 entries, up from 107/107/98, the
   counterparty reaches `run` on 130/125/115, up from 120/113/104. Upstream
-  s82 consumes these numbers; they moved, and the release lane moved most.
+  wolf-lang `f58da21` consumes these numbers; they moved, and the release lane moved most.
 - Known, and NOT this release's doing: the mutation arm of `fuzz_smoke` got
   slow at this pin. `mutated_corpus_files_never_crash` mutates 3000 randomly
   picked corpus files and runs each through all four rungs; the pinned seed
@@ -5492,12 +5492,12 @@ programs / 298 records.
 THE ORACLE HELD: the semantics-wave re-pin. Pin bumped `613c3dc` → `f8dca42`
 (latest green trunk, CI run 31676830124; the two red runs in the range were
 not taken). This is the largest semantic movement the compiler has had in
-one wave, s74 (the correctness cluster), s75 (`List` element access lowers
+one wave, wolf-lang `810973c` (the correctness cluster), wolf-lang `c7b7f02` (`List` element access lowers
 to a load, bounds checks caller-side and eliminated when a relational range
-channel proves them), s76 (containers allocate in the ambient region at the
+channel proves them), wolf-lang `fa1ede7` (containers allocate in the ambient region at the
 allocation site, dynamically scoped per D12), s77 (`s.bytes()` is a view
-over the receiver's own storage), s78 (an affine relational channel in the
-range analysis), plus s53 (script mode) and the D43/D44 rulings. The corpus
+over the receiver's own storage), wolf-lang `7935cbd` (an affine relational channel in the
+range analysis), plus wolf-lang `de9ad24` (script mode) and the D43/D44 rulings. The corpus
 grows 13: 267 → 280 files. Ratchet 103 → 107, anchors 315 → 316, bundle 317
 programs / 295 records.
 
@@ -5509,11 +5509,11 @@ programs / 295 records.
   `memory/region_container_freeze_ok.lu`, `strings/byte_view.lu`,
   `strings/slice_boundary_sweep.lu`). The corpus-wide differential found no
   new divergence at any tier.
-- Probe 1, region-scoped container lifetime (s76): agree on every defined
+- Probe 1, region-scoped container lifetime (wolf-lang `fa1ede7`): agree on every defined
   shape, one gap declared. A container freed with its region, a callee
   allocating into its *caller's* region (D12), growth across region chunks,
   `freeze` outliving the building block, nested regions: identical on
-  `lupin`, `--native` and `--release`. s76 moved *toward* this machine's
+  `lupin`, `--native` and `--release`. wolf-lang `fa1ede7` moved *toward* this machine's
   dynamic reading. The escape is the gap:
   `memory/region_escape_container.lu` is E1010 on every compiler lane and
   `exit(0)` here, and (unlike the handle/pool escape, which traps
@@ -5563,7 +5563,7 @@ programs / 295 records.
   favour (the corpus header's own `stdout="{who}"` agrees with us) and the
   file's `phase: wir` pin still masks it.
 - `[gram.lex.shebang]` READ, the one clause in the wave that needed work
-  here, and it broke fourteen files on arrival. s53's new spec delta makes a
+  here, and it broke fourteen files on arrival. wolf-lang `de9ad24`'s new spec delta makes a
   `#!` line at byte offset 0, and no other offset, trivia.
   `grammar/shebang.lu` arriving meant the whole `grammar/` directory module
   failed to resolve, every one of its 14 sibling files answered
@@ -5576,7 +5576,7 @@ programs / 295 records.
   0` / `index == 0`), so a file that opens with a rejected BOM puts its `#!`
   at offset 3 and does not get one.
 - wolf-lang#71's interpreter half LANDED. 0.1.10 deferred it on purpose; "it
-  lands once wolf-lang#71's fix fixes the span to match". s74 landed the
+  lands once wolf-lang#71's fix fixes the span to match". wolf-lang `810973c` landed the
   compiler's half, so this round landed ours. `lint::Walk::capture_lend`
   routes both lend spellings through the same door as assignment: the X1
   moded receiver `(mut xs).push(1)` and the call-site argument mode `f(mut
@@ -5611,11 +5611,11 @@ programs / 295 records.
 
 THE RUN TIER FINALLY COMPARES: the mid-end/whole-program re-pin. Pin bumped
 `0b4e79c` → `613c3dc` (latest green trunk, CI run 31651577695: the wave
-landed s42 (the mid-end optimizer), s43 (whole-program, clusters, body
-dedup, a frozen summary index) and s63 (diagnostics polish: 144 codes / 30
+landed wolf-lang `c055bf8` (the mid-end optimizer), s43 (whole-program, clusters, body
+dedup, a frozen summary index) and wolf-lang `3b3c521` (diagnostics polish: 144 codes / 30
 warnings, error cascades capped with `--error-limit=N`), plus the dv01 prose
 pass). The corpus grows 4: 263 → 267 files (`conc/select_two_timeouts.lu`,
-the #64 GVN cross-arm-dominance litmus, and the s42 kernel tier
+the #64 GVN cross-arm-dominance litmus, and the wolf-lang `c055bf8` kernel tier
 `kernels/hot_counter.lu`, `kernels/hot_scale_versioned.lu`,
 `kernels/churn_b3.lu`). All four reach `run` on this machine at first sight
 and match their `check:`, so the run ledger grows 4. Coverage ratchets 102 →
@@ -5635,7 +5635,7 @@ so no clause needed a new reading. Bundle 304 programs / 282 records.
   `release`, and both machines *execute* 107, 107 and 98 respectively. Our
   own side is always invoked plainly; this machine has one engine.
 - THE RELEASE LANE IS COMPARABLE, AND THE MID-END CHANGED NOTHING
-  OBSERVABLE. `conform-run --release` runs s42's optimizer and s43's
+  OBSERVABLE. `conform-run --release` runs wolf-lang `c055bf8`'s optimizer and s43's
   whole-program layer; compared against this machine over all 98 files both
   execute, it agrees everywhere, and the one divergence it reports is the
   same one `--checked` and `--native` report, byte for byte. A
@@ -5704,7 +5704,7 @@ so no clause needed a new reading. Bundle 304 programs / 282 records.
   them, the dishonesty `[proto.record.fields]` asks that file to prevent. It
   now also watches the ref HEAD points at, and `packed-refs`, each only when
   present.
-- The three s71 clauses, verified clause by clause at the new pin.
+- The three wolf-lang `3d5cee6` clauses, verified clause by clause at the new pin.
   `[mem.str.empty]`: `count("")` is 0, `split("")` yields one piece and that
   piece is the whole string, `replace("", t)` is the identity, `repeat(0)`
   is `""`, conforming, no lane refusing, no lane trapping.
@@ -5725,11 +5725,11 @@ so no clause needed a new reading. Bundle 304 programs / 282 records.
 ## 0.1.9 — 2026-08-12
 
 THE CONC TIER RUNS ON BOTH MACHINES: the c09-wave re-pin. Pin bumped
-`26fa98e` → `0b4e79c` (latest green trunk: the wave landed s41
-(release tier), s51 (package manager), s73 (native concurrency) and
+`26fa98e` → `0b4e79c` (latest green trunk: the wave landed wolf-lang `c650e73`
+(release tier), wolf-lang `9107242` (package manager), wolf-lang `8f49989` (native concurrency) and
 four fmt idempotence fixes; trunk head `17ea078` is CI-red on both test
 lanes and was not taken). The corpus grows 1: 262 → 263 files
-(`test/conc_schedules_test.lu`, the s73 `--schedules=N` dogfood
+(`test/conc_schedules_test.lu`, the wolf-lang `8f49989` `--schedules=N` dogfood
 witness); nine files' headers advance to phase `run` (8× `conc/` +
 `procs.lu`; wolfgang executes concurrency natively now, and this
 machine's run-ledger claims for all nine predate the wave, so both
@@ -5782,18 +5782,18 @@ ratchet stays 102; bundle 300 programs / 278 records.
 
 The v0.1.0 RELEASE PAIRING build: this is the version wolf 0.1.0's
 `--version` line names as its reference interpreter. Pin bumped
-`e94b879` → `3d5cee6` (wave seven: r01 prep + s71 release polish; the
+`e94b879` → `3d5cee6` (wave seven: r01 prep + wolf-lang `3d5cee6` release polish; the
 corpus grows 5: the `[mem.str.empty]`/`[mem.str.repeat]` witnesses, the
 `else |Tag(p)|` pair, the ctfe fold witness; the spec grows
 `[mem.str.empty]`, `[mem.str.repeat]` and §10 `[gram.version]`
 (grammar/1)). Then the ONE lawful mid-pass re-pin `3d5cee6` → `26fa98e`
-when s72's mode teeth merged upstream (the corpus grows 3 more: the
+when wolf-lang `26fa98e`'s mode teeth merged upstream (the corpus grows 3 more: the
 D39/D40/overlap fail-files `memory/read_param_write.lu` E1014,
 `memory/mut_read_overlap.lu` E1002, `memory/list_mutate_while_iter.lu`
 E1013; the spec grows `[mem.iter.excl]` and the trap map's E1013 row).
 Net: 254 → 262 files, 306 → 315 anchors, ratchet 97 → 102. The D39/D40
 mirrors below were built on the rulings' authority (wolf planning
-02-decisions.md, 2026-08-12) while s72 ran concurrently; the re-pin
+02-decisions.md, 2026-08-12) while wolf-lang `26fa98e` ran concurrently; the re-pin
 brought their spec text and fail-files into the pin, and all three
 fail-files pair with this machine's traps as dynamic counterparts
 (`ledger::dynamic_meaning` gains E1013/E1014 → `exclusivity`; the
@@ -5823,7 +5823,7 @@ nit).
   beside the claim stay legal; the claim dies with the loop on every
   exit path. approximation-contract §6.8 rewritten to the ruled
   semantics; the S-11 filing closes in docs/divergence-log.md.
-- The s71 clause backlog. `[mem.str.empty]`: the searching family is
+- The wolf-lang `3d5cee6` clause backlog. `[mem.str.empty]`: the searching family is
   defined on an empty needle, so `count("")` is 0, `split("")` yields
   the whole string as one piece, and `replace("", t)` is the identity;
   the three `unsupported` declines die. `[mem.str.repeat]`: a negative
@@ -5859,8 +5859,8 @@ nit).
 ## 0.1.7 — 2026-08-11
 
 The release-runway pass for r01 (wolf v0.1.0 names this version as the
-reference interpreter). Pin bumped `13b811f` → `e94b879` (wave six: s40
-os/time/json, s70 match tier + X3 value paths, s69 idiom lints; the
+reference interpreter). Pin bumped `13b811f` → `e94b879` (wave six: wolf-lang `73ea338`
+os/time/json, wolf-lang `feb29b8` match tier + X3 value paths, wolf-lang `e94b879` idiom lints; the
 corpus grows `lints/` ×15, `os/` ×4, `json/` ×2, `faults/` ×5,
 `time/` ×1 and the match-tier witnesses: 221 → 254 files; the registry
 grows `[proto.cmp.rung]`, 305 → 306 anchors, ratchet 96 → 97). Two
@@ -5868,7 +5868,7 @@ issues closed, every open divergence family closed, the differential
 compares CLEAN.
 
 - #21: container-element literals adopt `int`, and `List[i32]`
-  checks its writes. Both directions of the s70 reassignment. A
+  checks its writes. Both directions of the wolf-lang `feb29b8` reassignment. A
   literal pushed into a `List` adopts the locked 64-bit `int` (the
   `Range` precedent) instead of staying literal and defaulting `i32` at
   the pop-binding, so `push(2147483647); pop; +1` prints `2147483648`
@@ -5901,7 +5901,7 @@ compares CLEAN.
   `diagnostics` (`[proto.record.warn]`), and a lint's span is
   `[proto.cmp.warn]`'s surface, never the rejection's (the
   `resolve/cycle` shape at this pin).
-- The s69 idiom lints. Ten of the eleven run here with
+- The wolf-lang `e94b879` idiom lints. Ten of the eleven run here with
   counterparty-identical spans: W0310–W0315 (naming, docs, module
   shape), W0603/W0604 (rows), W1002/W1003 (mode hygiene). E0802's
   literal-precise dead-arm analysis lands with them (duplicated
@@ -5910,7 +5910,7 @@ compares CLEAN.
   honest-absent: its only
   witness shape needs the dotted nested-module loading this machine's
   loader does not perform.
-- The s40 tier, postured. env and time are implemented on the
+- The wolf-lang `73ea338` tier, postured. env and time are implemented on the
   checked-lane posture: overlay env (never the host's), empty argv
   (the stdin posture mirrored), cwd as process state, X12 monotonic
   time, and `os_exit`'s defer-skipping termination (`Signal::Exit`).
@@ -5931,7 +5931,7 @@ compares CLEAN.
 
 The wave-four re-pin and the lint wave (issues #19, #20). Pin bumped
 `f0da6e6` → `13b811f` (#41 capture law, #42 checked-lane determinism,
-s34 procs, s35 io reactor, s39/s40/#40 native str/List/fs, s68 lints:
+wolf-lang `b918bad` procs, wolf-lang `bcbae98` io reactor, s39/s40/#40 native str/List/fs, wolf-lang `955bb58` lints:
 the corpus grows `lints/` ×12, `conc/` ×3, `projects/` ×3, `net/` ×2,
 `comptime/` ×1, `test/` ×1: 199 → 221 files; the registry grows
 `[conc.chan.default]` and `[mem.region.freeze.4]`, 303 → 305 anchors,
@@ -5947,7 +5947,7 @@ closed, one divergence family filed, one closed.
   (`frozen[0].body.words()`) reads legally where 0.1.5 trapped
   `region-fault`; a genuinely mutating method through a frozen home
   still traps (`region_freeze_write.lu` unchanged).
-- #19: the s68 lint wave. This machine now runs warning analyses:
+- #19: the wolf-lang `955bb58` lint wave. This machine now runs warning analyses:
   the eleven shared-analysis lints (W0304–W0309, W0401, W0602, W1101,
   W1102, W1302) plus the `#[allow]` self-lints W0302/W0303, in the new
   `lint` module. Every fixture span is byte-identical to the
@@ -5960,7 +5960,7 @@ closed, one divergence family filed, one closed.
   same walk carries the pin's static realignments: E1101/E1102/E1103
   (the #41 capture law: a task's write to a captured name with `when`
   bodies exempt, a spelled `List`/`Map` channel payload, a lexically
-  nested `when`) and E0004 (`1.e5` stays an *error*, the s68
+  nested `when`) and E0004 (`1.e5` stays an *error*, the wolf-lang `955bb58`
   correction) all reject at this machine's resolve rung with the
   counterparty's codes and spans, so `store_buffer`/`chan_unsendable`/
   `when_nested` leave the run ledger for the fail column, and the last
@@ -5972,7 +5972,7 @@ closed, one divergence family filed, one closed.
   capacity 0 here; the clause cites the behavior, and the ctor now
   cites the clause); E0412/E0413 spans realign to the counterparty's `:spec`
   shape; the `test` anchor namespace lands (`test/assert_test.lu`
-  walks); the s34 proc pair and two of the three P-project witnesses
+  walks); the wolf-lang `b918bad` proc pair and two of the three P-project witnesses
   run (`projects/count.lu` needs the fs tier this machine declines by
   design).
 - Tenth differential: 203 entries, 11 divergences, all filed, every
@@ -5980,7 +5980,7 @@ closed, one divergence family filed, one closed.
   resolve vs wolfc at typecheck/mem (DIV-2026-011/-012/-014, plus new
   DIV-2026-015 for the four realigned statics; one `[proto.cmp]`
   ruling closes all four families). DIV-2026-013 closes (wolfc's
-  s38 conform-run wiring landed; `unsupported` there now, never a
+  wolf-lang `5be3dd2` conform-run wiring landed; `unsupported` there now, never a
   divergence). 325 conservatism entries. Bundle: 258 programs, 240
   records (the issue #20 freeze-read twin joins the suite tier);
   coverage ratchet raised 90 → 96 over 305 anchors.
@@ -5988,8 +5988,8 @@ closed, one divergence family filed, one closed.
 ## 0.1.5 — 2026-08-11
 
 The unsafe-tier batch (issue #18, the book's ch09 differential) and the
-five-lane re-pin. Pin bumped `ad6cef7` → `f0da6e6` (s32 tasks, s33
-channels, s37 str core, s38 fmt/io/fs, s67 warnings: the corpus grows
+five-lane re-pin. Pin bumped `ad6cef7` → `f0da6e6` (s32 tasks, wolf-lang `f0da6e6`
+channels, wolf-lang `01ab40c` str core, wolf-lang `5be3dd2` fmt/io/fs, wolf-lang `5fb500e` warnings: the corpus grows
 `strings/` ×9, `lints/` ×4, `fs/` ×2, `io/` ×1: 183 → 199 files; the
 registry grows the `diag.*` block, `[mem.str.get]` and
 `[proto.record.warn]`/`[proto.cmp.warn]`, 290 → 303 anchors). One
@@ -6036,13 +6036,13 @@ issue closed (#18, six items), three divergences filed.
   fail-files match their pins; wolfc's conform-run at this pin cannot
   reach its own emissions there, filed as DIV-2026-014,
   counterparty suspected.
-- #18 (6): the fs/io posture. No filesystem by design: the s38
+- #18 (6): the fs/io posture. No filesystem by design: the wolf-lang `5be3dd2`
   `fs_*` family and `read_line` resolve and decline with the construct
   named. `eprint`/`eprint_raw` are real: one fmt machinery, two fds,
   stderr live-gated like stdout's pass-through and never hashed;
   `io/eprint.lu` runs to its pinned stdout. wolfc's conform-run at the
-  pin E0301-rejects its own s38 files, filed as DIV-2026-013.
-- Realignment: the s37 str surface lands in full (`get`, the
+  pin E0301-rejects its own wolf-lang `5be3dd2` files, filed as DIV-2026-013.
+- Realignment: the wolf-lang `01ab40c` str surface lands in full (`get`, the
   `[mem.str.get]` boundary primitive, oob = reversed = split-code-point
   = `none`, hits bit-identical to the checked slice; then `find`/`rfind`,
   `bytes`, `split`/`count`/`replace`, `strip_prefix`/`strip_suffix`,
@@ -6063,8 +6063,8 @@ issue closed (#18, six items), three divergences filed.
 
 ## 0.1.4 — 2026-08-10
 
-The held maintenance wave, released once s30 shipped upstream. Pin
-bumped `d147a54` → `ad6cef7` (s29+s30: the corpus grows
+The held maintenance wave, released once wolf-lang `8a5747d` shipped upstream. Pin
+bumped `d147a54` → `ad6cef7` (wolf-lang `6bfff9a`+wolf-lang `8a5747d`: the corpus grows
 `memory/unsafe_c_alloc_native.lu`, `rows/eu_main_err_exit.lu`,
 `typecheck/float_nan_cmp.lu` and `resolve/same_name/`: 177 → 183 files;
 anchors hold at 290; the two E0410 fail-files re-pin `phase:` resolve →
@@ -6084,7 +6084,7 @@ parse). Four issues closed, one divergence resolved, one filed.
   repro is a regression test. Rung placement vs wolfc's `mem` emission
   is DIV-2026-011 (same code, same span; routed upstream).
 - #13: `c.calloc(n, size)` allocates `n * size` bytes. The modelled
-  C heap gave it `n`; s29's native differential (real glibc) caught the
+  C heap gave it `n`; wolf-lang `6bfff9a`'s native differential (real glibc) caught the
   disagreement, the first soundness candidate it produced, and a lupin
   bug. Overflow in the size computation is `unsupported` (real calloc
   says NULL; no null surface is pinned). `malloc`/`memset`/`memcpy`
@@ -6101,7 +6101,7 @@ parse). Four issues closed, one divergence resolved, one filed.
   `(3 as f64) == 3` is false. What the reopen's evidence showed the
   matrix still misses is filed separately as #17: cast target types are
   not *resolved* (`s as nonsense` no-ops).
-- DIV-2026-010 closed. s29 moved wolfc's E0410 to the resolve rung
+- DIV-2026-010 closed. wolf-lang `6bfff9a` moved wolfc's E0410 to the resolve rung
   (with the `[conc.when.body]` exemption this machine flagged as
   wolf-lang#21) and re-pinned the corpus directives; the eighth
   differential compares both files clean. Eighth round: 165 entries, 18
@@ -6169,7 +6169,7 @@ resolved, one filed.
 - DIV-2026-010 re-verified: still open at this pin. A CLEAN wolfc
   build at `d147a54` reports `fail(E0410)@typecheck` where the corpus
   pins `phase: resolve`, and the sixth round's two divergences stand
-  unchanged, filed and non-gating. The fix is in flight upstream (s29's
+  unchanged, filed and non-gating. The fix is in flight upstream (wolf-lang `6bfff9a`'s
   resolve-rung `letcheck`, landed past this pin with CI still running at
   the close of this pass);
   wolf-lang#21 carries this machine's heads-up that the new walker must
@@ -6210,7 +6210,7 @@ fail-files and the unsafe/checked memory tier: 164 → 175 files).
 - #7 (false UB): both `ub(mem.ub)` shapes of wolf-std F-0013 were one
   defect in `Provenance::drop_frame`: it still parsed the pre-task
   `<frame>:<path>` place-key shape (keys are `t<task>:<frame>:<path>`
-  since is06) and so dropped *nothing*: a callee's parameter binding
+  since `859df403`) and so dropped *nothing*: a callee's parameter binding
   survived its call, and the next call reusing that frame index and
   parameter name resolved its accesses through the stale tag: a Disabled
   read (shape a, the interpolated `mut` argument) or a protected-sibling
