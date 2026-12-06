@@ -1,0 +1,15 @@
+struct Cfg { limit: int }
+fn leave(bad: bool) -> int ! {missing} {
+    if let h = shared (Cfg { limit: 7 }); bad { return missing } else { return h.limit }
+    0
+}
+fn main() -> !int {
+    if let (a, b) = (shared (Cfg { limit: 1 }), shared (Cfg { limit: 2 })); true { print("{a.limit}:{b.limit}") }
+    if let h = shared (Cfg { limit: 3 }); false { print("{h.limit}") }
+    var turn = 0
+    while let h = shared (Cfg { limit: { turn += 1; turn } }); h.limit < 3 { continue }
+    while let h = shared (Cfg { limit: 4 }); true { print("{h.limit}"); break }
+    print("{leave(false) else 9}")
+    print("{leave(true) else 9}")
+    0
+}

@@ -224,3 +224,17 @@ fn header_region_escape() {
     let (r, _) = observe("header_region_escape", None);
     assert_eq!(r.verdict.to_string(), "trap(region-fault)", "FAIL header_region_escape: {r:?}");
 }
+
+#[test]
+fn header_cleanup_shared() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/binding_headers/header_cleanup_shared/main.lu");
+    let source = std::fs::read(&file).unwrap();
+    let (r, seen) = wolf_interp::observe_record_traced(&file, &source, None, wolf_interp::eval::Trace::Memory);
+    assert_eq!(r.verdict.to_string(), "exit(0)", "FAIL header_cleanup_shared: {r:?}");
+    assert_eq!(seen.stdout, "1:2\n4\n7\n9\n");
+    let drops: Vec<_> = seen.trace.iter().filter(|line| line.contains("[mem.shared.drop.3]")).collect();
+    assert_eq!(drops.len(), 9, "FAIL header_cleanup_shared: {drops:#?}");
+    assert!(drops[0].contains("`b` dies"), "FAIL header_cleanup_shared: LIFO: {drops:#?}");
+    assert!(drops[1].contains("`a` dies"), "FAIL header_cleanup_shared: LIFO: {drops:#?}");
+    assert!(seen.leaks.is_empty());
+}
