@@ -1,7 +1,7 @@
-//! wolf-interp#68 — the D57 suffix must not survive the tree it describes.
+//! wolf-interp#68 — the release suffix must not survive the tree it describes.
 //!
 //! r10 found `target/release/lupin` announcing the bare `lupin 0.1.27` — a
-//! D57 *release* claim — from a tree that had moved off the tag: `build.rs`'s
+//! release claim — from a tree that had moved off the tag: `build.rs`'s
 //! cached output held `BUILD_SUFFIX=` from a build made while the branch sat
 //! on `v0.1.27`, and nothing invalidated it. Against a fresh pairing stamp
 //! that reads as "a release build declaring the wrong pin", and it reddens
@@ -426,7 +426,7 @@ fn a_branch_move_off_the_tag_makes_the_suffix_reappear() {
     let root = scratch("build-stamp-plain");
     seed_repo(&root);
 
-    // At the tag: the bare version, which is the only place D57 permits it.
+    // At the tag: the bare version, which is the only place the release-stamp rule permits it.
     assert_eq!(
         stamp(&root),
         "",

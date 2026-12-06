@@ -99,7 +99,7 @@ pub mod ledger {
     /// 1**" costs in this model. It is the whole point of the type — a byte
     /// buffer charges one ledger byte per payload byte instead of
     /// [`SLOT_BYTES`] of them, which is the 8×/16× wolf-lang#203 measured and
-    /// D72 retired.
+    /// the `byte` ruling retired.
     pub const BYTE_SLOT_BYTES: u64 = 1;
     /// A heap allocation's own header — the thing that exists even when the
     /// allocation holds nothing.

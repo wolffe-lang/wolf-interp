@@ -414,7 +414,7 @@ E0201 shape.
 ### 6.8 `for` holds a read claim on the container it iterates (0.1.8)
 
 Ruled, after two pins filed as S-11: `for x in xs` holds a read claim
-on the container for the loop's whole extent (ruling D40, 2026-08-12, the
+on the container for the loop's whole extent (the iteration-claim ruling, 2026-08-12, the
 resolution of wolf-interp#9 / wolf-std F-0014 / wolf-lang#15). The operand
 is still evaluated once, at loop entry, and the loop iterates that value.
 The new half is the claim. A mut use of the container inside the body
@@ -431,7 +431,7 @@ The claim attaches when the operand is a side-effect-free place
 expression naming a live `List`/`Map` (`xs`, `state.items`). A call
 result, a literal, or an indexed element iterates a value with no
 caller-visible place, and no claim exists to violate. Reads of the
-container inside the body stay legal (read beside read). The D40 spec
+container inside the body stay legal (read beside read). The iteration-claim spec
 text itself lands with wolf-lang `26fa98e`. This machine implements the ruling
 at 0.1.8 ahead of that pin, which is the 0.1.8 pass's noted drift.
 
@@ -557,7 +557,7 @@ The lupin v0.1.4 maintenance wave, three semantic repairs:
 ### 6.12 A write through a read-mode parameter traps (0.1.8)
 
 `[mem.tier0.mode.read]` always said the callee "reads a value that is
-immutable for the whole call". The gap was enforcement (ruling D39,
+immutable for the whole call". The gap was enforcement (the read-mode write barrier ruling,
 2026-08-12, wolf-lang#27's dynamic half). This machine used to run such a
 write against the callee's own copy, and MVS made it invisible to the
 caller and therefore silent. Now every call frame carries its read-mode
@@ -566,7 +566,7 @@ with kind `exclusivity`. Whole-parameter stores, projections
 (`p.x = 9`), compound assigns, and a mutating method's receiver write-back
 all trap alike. `exclusivity` is `[conf.trap.map]`'s family for mode
 violations: `[mem.tier0.excl.1]` already gives every read/write conflict
-that kind, and D39 names no new one. The trap's second span is the
+that kind, and the read-mode write barrier names no new one. The trap's second span is the
 parameter's declaration, and the message teaches `mut` plus the X1
 call-site spelling. A body-scope local shadowing the parameter's name is an
 ordinary local and writes freely. wolfgang's static half (a new
@@ -576,9 +576,9 @@ until #161: ruling #17 (2026-09-30, `[mem.tier0.excl.4]`) makes a `mut`
 argument's claim take effect at call entry, so a later argument's read of
 the claimed place — a bare `Copy` place passed `read` included — runs with
 the value from before the call, while a write, a move, a second claim or a
-non-`Copy` lend into the same call still traps `exclusivity`. The D39 spec text lands with wolf-lang `26fa98e`; this machine implements it ahead
+non-`Copy` lend into the same call still traps `exclusivity`. The write-barrier spec text lands with wolf-lang `26fa98e`; this machine implements it ahead
 of the pin on the ruling's authority, which is the 0.1.8 pass's noted
-drift (with §6.8's D40).
+drift (with §6.8's iteration claim).
 
 ### 6.13 Containers are outside the region story on this machine (wolf-lang `fa1ede7`, 0.1.11)
 
@@ -587,7 +587,7 @@ wolf-lang `810973c` to wolf-lang `7935cbd` wave left this machine behind rather 
 
 wolf-lang `fa1ede7` moved the compiler's containers *into* the region story: a `List`
 allocates in the ambient region at its allocation site, dynamically
-scoped per D12, so a callee allocates into its caller's region and a
+scoped per the caller-region rule, so a callee allocates into its caller's region and a
 container built inside `region r { }` is freed with `r`. Before wolf-lang `fa1ede7` a
 container "opted out of the region story entirely", which is still this
 machine's posture.
@@ -855,7 +855,7 @@ still exists, still protected for the call's extent, as the witness of the
 caller-side promise `[mem.tier0.mode.read]` makes. A foreign write during the
 call violates that promise, and O2's load-hoisting is licensed by it.
 `corpus/memory/prov_holy_grail.lu`'s trace shows it. (Since 0.1.8 the
-callee-side write itself is unreachable anyway: D39's write barrier traps it
+callee-side write itself is unreachable anyway: the write barrier traps it
 `exclusivity` before any slot is touched. See §6.12.)
 
 Raw pointers are different and simpler: their tag travels *in* the value, so
@@ -1011,7 +1011,7 @@ silent divergence.
 
 ### 9.3 §7's `Detected` column promises `Q` for rows this tier cannot reach (informational)
 
-Five rows are marked `O, Q`: the oracle *and* the D21 debug quarantine
+Five rows are marked `O, Q`: the oracle *and* the debug quarantine
 allocator. This machine is the `O`. `Q` is s2x's, and nothing here claims it.
 Listed so the coverage matrix in `tests/ub_coverage.rs` is not read as a claim
 about the quarantine allocator's coverage.
@@ -1106,7 +1106,7 @@ call and a guess at a write, so W1102's advisory shape (a write after
 the closure's last use) still runs, and no compiler-accepted program
 faults. Capture-by-value remains the mechanism; the loan check is what
 makes the copy unobservable, which is the property `[abi.native.closure]`
-pins. Task closures stay under D14's copy law and E1101 above; their loans
+pins. Task closures stay under the capture copy law and E1101 above; their loans
 are exempt by task identity.
 
 ### 10.3 The killed-proc sequence, and what "no user code" means

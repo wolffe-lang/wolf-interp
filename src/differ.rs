@@ -172,9 +172,9 @@ use crate::schema;
 /// DIV-2026-017 CLOSED at pin `3befc3e` (0.1.24): wolf-lang#76 is closed and
 /// `lints/raw_interp_braces.lu` answers `{who}\n` on `--checked`, `--native`
 /// and `--release` alike, byte-identical to this machine. DIV-2026-020
-/// CLOSED at the same pin by D71 + wolf-lang#221: the span IS the offending token, so
+/// CLOSED at the same pin by the span rule + wolf-lang#221: the span IS the offending token, so
 /// seven of its eight files are byte-identical and the eighth was never a
-/// width question — it is DIV-2026-021 now, and it is about where a D63
+/// width question — it is DIV-2026-021 now, and it is about where a comma-group
 /// let-group refusal points rather than how wide the pointing is.
 ///
 /// DIV-2026-026 CLOSED at pin `ec56a08f` (0.1.42, wolf-lang **v0.2.18**):
@@ -263,7 +263,7 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
 //
 // DIV_2026_020_FILES stood beside it from lupin 0.1.23 — the eight E02xx parse
 // refusals where both machines agreed on the code and the starting byte and
-// differed on the span's WIDTH. D71 ruled the strong form (the span IS the
+// differed on the span's WIDTH. The span rule ruled the strong form (the span IS the
 // offending token), wolf-lang#221 aligned wolfc, and wolf-lang#220's own closing
 // comment assigns the waiver's retirement to this lane's next pin bump.
 // Seven of the eight are byte-identical here now. The eighth was never a
@@ -905,7 +905,7 @@ fn compare_run(
     // as `[proto.cmp.warn]` treats a missing `warnings` array. Until 0.1.23
     // this machine reported `null` on every trap (wolf-interp#55), which is
     // why wolf-lang#209 — a divergence made of nothing but trap-path output —
-    // survived unmeasured from D66 to r05 with the two records verdict-
+    // survived unmeasured from the scope-exit `defer` ruling to r05 with the two records verdict-
     // identical. `src/compare.rs` holds the clause as WRITTEN; the difference
     // between the two is the question, and is meant to be visible.
     let comparable_stdout = match va {
@@ -1615,7 +1615,7 @@ mod tests {
     #[test]
     fn a_trap_s_output_compares_when_both_sides_hold_it() {
         // wolf-lang#216, the comparator half. wolf-lang#209 was a divergence
-        // made of nothing but trap-path output and it survived from D66 to r05
+        // made of nothing but trap-path output and it survived from the scope-exit `defer` ruling to r05
         // because `[proto.cmp.phase]` compares `trap` by kind alone. Same kind,
         // different bytes is a row now.
         let mut a = record(Phase::Run, Verdict::Trap(TrapKind::Assert));
@@ -1634,7 +1634,7 @@ mod tests {
         // ran the root domain's pending defers on its way out and printed
         // `inner inner-defer before-trap root-defer`; every wolfc lane
         // printed `inner inner-defer before-trap`. Same verdict, same trap
-        // kind, different bytes — invisible for the whole of D66..r05, and a
+        // kind, different bytes — invisible for the whole of the scope-exit `defer` ruling to r05, and a
         // `stdout` row here. The digests are the real ones.
         let sha = |text: &str| Some(crate::sha256::hex(text.as_bytes()));
         let mut old = record(Phase::Run, Verdict::Trap(TrapKind::Assert));
@@ -1734,7 +1734,7 @@ mod tests {
         // `[proto.cmp.rung]`. The list is empty; these asserts resume the
         // moment anything is filed.
         // DIV-2026-017 and DIV-2026-020 CLOSED at the 3befc3e pin (0.1.24),
-        // both upstream: wolf-lang#76 fixed the raw-literal decode, and D71 +
+        // both upstream: wolf-lang#76 fixed the raw-literal decode, and the span rule +
         // wolf-lang#221 ruled the E02xx span the offending token, which retires the
         // eight-file waiver by name (wolf-lang#220's own closing comment
         // assigns that retirement to this lane's pin bump). Seven of those

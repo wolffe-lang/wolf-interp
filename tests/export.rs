@@ -33,7 +33,7 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 /// os/time/json) lands with its `conforms:` citations. Raised 97 → 102
 /// at pin `26fa98e` (0.1.8): the wolf-lang `3d5cee6` witnesses cite `[mem.str.empty]`,
 /// `[mem.str.repeat]`, the wolf-lang `26fa98e` mode-teeth fail-files cite
-/// `[mem.iter.excl.*]`, and the suite's D39/D40 programs land with
+/// `[mem.iter.excl.*]`, and the suite's write-barrier programs land with
 /// theirs. Raised 102 → 103 at pin `613c3dc` (0.1.10): the mid-end pin's
 /// `conc/select_two_timeouts.lu` — the #64 regression litmus, two timeout
 /// selects in one body — is the first program in the whole corpus to cite
@@ -63,8 +63,8 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // entry-shape files bring the rest. Raised in the bump commit per the
 // test's own instruction.
 // 125 → 127 at 87405ac: the wolf-lang `87405ac` ruling wave's two new clauses gain their
-// first citing programs in the same wave — [gram.expr.tagident] (the D52
-// quartet) and [gram.type.row.flatten] (the D51 pair plus the advanced
+// first citing programs in the same wave — [gram.expr.tagident] (the declared-row
+// quartet) and [gram.type.row.flatten] (the nested-row pair plus the advanced
 // nested_row_param/return). Raised in the bump commit per the test's own
 // instruction.
 // HELD at 127 by 21b129e (`1f425c53`): the wolf-lang `d27b5c9` and `21b129e` wave adds no anchor — the
@@ -75,14 +75,14 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // flagships + public_len), ct.taint.sink (the five ct/ sink witnesses) and
 // ct.taint.membrane (membrane.lu). Raised in the bump commit per the test's
 // own instruction.
-// 133 → 140 at 77466a3 (`b682bcf3`): the wolf-lang `77466a3` D54 literal tier's seven covered
+// 133 → 140 at 77466a3 (`b682bcf3`): the wolf-lang `77466a3` numeric-literal tier's seven covered
 // clauses gain their first citing programs in the same wave — type.numlit.adopt,
 // type.numlit.propagate, type.numlit.default, type.numlit.value, type.numlit.ambig
 // (the nine numlit_* witnesses) and type.numlit.cast.widen / type.numlit.cast.trunc
 // (the #138 cast witnesses). Raised in the bump commit per the test's own
 // instruction.
 // 140 → 144 at 90c90df (`7b136385`): the wolf-lang `d99d81a` to `90c90df` wave's four newly covered
-// clauses — type.numlit.cast.wrap (the D56 trio: wrap_as_int_in_range +
+// clauses — type.numlit.cast.wrap (the cast-overflow trio: wrap_as_int_in_range +
 // the two faults/ trap witnesses) and os.signal.listen / os.signal.wait /
 // os.signal.raise (cited by the signal pair, which this machine declines
 // but the coverage table counts by citation, honestly). Raised in the
@@ -98,7 +98,7 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // 153 → 157 at e561c6f (lupin 0.1.16): the wolf-lang `e7abf03` to `e561c6f` wave's four newly covered
 // clauses — conf.trap.report (oob_bounds cites the two-line report),
 // conf.trap.render (the suite's trap_site.lu, this sprint's own witness),
-// and the D59 membership pair conf.directive.standalone /
+// and the module-membership pair conf.directive.standalone /
 // conf.directive.member (the resolve/ witnesses). Raised in the bump
 // commit per the test's own instruction.
 // 157 → 159 at addcd7f (lupin 0.1.17): the wolf-lang `c1ca543` wave's two newly covered clauses —
@@ -107,7 +107,7 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // commit per the test's own instruction.
 // 159 → 163 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave's four newly covered
 // clauses — mem.list.slice (the #171 slice quartet: list_slice,
-// list_slice_edges, and the oob/reversed fault twins) and the D62 concat
+// list_slice_edges, and the oob/reversed fault twins) and the string-append concat
 // family type.str.concat / type.str.concat.mix / type.str.concat.cost
 // (concat_plus runs; the three mix refusals count by citation, honestly —
 // this machine declines them by name at resolve). Raised in the bump
@@ -134,7 +134,7 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // boundary witness's `cap: 0` and negative domain) and mem.region.cap.3 (the
 // proc-join witness) — plus two the wave's files cite for the FIRST time:
 // conc.proc.1, the failure-domain clause every proc program has relied on and
-// none had ever named, and gram.expr.closure, which D69's
+// none had ever named, and gram.expr.closure, which the comma tightening's
 // closure_params_no_separator cites because no closure witness had. Raised in
 // the bump commit per the test's own instruction.
 // 173 → 175 at 8cda3aa (lupin 0.1.23, wolf-lang v0.2.2): two clauses the corpus had
@@ -156,7 +156,7 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // covered at the previous pin. Raised in the bump commit per the test's own
 // instruction.
 // 176 -> 182 at v0.2.4 / 982f857 (lupin 0.1.25, the wolf-lang#236 merge): `type.byte` and its three
-// children, cited by the byte witnesses D72 landed, plus `os.net` and
+// children, cited by the byte witnesses the `byte` ruling landed, plus `os.net` and
 // `os.net.unix` — the net tier's FIRST clause anchors, since the TCP family
 // was the prelude's documentation until #227 wrote the second address family
 // down. Raised in the bump commit per the test's own instruction.
@@ -353,9 +353,9 @@ const RATCHET_FLOOR: usize = 395;
 // twelve corpus files, zero clauses; the nested-row meaning stays an open
 // D-question by design.
 // 344 → 346 at 87405ac: the wolf-lang `87405ac` ruling wave writes both open D-questions
-// into spec/01 — [gram.expr.tagident] (D52's declared-row-first resolution,
+// into spec/01 — [gram.expr.tagident] (the declared-row-first resolution,
 // the return-position rule recorded for the first time) and
-// [gram.type.row.flatten] (D51's union semantics, E0609 the counter).
+// [gram.type.row.flatten] (the nested-row union semantics, E0609 the counter).
 // HELD at 346 by 21b129e: the wolf-lang `d27b5c9` and wolf-lang `21b129e` range touches no spec/ file — six
 // corpus files, zero clauses. The wrapping family the wave completes still
 // has no clause of its own (no arith.* namespace exists); the shift-count
@@ -364,7 +364,7 @@ const RATCHET_FLOOR: usize = 395;
 // spec/09-constant-time.md — fourteen `ct.*` anchors ([ct.attr] and its
 // six children, [ct.taint] and its seven). The `ct` namespace is REGISTERED
 // here now (the spec exists, every anchor is in anchors.json).
-// 360 → 370 at 77466a3 (`b682bcf3`): the wolf-lang `77466a3` D54 literal tier writes
+// 360 → 370 at 77466a3 (`b682bcf3`): the wolf-lang `77466a3` numeric-literal tier writes
 // spec/10-types.md — ten `type.*` anchors ([type.numlit] and its four children
 // adopt/propagate/default/value, [type.numlit.kind], [type.numlit.ambig], and
 // [type.numlit.cast] with its widen/trunc pair). The `type` namespace is
@@ -372,7 +372,7 @@ const RATCHET_FLOOR: usize = 395;
 // 370 → 380 at 90c90df (`7b136385`): the wolf-lang `d99d81a` signal tier writes spec/11-os.md —
 // nine `os.*` anchors ([os.signal] and its eight children), the `os`
 // namespace REGISTERED here now (the spec exists, every anchor is in
-// anchors.json) — and wolf-lang `77466a3`'s D56 follow-up adds [type.numlit.cast.wrap].
+// anchors.json) — and wolf-lang `77466a3`'s cast-overflow follow-up adds [type.numlit.cast.wrap].
 // The `pkg` namespace is REGISTERED too: wolf-lang `64a38f3` amended [conf.anchor.ns]
 // for #120, so the FILED_REGISTRY_FINDINGS waiver dies with the filing.
 // 380 → 393 at a900b8c (lupin 0.1.15): the wolf-lang `dde12aa` to `a900b8c` wave writes thirteen anchors —
@@ -380,7 +380,7 @@ const RATCHET_FLOOR: usize = 395;
 // interp children), s120's [mem.str.chars] (restated over List[char] by
 // wolf-lang `a900b8c`), and wolf-lang `54857aa`'s entropy family ([os.random] and its five children).
 // 393 → 396 at e561c6f (lupin 0.1.16): the wolf-lang `de9593b` and `e561c6f` pair writes three —
-// [conf.directive.standalone] (D59 membership), [conf.trap.report] (the
+// [conf.directive.standalone] (module membership), [conf.trap.report] (the
 // native two-line report) and [conf.trap.render] (this sprint's contract
 // anchor: the interpreter's line:col rendering).
 // 396 → 397 at addcd7f (lupin 0.1.17): wolf-lang `c1ca543` writes [gram.attr.index] and
@@ -388,7 +388,7 @@ const RATCHET_FLOOR: usize = 395;
 // (−1) — the hole is an upstream finding, wolf-lang#177, carried as a
 // FILED_REGISTRY_HOLES notice until the registry re-gains the anchor.
 // 397 → 403 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave to v0.2.0 —
-// [gram.item.let] grows D63's grouped-binder clause, [mem.list.slice]
+// [gram.item.let] grows the grouped-binder clause, [mem.list.slice]
 // lands (#171), [type.str.concat] and its mix/cost children land,
 // and r03's spec-extract scanner fix RE-GAINS [gram.lex.ident]: the
 // wolf-lang#177 hole closes, the FILED_REGISTRY_HOLES waiver dies, and
@@ -403,10 +403,10 @@ const RATCHET_FLOOR: usize = 395;
 // its two children land in spec/02 §3 — the byte ledger and the
 // process-wide live total. The key SETS were diffed both ways: nothing
 // dropped (the wolf-lang#177 lesson). The pin's other spec edits grow no
-// anchor — D67's comma sentence tightens [gram.pat]'s existing
+// anchor — the pattern-family comma sentence tightens [gram.pat]'s existing
 // production and r04's UNI_ESC amends [gram.lex.char]'s EBNF in place.
 // 407 → 411 at 2bfbe5e (lupin 0.1.22, the wolf-lang#204 merge): [mem.region.cap] and its
-// three children land with D68's ruling. Key sets diffed BOTH ways — four
+// three children land with the ruling. Key sets diffed BOTH ways — four
 // added, NOTHING dropped (wolf-lang#177's lesson, still standing).
 // 411 -> 417 at v0.2.4 / 982f857 (lupin 0.1.25, the wolf-lang#236 merge): `[type.byte]` with
 // `.cast`/`.op`/`.interp` and `[os.net]` with `[os.net.unix]` (#227).
@@ -811,7 +811,7 @@ fn the_pin_and_the_counts_are_the_ones_this_sprint_recorded() {
     // files (all entries) land; the suite programs are unmoved.
     // 388/360 → 398/370 at da8582d (`17c5318f`): the wolf-lang `da8582d` constant-time tier's 10
     // corpus files (all entries) land; the suite programs are unmoved.
-    // 398/370 → 411/383 at 77466a3 (`b682bcf3`): the wolf-lang `77466a3` D54 literal tier's 13
+    // 398/370 → 411/383 at 77466a3 (`b682bcf3`): the wolf-lang `77466a3` numeric-literal tier's 13
     // corpus files (all entries) land; the suite programs are unmoved.
     // 411/383 → 422/393 at 90c90df (`7b136385`): the wolf-lang `d99d81a` to `90c90df` wave's 11 corpus
     // files (10 entries, 1 member) land; the suite programs are unmoved.
@@ -821,17 +821,17 @@ fn the_pin_and_the_counts_are_the_ones_this_sprint_recorded() {
     // `[conf.trap.render]` cross-machine site witness (6:5 on both
     // machines); the corpus is unmoved.
     // 441/412 → 460/427 at e561c6f (lupin 0.1.16): the wolf-lang `e7abf03` to `e561c6f` wave's 19 corpus
-    // files land — 15 entries (the D59 resolve witnesses, the wolf-lang `e561c6f`
+    // files land — 15 entries (the module-membership resolve witnesses, the wolf-lang `e561c6f`
     // overflow-on-pop twins, the wolf-lang `30824b7` match/str cluster, the four numlit
     // witnesses) and the 4 bare members `[conf.directive.standalone]`
     // makes legible; the suite is unmoved.
     // 460/427 → 468/435 at addcd7f (lupin 0.1.17): the wolf-lang `c1ca543` wave's 8 corpus files
-    // land, all entries — the D61 index_origin_* witnesses this sprint
+    // land, all entries — the index_origin_* witnesses this sprint
     // implements against (six run-reaching, the E0813 and E0211 fail
     // pins); the suite is unmoved.
     // 468/435 → 483/450 at c88ab64 (lupin 0.1.19): the s127/s128/r03 wave to
-    // v0.2.0 — 15 corpus files, all entries (the D63 let_group quartet,
-    // the s128 destructure trio, the #171 slice quartet, the D62 concat
+    // v0.2.0 — 15 corpus files, all entries (the comma-group let_group quartet,
+    // the s128 destructure trio, the #171 slice quartet, the string-append concat
     // quartet); the suite is unmoved.
     // 483/450 → 493/460 at 83f83bb (lupin 0.1.19's second bump, the wolf-lang#186 merge):
     // 10 corpus files, all entries — the six [gram.pat.struct] witnesses
@@ -841,11 +841,11 @@ fn the_pin_and_the_counts_are_the_ones_this_sprint_recorded() {
     // unmoved.
     // 501/468 → 512/479 at e6cf24e (lupin 0.1.21, the wolf-lang#202 merge + the ledger
     // ritual): 11 corpus files, all entries — the two [mem.region.account]
-    // relation witnesses, D67's three comma refusals, #196's two
+    // relation witnesses, the three pattern-family comma refusals, #196's two
     // or-pattern residue pins, r04's seven-digit escape witness, and the
     // region/lint/defer trio; the suite is unmoved.
     // 512/479 → 517/484 at 2bfbe5e (lupin 0.1.22, the wolf-lang#204 merge): 5 corpus files,
-    // all entries — the three [mem.region.cap] witnesses and D69's two
+    // all entries — the three [mem.region.cap] witnesses and the comma tightening's two
     // separator refusals; the suite is unmoved.
     // 517/484 → 520/487 at 8cda3aa (lupin 0.1.23, wolf-lang v0.2.2): 3 corpus files,
     // all entries — #209's `faults/trap_skips_root_defers.lu` and #198's

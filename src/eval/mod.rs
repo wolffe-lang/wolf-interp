@@ -12,7 +12,7 @@
 //!
 //! # There is no unwinding
 //!
-//! D30 is load-bearing: `!T` is a tagged value, `?` is a return, `else` is a
+//! The error-row rule is load-bearing: `!T` is a tagged value, `?` is a return, `else` is a
 //! branch, `errdefer` is a scope-exit list consulted on one of two paths. The
 //! Rust-level [`Signal`] type carries `return`/`break`/`continue`/trap out of a
 //! walk, and *that* is not unwinding either — it is a `Result` on the way back
@@ -161,7 +161,7 @@ pub enum Signal {
     Trap(Box<Trap>),
     /// The task's proc was killed (`[conc.proc.kill]`): the frames return
     /// without running **any** further user code — `defer`/`errdefer`
-    /// included, which is the decided D14 distinction from cancellation
+    /// included, which is the decided capture distinction from cancellation
     /// (`[conc.cancel.defer]`: cancellation is polite; kill is structural).
     ProcKilled,
     /// `os_exit(code)` (wolf-lang `73ea338`): immediate termination with the code —
@@ -249,7 +249,7 @@ struct Statics {
 /// callee's declaration is in sight from the call site.
 #[derive(Debug, Clone)]
 struct ParamSite {
-    /// The parameter's declared row tags: D52's expected row
+    /// The parameter's declared row tags: the declared-row expected row
     /// (`[gram.expr.tagident]`).
     row: Vec<String>,
     /// What the parameter's type makes of a literal term written as the
@@ -546,7 +546,7 @@ struct Frame {
     row: Vec<String>,
     /// The parameters this activation bound in the default (unwritten) mode
     /// — read bindings, immutable for the whole call
-    /// (`[mem.tier0.mode.read]`). D39's callee-side write barrier watches
+    /// (`[mem.tier0.mode.read]`). The callee-side write barrier watches
     /// this list: a write through one traps `exclusivity`. Each entry
     /// carries the parameter's declaration span, the trap's second span.
     read_params: Vec<(String, Span)>,
@@ -2061,7 +2061,7 @@ impl Machine {
         if let Some(held) = self.access.conflict_as(path, access, reach) {
             let (held_path, held_access, held_span, held_why) =
                 (held.path.to_string(), held.access, held.span, held.why);
-            // D40's ruling: the `for` loop's read claim makes mutation during
+            // the iteration-claim ruling: the `for` loop's read claim makes mutation during
             // iteration THIS trap — one rule, two enforcement modes (wolfgang's
             // static E1013, `[conf.trap.map]`'s E1013 row here). The message
             // teaches what the fix-it teaches: collect-then-apply, or the
@@ -2705,7 +2705,7 @@ impl Machine {
         }
     }
 
-    /// D39's callee-side write barrier (`[mem.tier0.mode.read]`): the span of
+    /// the callee-side write barrier (`[mem.tier0.mode.read]`): the span of
     /// the read-mode parameter `path` writes through, when it writes through
     /// one. The `take` barrier asks the same question (wolf-lang#358: a `read`
     /// parameter cannot be given away either). The innermost binding of the base decides — scope 0 of a call
@@ -2743,7 +2743,7 @@ impl Machine {
         key: Option<Value>,
         span: Span,
     ) -> EResult<()> {
-        // D39's dynamic mirror: a write through a read-mode binding traps in
+        // the write-barrier dynamic mirror: a write through a read-mode binding traps in
         // the exclusivity family (`[conf.trap.map]`), the kind
         // `[mem.tier0.excl.1]` already gives every read/write conflict —
         // wolfgang rejects the same write statically (wolf-lang `26fa98e`'s memory-family
@@ -3933,7 +3933,7 @@ impl Machine {
         }
 
         self.fire(Rule::Call, span, &format!("call `{}`", decl.name.name));
-        // D39 (`[mem.tier0.mode.read]`): parameters whose mode is unwritten
+        // `[mem.tier0.mode.read]`: parameters whose mode is unwritten
         // are read bindings — immutable for the whole call. The frame carries
         // the watch list for the callee-side write barrier in `write_path`.
         let read_params: Vec<(String, Span)> = decl
@@ -4078,7 +4078,7 @@ impl Machine {
         self.eval_args_for(args, Callee::Wolf, None)
     }
 
-    /// D52's declared-row-first resolution at one checked position
+    /// the declared-row-first resolution at one checked position
     /// (`[gram.expr.tagident]`): a bare lowercase identifier the position's
     /// expected DECLARED row spells resolves as the tag — the raise value,
     /// not a name lookup. A *local binding* shadows it (the tightest scopes
@@ -4133,7 +4133,7 @@ impl Machine {
     ///
     /// `param_rows` carries the callee's declared parameter-row tags by index
     /// where a declaration is in sight (a direct call to a named `fn`) — the
-    /// expected rows of D52's argument position. `None` means no declaration
+    /// expected rows of the declared-row argument position. `None` means no declaration
     /// is visible from the call site (a closure value, the builtin surface, a
     /// trait-qualified call whose dispatch needs the arguments first): those
     /// positions keep ordinary resolution, honestly narrower than the clause,
@@ -4276,7 +4276,7 @@ impl Machine {
                         values.push(value);
                         continue;
                     }
-                    // D52's argument position (`[gram.expr.tagident]`): the
+                    // the declared-row argument position (`[gram.expr.tagident]`): the
                     // callee's declared parameter row is the expected row,
                     // asked FIRST — a local place would have shadowed inside
                     // `declared_row_tag`, and everything else (module items,
@@ -4679,7 +4679,7 @@ impl Machine {
     fn eval_block(&mut self, block: &Block) -> EResult<Value> {
         self.push_scope();
         let result = self.eval_block_body(block);
-        // The killed-proc rule (`[conc.proc.kill]`, D14's decided distinction):
+        // The killed-proc rule (`[conc.proc.kill]`, the decided capture distinction):
         // a KILLED proc's frames unwind without running any further user code —
         // `defer`/`errdefer` included. Contrast cancellation, which flows
         // through the ordinary error-value paths below and runs them
@@ -4994,7 +4994,7 @@ impl Machine {
     }
 
     fn exec_binding_inner(&mut self, binding: &Binding) -> EResult<()> {
-        // D52's annotated-`let`/`var` position (`[gram.expr.tagident]`): the
+        // the declared-row annotated-`let`/`var` position (`[gram.expr.tagident]`): the
         // annotation's declared row is the initializer's expected row, asked
         // before ordinary resolution — locals shadow, module items lose.
         // `rows/tag_let_position.lu` pins the spec reading (bind, run the
@@ -5023,7 +5023,7 @@ impl Machine {
         {
             return self.bind_pattern_from_place(&binding.pattern, &path, binding.value.span);
         }
-        // D54.1 `[type.numlit.adopt]`: a float-typed binding is a float
+        // `[type.numlit.adopt]`: a float-typed binding is a float
         // expectation. Propagate it into the initializer so an integer-literal
         // term adopts float BEFORE its operators run — `let x: f64 = 1 / 2` is
         // `0.5`, float division, not the C integer-division footgun
@@ -5049,7 +5049,7 @@ impl Machine {
         } else {
             self.eval_for_init(&binding.value)?
         };
-        // The negatives D54 pins hard. Adoption is a LITERAL's privilege
+        // The negatives the numeric-literal rules pin hard. Adoption is a LITERAL's privilege
         // (`[type.numlit.value]`): a concrete int VALUE never becomes a float —
         // `let n = 0; let x: f64 = n` is refused, the conversion is spelled
         // `n as f64`. And adoption is one-directional (`[type.numlit.adopt]`): a
@@ -5077,7 +5077,7 @@ impl Machine {
             )
             .map(|_: Value| ());
         }
-        // D58's negative ([type.char]): `char` is not an integer type and
+        // the negative ([type.char]): `char` is not an integer type and
         // adopts no numeric literal — `let c: char = 65` is the checker's
         // type error. A tree-walk has no static code for it, so the honest
         // refusal is `unsupported` (the conservatism class), never a silent
@@ -5109,7 +5109,7 @@ impl Machine {
             )
             .map(|_: Value| ());
         }
-        // D72's negative ([type.byte]), which is D58's for `char` word for
+        // the `byte` negative ([type.byte]), which is `[type.char]`'s for `char` word for
         // word: `byte` is not an integer type and adopts NO numeric literal in
         // any position. `let b: byte = 65` is not a narrowing — it is a
         // literal that has no byte to become — and the counterparty answers
@@ -6635,7 +6635,7 @@ impl Machine {
             ExprKind::Return(value) => {
                 let value = match value {
                     Some(value) => {
-                        // D52's return position, re-derived from the clause
+                        // the declared-row return position, re-derived from the clause
                         // (`[gram.expr.tagident]`): the enclosing declared
                         // return row is the expected row, asked BEFORE the
                         // ordinary lookups so module items and prelude names
@@ -6884,7 +6884,7 @@ impl Machine {
             if let Some(builtin) = builtin::ambient(name) {
                 return Ok(builtin);
             }
-            // An unresolved capitalized name is a structural error tag: D30's
+            // An unresolved capitalized name is a structural error tag: the error-row rule's
             // rows need no declaration (`[err.rows]`). Unless an `enum` in
             // scope declares it as a variant — then it is a VALUE of that
             // enum, and calling it an error is wolf-interp#16.
@@ -6948,7 +6948,7 @@ impl Machine {
                     row,
                 })));
             }
-            // The D59 teach-note (the compiler's E0301 situation (a), lupin's
+            // The module-membership teach-note (the compiler's E0301 situation (a), lupin's
             // voice): the name IS defined next door, in a file that opted out
             // of this module — say which file, which marker, and the fix.
             let module = self
@@ -6972,7 +6972,7 @@ impl Machine {
                     self.value_of_def(&def, &head, &tail, expr.span)
                 }
                 None => {
-                    // The D59 teach-notes, cross-module: the member lives in
+                    // The module-membership teach-notes, cross-module: the member lives in
                     // a standalone sibling of the imported directory (a), or
                     // the directory formed an empty module because every
                     // file opted out (b) / it holds no `.lu` files at all
@@ -7118,7 +7118,7 @@ impl Machine {
             })
     }
 
-    /// The D59 teach-note when `name` misses in `module` but one of the
+    /// The module-membership teach-note when `name` misses in `module` but one of the
     /// directory's standalone entries defines it — the compiler's E0301
     /// situation (a), in this machine's voice: file, marker, and fix named
     /// (`[conf.directive.standalone]`).
@@ -7140,7 +7140,7 @@ impl Machine {
         ))
     }
 
-    /// The D59 teach-notes for an import that formed an empty module: every
+    /// The module-membership teach-notes for an import that formed an empty module: every
     /// file opted out (situation (b) — listed), or the directory holds no
     /// `.lu` files at all (situation (c) — a formation note, not a layout
     /// assertion).
@@ -7714,7 +7714,7 @@ impl Machine {
             };
         }
 
-        // D54.2 `[type.numlit.propagate]`: the arithmetic/comparison bridge.
+        // `[type.numlit.propagate]`: the arithmetic/comparison bridge.
         // A float operand carries its float type onto an integer LITERAL in the
         // same term — `c * 1.8 + 32` and `c <= 200` with `c: f64` adopt the bare
         // `32`/`200` as f64 before the operator runs. Adoption is literal-only
@@ -8189,7 +8189,7 @@ impl Machine {
         iter: &Expr,
         body: &Block,
     ) -> EResult<Value> {
-        // D40 (resolves S-11): `for x in xs` holds a READ claim on the
+        // the iteration-claim rule (resolves S-11): `for x in xs` holds a READ claim on the
         // container for the loop's whole extent, so a mut use of the
         // container inside the body — push/pop/clear, an element write, a
         // `mut` pass — conflicts in `check_access` and traps `exclusivity`
@@ -8256,7 +8256,7 @@ impl Machine {
 
     /// The container place a `for` loop iterates, when its operand is a
     /// side-effect-free place expression (`xs`, `state.items`) — the shape
-    /// D40's read claim attaches to. Anything else (a call, a literal, an
+    /// the iteration-claim read claim attaches to. Anything else (a call, a literal, an
     /// indexed element) iterates a value with no caller-visible place.
     fn iterated_container(&mut self, expr: &Expr) -> Option<Path> {
         fn placelike(expr: &Expr) -> bool {
@@ -8377,7 +8377,7 @@ impl Machine {
     /// (`[ty.trait.qualified-call]`).
     ///
     /// Primitives dispatch here too (wolf-interp#34's third shape, upstream
-    /// #119/D49): `impl Text for int` registers under the spelling `int`
+    /// #119): `impl Text for int` registers under the spelling `int`
     /// exactly as a nominal does, so a prim receiver falls back to its
     /// TYPE-name lookup. Only the qualified call gets this road — the
     /// method-call syntax on prim receivers stays with the builtin surface,
@@ -8503,7 +8503,7 @@ impl Machine {
     }
 
     fn eval_closure(&mut self, params: &[ClosureParam], body: &Expr, span: Span) -> EResult<Value> {
-        // Captured by value at construction (`[gram.expr.closure]`, D10 Tier 0:
+        // Captured by value at construction (`[gram.expr.closure]`, Tier 0:
         // there is nothing to capture by reference).
         let mut captures = Vec::new();
         if let Some(frame) = self.frames.last() {
@@ -8605,7 +8605,7 @@ impl Machine {
                 // wolf-std F-0007): a bare identifier that names an in-scope
                 // enum variant is a *variant pattern* — it matches that case
                 // and binds nothing. Otherwise, over a tag-shaped scrutinee, a
-                // capitalized identifier is a structural row-tag pattern (D30
+                // capitalized identifier is a structural row-tag pattern (the error-row rule
                 // rows need no declaration, and this machine already reads
                 // unresolved capitalized names as tags in expression
                 // position). Everything else binds, as before — including a
@@ -9171,7 +9171,7 @@ impl Machine {
         // happens), so the honest verdict is a refusal.
         //
         // The same declaration, where it is in sight, carries the parameter
-        // rows D52's argument position resolves against, and the types a
+        // rows the declared-row argument position resolves against, and the types a
         // literal term written as an argument adopts (`params` below).
         let mut params: Option<Vec<ParamSite>> = None;
         if let Value::Fn(qualified) = &target
@@ -9435,7 +9435,7 @@ impl Machine {
                 // read this machine's stale copy — the one observable
                 // difference between copy and borrow. Refuse it, naming both
                 // sites. A closure on a foreign task is exempt: task
-                // captures are copies by D14's law, not loans.
+                // captures are copies by the capture law, not loans.
                 for loan in &closure.loans {
                     if loan.task != self.task {
                         continue;
@@ -9481,7 +9481,7 @@ impl Machine {
                         .last()
                         .map(|f| f.row.clone())
                         .unwrap_or_default(),
-                    // Closure parameters carry no declared modes; D39's
+                    // Closure parameters carry no declared modes; the read-mode write barrier's
                     // barrier watches `fn` parameters only.
                     read_params: Vec::new(),
                     mut_params: Vec::new(),
@@ -10658,7 +10658,7 @@ impl Machine {
     /// The origin-1 checked shift (`[gram.expr.index.origin]`): a
     /// spelled ordinal position lowers by one CHECKED subtraction — the one
     /// index value with no representable predecessor, `int.min`, traps
-    /// `overflow` BEFORE the bounds question is asked (X3, D56's kind).
+    /// `overflow` BEFORE the bounds question is asked (X3, the cast-overflow kind).
     pub(crate) fn origin_shift(&mut self, i: i128, span: Span) -> EResult<i128> {
         if i <= i128::from(i64::MIN) {
             return self.fault(
@@ -10755,7 +10755,7 @@ impl Machine {
         }
     }
 
-    /// `borrow r from ptr` — D11's singular unsafe→safe door
+    /// `borrow r from ptr` — the singular unsafe→safe door
     /// (`[mem.unsafe.door]`).
     ///
     /// > Obligation: `ptr` addresses a live allocation wholly inside region
@@ -10931,7 +10931,7 @@ impl Machine {
         // An adapter cast MOVES the nominal identity (wolf-interp#32's
         // adapter case): `s as Cover` where `type Cover = distinct
         // media.Song` renames the struct value, and the reverse cast
-        // renames it back — free and bidirectional (D28 layout identity),
+        // renames it back — free and bidirectional (layout identity),
         // and dispatch-by-name follows the new name. Only a RECORDED
         // distinct pair rebrands; unrelated struct casts keep their
         // existing behavior.
@@ -11048,7 +11048,7 @@ impl Machine {
         // bridges, and the only ones. `char as int` is total: every scalar
         // names its code point. `int as char` traps on a non-scalar —
         // negative, above 0x10FFFF, or the surrogate gap 0xD800..=0xDFFF —
-        // as D56's trapping family, `trap(overflow)`: an admitted surrogate
+        // as the cast-overflow trapping family, `trap(overflow)`: an admitted surrogate
         // would mint a `char` no `str` could ever encode. The gap
         // EDGES 0xD7FF and 0xE000 are legal and convert. Other widths cast
         // through `int`; everything else is refused by name.
@@ -11274,7 +11274,7 @@ impl Machine {
         }
         // Issue #17 ask 2, the runtime half. The fallthrough below RETYPES
         // without converting, which is right for an adapter cast (`m as
-        // Meters` is free and bidirectional, the D28 layout-identity fact)
+        // Meters` is free and bidirectional, the layout-identity fact)
         // and wrong for a conversion the matrix does not define — there it
         // handed the caller a value of the wrong kind and no diagnostic, the
         // silent-wrong-answer this issue was filed for.
@@ -12023,12 +12023,12 @@ fn split_qualified(qualified: &str) -> (String, String) {
 }
 
 /// The spellings a primitive value's type may register an `impl` under
-/// (wolf-interp#34, upstream #119/D49): `impl Text for int` mangles the
+/// (wolf-interp#34, upstream #119): `impl Text for int` mangles the
 /// prim's spelling exactly as a nominal's, so the lookup tries the
 /// language-default alias first where the value carries it (`int` IS i64,
 /// `uint` IS u64), then the width name. A *literal* stays its
 /// `[arith.literal.default]` i32 and binds no alias — `Text.text(7)` is
-/// the leg prim_impl.lu's own header leaves with D49's implementing
+/// the leg prim_impl.lu's own header leaves with the implementing
 /// campaign, on both machines.
 fn prim_type_names(value: &Value) -> Vec<String> {
     match value {
@@ -12175,14 +12175,14 @@ fn is_copy(value: &Value) -> bool {
         Value::Unit
             | Value::Bool(_)
             // A `char` is a copy value in the tier-0 move discipline exactly
-            // as `int` is: D58 rules it a Unicode SCALAR (i32-shaped at every
+            // as `int` is: `[type.char]` rules it a Unicode SCALAR (i32-shaped at every
             // tier, ordered by scalar value), and nothing in `[type.char]`
             // makes it move-only. Measured at 0.1.16: `d = c` then `{c}`
             // trapped use-after-move while the compiler printed the char
             // twice — wolf-interp#50, the permissive-direction divergence.
             | Value::Char(_)
             // A `byte` is a copy value for the same reason and by the same
-            // clause: D72 rules it an 8-bit unsigned SCALAR modelled on
+            // clause: the `byte` ruling makes it an 8-bit unsigned SCALAR modelled on
             // `[type.char]`, "an `i8`-shaped storage cell at every tier",
             // and nothing in `[type.byte]` makes it move-only. It is
             // wolf-interp#50's shape one type over, caught the day the type
@@ -12201,7 +12201,7 @@ fn is_copy(value: &Value) -> bool {
             | Value::Handle(_)
             // `[mem.unsafe.raw.1]`: "copies of raw pointers are unrestricted".
             // A copy shares the tag — no retag, no obligation, which is the
-            // whole of D11's "simpler than safe".
+            // whole of "simpler than safe".
             | Value::Raw(_)
             // The concurrency granules are reference-shaped ids into the
             // scheduler: scope handles are passable capabilities,
@@ -12467,7 +12467,7 @@ fn list_elem_of(callee: &Expr) -> Option<ElemTy> {
     None
 }
 
-/// The runtime half of D54.2's operator bridge (`[type.numlit.propagate]`): an
+/// The runtime half of the numeric-literal operator bridge (`[type.numlit.propagate]`): an
 /// integer LITERAL meeting a float operand adopts that float's type, so the
 /// operator runs as float arithmetic. Adoption is literal-only — a concrete int
 /// VALUE (`ty.literal == false`) is left untouched so the mixed-operand refusal
@@ -12567,7 +12567,7 @@ fn adopt_numeric(left: Value, right: Value) -> (Value, Value) {
 }
 
 /// The float type a declared type names (`f32`/`f64`), or `None`. The value-
-/// position twin of [`int_of_type`] for D54.1's float expectation.
+/// position twin of [`int_of_type`] for the numeric-literal float expectation.
 fn float_ty_name(ty: &Type) -> Option<&str> {
     match &*ty.kind {
         TypeKind::Path { path, .. } => match path.segments.last().map(|s| s.name.as_str()) {
@@ -12595,7 +12595,7 @@ fn coerce(value: Value, ty: Option<&Type>) -> Value {
             Value::List(items, elem, home)
         }
         (TypeKind::Path { .. }, Value::Int(v, current)) => {
-            // D54.1 `[type.numlit.adopt]`: an integer LITERAL satisfies a float
+            // `[type.numlit.adopt]`: an integer LITERAL satisfies a float
             // expectation — `let x: f64 = 0` binds `0.0`, lossless because the
             // literal denotes an exact value. Literal-only: a concrete int VALUE
             // is left alone here (`[type.numlit.value]` refuses it at the

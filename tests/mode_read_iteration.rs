@@ -1,11 +1,11 @@
 //! The 0.1.8 rulings, executing.
 //!
-//! - **D39** (`[mem.tier0.mode.read]`, wolf-lang#27's dynamic half): a write
+//! - **The read-mode write barrier** (`[mem.tier0.mode.read]`, wolf-lang#27's dynamic half): a write
 //!   through a read-mode binding traps `exclusivity` — the callee-side write
 //!   barrier. The caller-side overlap half (`f(mut a, a.x)`) trapped from
 //!   0.1.8 until #161, where ruling #17 (`[mem.tier0.excl.4]`) made a bare
 //!   `Copy` argument a read (approximation-contract §6.12).
-//! - **D40** (resolves S-11, wolf-interp#9): `for x in xs` holds a read claim
+//! - **The iteration-claim rule** (resolves S-11, wolf-interp#9): `for x in xs` holds a read claim
 //!   on the container for the loop's extent; a mut use inside the body traps
 //!   `exclusivity` at the mutation (`[conf.trap.map]`'s E1013 row;
 //!   approximation-contract §6.8).
@@ -45,7 +45,7 @@ fn traps_exclusivity(source: &str) {
     );
 }
 
-// -- D39: the callee-side write barrier ----------------------------------
+// -- the callee-side write barrier ----------------------------------
 
 #[test]
 fn a_write_to_a_read_parameter_traps_exclusivity() {
@@ -164,7 +164,7 @@ fn main() -> !int {
 
 #[test]
 fn the_caller_side_copy_read_is_two_phase() {
-    // D39's other half, held from 0.1.8 to #161: `f(mut a, a.x)` trapped.
+    // the write barrier's other half, held from 0.1.8 to #161: `f(mut a, a.x)` trapped.
     // Ruling #17 and `[mem.tier0.excl.4]` retire it: a bare `Copy` place
     // passed `read` is a read that ends before the call, so it runs (`1 + 1`
     // printed as `2`; the non-`Copy` lend still traps, `src/eval/tests.rs`).
@@ -185,12 +185,12 @@ fn main() -> !int {
     );
 }
 
-// -- D40: the loop's read claim -------------------------------------------
+// -- the loop's read claim -------------------------------------------
 
 #[test]
 fn pushing_into_the_iterated_container_traps() {
     // wolf-interp#9's exact program (wolf-std F-0014): it used to run
-    // exit(0) over the loop-entry snapshot. D40 rules it a trap.
+    // exit(0) over the loop-entry snapshot. The iteration-claim ruling makes it a trap.
     traps_exclusivity(
         "\
 fn main() -> !int {

@@ -115,7 +115,7 @@ const REGISTERED: &[&str] = &[
 const STAND_INS: &[&str] = &["worker", "acquire", "release", "zip"];
 
 /// Why an `index` marker's shape is wrong, if it is (`[gram.attr.index]`,
-/// D61): the argument is exactly one, the integer literal `0` or `1` —
+/// the index-origin rule): the argument is exactly one, the integer literal `0` or `1` —
 /// another number, no argument, several, or the `=` input form are all
 /// refused, because 0 and 1 are the origins.
 fn bad_index_marker(attr: &crate::ast::Attr) -> Option<String> {
@@ -2093,7 +2093,7 @@ impl Walk<'_> {
         {
             self.writes.push(head.name.clone());
         }
-        // W0317 — the D61 kindness lint (`[gram.expr.index.origin]`): `.get`
+        // W0317 — the index-origin kindness lint (`[gram.expr.index.origin]`): `.get`
         // is origin-free, so an int literal fed to it inside a 1-origin
         // scope is usually a subscript habit carried over, off by one. Span:
         // the literal (`[468,469]` on `lints/index_origin_get.lu`, observed
@@ -4913,7 +4913,7 @@ mod tests {
 
     // ---- W0305 v. the arm-resolution rule (`7b136385`, wolf-interp#44) ----------
     //
-    // THE BOUNDARY. The rule (`[gram.expr.tagident]` D52; wolf-lang#30 at
+    // THE BOUNDARY. The rule (`[gram.expr.tagident]`; wolf-lang#30 at
     // raise position; wolf-lang#48 on the handler side; this machine's own
     // `eval::match_pattern` since `67f58acf`): over a tag-shaped scrutinee, a bare
     // lowercase identifier pattern that names a *declared* row tag — the
@@ -5058,7 +5058,7 @@ mod tests {
     fn the_same_tag_re_raise_in_its_own_arm_is_clean() {
         // #44's minimal shape: the arm IS the tag ([gram.expr.tagident]'s
         // handler side, wolf-lang#48), the return operand resolves as the
-        // tag (D52's declared-row-first), and nothing is bound anywhere —
+        // tag (declared-row-first), and nothing is bound anywhere —
         // so there is no shadow for W0305 to price.
         let found = shadow_codes(
             "fn f() -> int ! {refused, io} {\n\

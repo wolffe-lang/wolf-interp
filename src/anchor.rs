@@ -23,7 +23,7 @@ use std::fmt;
 /// with `[ct.attr]`/`[ct.taint]`, and every `ct.*` anchor is in
 /// `anchors.json`, so the namespace is checkable, not forward).
 /// `type` joined at the 77466a3 pin (wolf-lang `77466a3` — `spec/10-types.md` lands with
-/// D54's `[type.numlit]` family, and every `type.*` anchor is in
+/// the `[type.numlit]` family, and every `type.*` anchor is in
 /// `anchors.json`, so the namespace is checkable, not forward). The chapter
 /// spells its namespace `type`, not the older reserved `ty`.
 /// `pkg` joined at the 90c90df pin (wolf-lang `64a38f3` amends `[conf.anchor.ns]` for #120
@@ -64,7 +64,7 @@ pub const RESERVED_NAMESPACES: [&str; 16] = [
     "mod", "std", "ty",
     // `test` appended 2026-08-11 by wolf-lang `dae8ea0` (pin 13b811f) for the built-in test
     // framework's litmus tier — `[conf.anchor.ns]`'s own additive contract,
-    // D34/D36 own the future spec document.
+    // later spec documents own the rest.
     "test",
     // `7730fc52`: the REPL-spec notes' own namespace (`docs/repl.md`). The REPL
     // extends the spec — its incremental-definition rules are deliberately

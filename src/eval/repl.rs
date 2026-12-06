@@ -19,7 +19,7 @@
 //! - **`[repl.let.rebind]`** — `let` rebinding drops the old binding; owned
 //!   resources (regions, `shared` counts) drop per normal rules, visible in
 //!   `:mem` immediately.
-//! - **`[repl.module]`** — D31/D32 module rules do NOT apply at the prompt;
+//! - **`[repl.module]`** — the module rules do NOT apply at the prompt;
 //!   `:load` is textual inclusion into the implicit module, nothing more.
 //! - **`[repl.trap.alive]`** — a trap or diagnostic prints (with its code
 //!   and clause anchor) and the session survives: the world is whatever the
@@ -664,7 +664,7 @@ impl Session {
                 out.push("recorded impl (no dynamic semantics here)".to_owned());
             }
             ItemKind::Use(_) => {
-                // [repl.module]: D31/D32 do not apply at the prompt.
+                // [repl.module]: the module rules do not apply at the prompt.
                 out.push(
                     "the module rules do not apply at the prompt ([repl.module]); \
                      `:load file.lu` is the textual-inclusion door"

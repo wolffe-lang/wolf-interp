@@ -73,7 +73,7 @@ pub fn is_keyword(word: &str) -> bool {
 /// Which flavour of string literal a [`Tok::StrStart`] opened.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StrKind {
-    /// `"…"` — an f-string with escapes and interpolation (X9/D26).
+    /// `"…"` — an f-string with escapes and interpolation (X9).
     Plain,
     /// `"""…"""` — multiline, dedented by the closing column
     /// (`[gram.lex.str.multi]`).
@@ -107,7 +107,7 @@ pub enum Tok {
     Int(String),
     Float(String),
     /// A `char` literal — one Unicode scalar value between single quotes
-    /// (`[gram.lex.char]`, s121/D58). Decoded here: escape spellings and the
+    /// (`[gram.lex.char]`, s121). Decoded here: escape spellings and the
     /// direct glyph produce the same token, because they are the same value.
     Char(char),
 
@@ -818,7 +818,7 @@ impl<'a> Lexer<'a> {
             let Some(c) = self.peek() else { return false };
             match c {
                 '\n' => {
-                    // D74 + `[gram.lex.str]`: a plain `"…"` — and every `{…}`
+                    // `[gram.lex.str]`: a plain `"…"` — and every `{…}`
                     // interpolation inside it — must close before the line
                     // ends. Reaching a newline in TOKEN mode with a plain
                     // string frame still open means a `{` opened an
@@ -1434,7 +1434,7 @@ impl<'a> Lexer<'a> {
             self.pos + quote_len
         };
 
-        // `[gram.lex.str.multi]` + D74: the opening `"""` STANDS ALONE on its
+        // `[gram.lex.str.multi]`: the opening `"""` STANDS ALONE on its
         // line. Text after it is E0103 — one rule, one code, both delimiters
         // — because a line that opens with `"""oops` has no column for the
         // margin rule to measure `oops` against. Trailing whitespace after
@@ -1610,7 +1610,7 @@ impl<'a> Lexer<'a> {
                     // it, so `r"…"` still spans lines and this arm is the
                     // generalized one alone.
                     //
-                    // This mattered the moment D74 landed
+                    // This mattered the moment the string-layout rule landed
                     // `grammar/str_bare_brace.lu`: `"hello {world"` puts
                     // `world"` inside an open interpolation, where it spells a
                     // generalized literal, and a generalized body that ate
@@ -1618,7 +1618,7 @@ impl<'a> Lexer<'a> {
                     // exactly the wrong-family answer (E0109, "unterminated
                     // generalized literal") the ruling took away from the bare
                     // brace. The refusal stays E0109 here, which is the
-                    // meaning D74 leaves that code; the bare brace's own
+                    // meaning the string-layout rule leaves that code; the bare brace's own
                     // E0102 is reported at the plain string that contains it
                     // and wins the record by sitting earlier in the file.
                     let span = Span::new(self.pos, self.pos + 1);
@@ -1731,7 +1731,7 @@ impl<'a> Lexer<'a> {
         true
     }
 
-    /// `[gram.lex.str.multi]` + D74: the closing delimiter's column is the
+    /// `[gram.lex.str.multi]`: the closing delimiter's column is the
     /// margin, and the three layout rules are one rule per code.
     ///
     /// Applied on close, because that is the first moment the column is known.
@@ -1827,7 +1827,7 @@ impl<'a> Lexer<'a> {
         frame.pending = stripped;
     }
 
-    /// The first content line whose margin breaks D74's two margin rules, in
+    /// The first content line whose margin breaks the two margin rules, in
     /// source order — E0104 when it is SHORT, E0105 when it is the wrong
     /// BYTES, tested in that order because "a margin shorter than the
     /// delimiter's is E0104's rule".
@@ -2118,7 +2118,7 @@ impl<'a> Lexer<'a> {
 /// start.
 ///
 /// It reports nothing: a line that cannot give `column` whitespace characters
-/// is D74's E0104 or E0105, judged over SOURCE offsets in
+/// is E0104 or E0105, judged over SOURCE offsets in
 /// [`Lexer::margin_fault`] where the spans the clause names actually live.
 fn dedent_chunk(text: &str, column: usize, mut at_line_start: bool) -> (String, bool) {
     let mut out = String::with_capacity(text.len());

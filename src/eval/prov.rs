@@ -58,7 +58,7 @@
 //! first candidate that keeps the execution defined. Raw code therefore commits
 //! provenance UB only by touching an allocation with no exposed tags or a dead
 //! one — which is `[mem.unsafe.raw.1]`'s "no aliasing assumptions" made
-//! operational, and D11's "simpler than safe" made checkable.
+//! operational, and "simpler than safe" made checkable.
 
 use std::collections::BTreeMap;
 use std::fmt;

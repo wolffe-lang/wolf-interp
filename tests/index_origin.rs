@@ -1,6 +1,6 @@
-//! lupin 0.1.17 — the D61 half: `#![index(0|1)]` / `#[index(0|1)]` per
+//! lupin 0.1.17 — the index-origin half: `#![index(0|1)]` / `#[index(0|1)]` per
 //! `[gram.attr.index]` and the shift per `[gram.expr.index.origin]`,
-//! reimplemented from the D61 ruling text (the independence doctrine — the
+//! reimplemented from the index-origin ruling text (the independence doctrine — the
 //! compiler's source was never opened).
 //!
 //! Measured at 0.1.16 before this landed: the file form failed E0101 at lex
@@ -122,7 +122,7 @@ fn a_misplaced_file_wide_attribute_is_e0211_by_position() {
 
 #[test]
 fn bad_marker_arguments_are_e0813_and_take_no_effect() {
-    // 0 and 1 are the origins (D61 rejected arbitrary origins).
+    // 0 and 1 are the origins (the index-origin rule rejected arbitrary origins).
     for source in [
         "#![index(7)]\nfn main() -> !int {\n    0\n}\n",
         "#![index]\nfn main() -> !int {\n    0\n}\n",
@@ -157,7 +157,7 @@ fn an_unknown_inner_attribute_is_refused_by_name() {
 
 #[test]
 fn the_worked_table_holds_on_a_five_byte_string() {
-    // D61's worked table, against `s.len == 5`: first element, last
+    // the index-origin worked table, against `s.len == 5`: first element, last
     // element, the origin-free `^1`, full slice, first three, drop the
     // first, drop the last, empty at the front.
     prints(
@@ -233,7 +233,7 @@ fn indexed_writes_shift_exactly_as_reads_do() {
 #[test]
 fn the_checked_shift_corner_traps_overflow_before_the_bounds_question() {
     // `xs[int.min]` under origin 1: the one index with no representable
-    // predecessor traps `overflow` (D56's kind, X3 posture) — not bounds.
+    // predecessor traps `overflow` (the cast-overflow kind, X3 posture) — not bounds.
     let obs = traps(
         "#![index(1)]\nfn main() -> !int {\n    var xs = List[int]()\n    (mut xs).push(10)\n    let i: int = 0 - 9223372036854775807 - 1\n    let v = xs[i]\n    v\n}\n",
         TrapKind::Overflow,

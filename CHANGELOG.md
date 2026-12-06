@@ -2037,7 +2037,7 @@ pin).
 - **A bare `Copy` argument is a read, not a lend** (`9046a66`): `bump(mut
   a, a)`, `f(mut p, p.x)` and `bump(mut xs[0], xs[0])` run; a non-`Copy`
   place passed `read` beside its claim (`both(mut xs[0], xs)`) is the lend
-  it was and traps. D39's caller-side overlap half retires with it
+  it was and traps. The write barrier's caller-side overlap half retires with it
   (`docs/approximation-contract.md` §6.12).
 - **A closure lent into the call that claims its capture traps**
   (`a6d7791`, #160). `grow2(mut xs, fn() { xs.len })` ran through 0.1.42,
@@ -3773,7 +3773,7 @@ it wore before. Both gates went red on the pin bump alone and green on the
 admission — which is the deferral working, not a lucky catch — and the planted
 wolf-lang#248 control is kept rather than deleted, with its assertion flipped.
 
-**wolf-interp#68 — the D57 suffix can go stale, and in a WORKTREE the
+**wolf-interp#68 — the release suffix can go stale, and in a WORKTREE the
 invalidation set was empty outright.** r10 found `target/release/lupin`
 announcing the bare `lupin 0.1.27`, a release claim, from a tree that had
 moved off the tag. This lane did not reconstruct which build produced r10's
@@ -3795,7 +3795,7 @@ re-ran always would make the whole file vacuous).
 
 **What cargo cannot be made to re-run on, stated rather than implied.**
 `rerun-if-changed` is an mtime comparison against a path, not a hook on a git
-event, and D57 asks a question no path answers directly: does a tag point at
+event, and the release-stamp rule asks a question no path answers directly: does a tag point at
 HEAD right now? The paths cover how that answer changes in practice, because
 each writes into `.git`. They do not cover a change whose mtime is not NEWER
 than the cached output — a fresh clone, a checkout restoring an older stamp, a
@@ -3993,7 +3993,7 @@ list.
 The second this lane may not take. CONTRIBUTING's standing divergence-filing
 rule is `[proto.cmp.triage]` in one sentence (neither implementation is
 patched to match the other before the clause is fixed) and `[gram.item.let]`
-still says what a D63 let-group IS and what the bare-tuple shape is not,
+still says what a comma-group let-group IS and what the bare-tuple shape is not,
 without saying where refusing it reports. Moving this machine's locus onto
 the counterparty's would close the row with the clause having decided
 nothing.
@@ -4106,7 +4106,7 @@ answers.
   built-in type names this release carries, rendered from the check's own
   table so it cannot drift, and states both readings instead of asserting
   one.
-- wolf-interp#59 closes by measurement, not by assertion. D74's three layout
+- wolf-interp#59 closes by measurement, not by assertion. The three layout
   rules landed at 0.1.25; this release verified them on both machines rather
   than taking the release note's word, and pinned the result in a test that
   reads the corpus. All five of wolf-lang#236's witnesses answer wolfc's code at
@@ -4119,14 +4119,14 @@ answers.
 
 ## 0.1.25 — 2026-09-03
 
-THE BYTE ARRIVES. Last release deferred `byte` by name: D72 had ruled
+THE BYTE ARRIVES. Last release deferred `byte` by name: wolf-lang had ruled
 the scalar in and wolf-lang#229 had not merged, so this machine answered E0301
 ("nothing with this name is in scope") to every program that wrote the type.
 wolf-lang#229 and wolf-lang#236 merged together, and this release is the mirror catching up to
 both halves at once: the type, its two casts, its widening operators and its
 octet compares; the producers that speak it; the 1-byte ledger slot the
 whole ruling exists for; the unix-domain socket family beside them; and
-D74's string-layout codes, which this implementation had exactly one of.
+The string-layout codes, which this implementation had exactly one of.
 
 Released against pin `982f857`, wolf-lang v0.2.4, the tag itself, trunk's
 r07 merge (`1323c4e`) carries a byte-identical `spec/` and `corpus/`, so the
@@ -4136,7 +4136,7 @@ dynamic counterparts, 42 conservatism, 62 out of scope, and the one standing
 walk mismatch is still DIV-2026-019, filed. Eight files newly reach `run`
 and not one stopped.
 
-- `byte` is a type here now (`[type.byte]`, D72/s135). `Value::Byte(u8)`,
+- `byte` is a type here now (`[type.byte]`, s135). `Value::Byte(u8)`,
   whose Rust domain IS the clause's `0..=255`, so an out-of-range byte is
   unrepresentable rather than checked. The posture is `char`'s, which is the
   ruling's own point, one rule for width-bearing scalars instead of two: no
@@ -4192,7 +4192,7 @@ and not one stopped.
   contrast that proves the region is being read at all. Only the parent
   expression knows which position its child sits in, so the parent records
   the child's span and the `bytes` arm asks.
-- D74's string-layout codes, one rule per code (wolf-lang#230). This
+- the string-layout codes, one rule per code (wolf-lang#230). This
   implementation had one of the three multiline rules and spent an invented
   E0109 on all of it, with the whole text chunk under the span. E0103 is now
   a `"""` delimiter sharing its line with text, BOTH sides, the fold the
@@ -4205,14 +4205,14 @@ and not one stopped.
   and `multiline_mixed_margin.lu` is the one that RAN here before, silently
   eating eight tabs.
 - The bare `{` ran away to the end of the file, and a generalized literal is
-  why. lupin had E0102 right (the family D74 confirms) and reported it at
+  why. lupin had E0102 right (the family the string-layout rule confirms) and reported it at
   the wrong span, because `[gram.lex.newline]` says a newline inside an
   interpolation never terminates and `world"` inside the open interpolation
   spells a *generalized* literal, whose body this lexer let cross lines.
   `GEN_TEXT ::= (SCALAR - ('"' | NL))*` excludes the newline; `RAW_TEXT ::=
   SCALAR*` does not, so `r"…"` still spans lines and the neighbouring rule
   is read off the production rather than assumed. The generalized refusal is
-  E0109, the meaning D74 leaves that code.
+  E0109, the meaning the string-layout rule leaves that code.
 - A byte order mark is stripped at byte 0, and it broke 32 files first.
   `[gram.lex.source]` makes a leading BOM tolerated and never a diagnostic
   (this machine rejected every one under an invented E0105, colliding with
@@ -4246,7 +4246,7 @@ and not one stopped.
 - A `byte` is Copy-shaped, caught the day the type landed. `let b = a`
   trapped `use-after-move` on the next read of `a`, wolf-interp#50's shape
   one type over, where `char` assignment moved here through 0.1.16 while the
-  compiler printed the char twice. D72 rules `byte` a SCALAR, "an
+  compiler printed the char twice. The `byte` ruling makes `byte` a SCALAR, "an
   `i8`-shaped storage cell at every tier", so it joins
   `[mem.tier0.move.3]`'s POD set. Measured against `wolf 0.2.4 --checked`,
   which prints the octet twice.
@@ -4267,7 +4267,7 @@ and not one stopped.
   divergences (`checked`/`native`/`release`), 2 filed, 6/3/3 gating,
   file-for-file the same table as 0.1.24's seventeenth over 452. Not one of
   the seventeen corpus files this pin adds diverges on any tier, and neither
-  the byte flip set, nor the unix family, nor D74's five witnesses
+  the byte flip set, nor the unix family, nor the five string-layout witnesses
   contributes a row. Conservatism 251/215/215 -> 257/221/221. Everything
   still gating is older than this sprint and older than the last one.
 - The unix family broke clippy on a host that has no unix family. Three
@@ -4279,7 +4279,7 @@ and not one stopped.
   --all-targets -- -D warnings` reproduces the runner's verdict on a laptop
   in a minute, and linux's target does too.
 - Pin, census, ratchets. Pin `3befc3e` -> `982f857`, wolf-lang v0.2.4.
-  Corpus 486 -> 503 (469 entries / 34 members): D74's five layout
+  Corpus 486 -> 503 (469 entries / 34 members): the five layout
   counter-examples, `grammar/bom_at_start.lu`, four `typecheck/byte_*`, two
   `memory/byte_*_ledger`, `memory/consumed_walk_charges_nothing.lu`,
   `strings/bytes_roundtrip.lu`, and three under `net/`. Anchors 411 -> 417
@@ -4347,7 +4347,7 @@ field that moved anywhere is one file's human-only `x-unsupported` sentence.
   (wolf-lang#216), and it moved NOTHING. `[proto.cmp.phase]` rules the run
   rung "for `trap`, compare kind only", and wolf-lang#209 is the proof of
   what that costs: a divergence made of nothing but trap-path output, which
-  survived from D66 to r05 with the two records verdict-identical. The
+  survived from the scope-exit `defer` ruling to r05 with the two records verdict-identical. The
   widening is applied to `differ` (the instrument) and not to
   `src/compare.rs`, which still holds the clause as written and says why. It
   is safe ahead of the ruling because a widened comparison can only ADD
@@ -4378,7 +4378,7 @@ field that moved anywhere is one file's human-only `x-unsupported` sentence.
   directory named `work` rather than trusting a comment. Local green is not
   green.
 - Two waivers retire; the eighth row gets its own name. DIV-2026-020 closes
-  where wolf-lang#220's own closing comment said it would, D71 ruled the
+  where wolf-lang#220's own closing comment said it would, the span rule ruled the
   span IS the offending token, wolf-lang#221 aligned wolfc, and seven of its eight
   files are byte-identical here now. The eighth was never the width
   question: `grammar/let_group_bare_tuple.lu` is `fail(E0201)@parse` on both
@@ -4396,7 +4396,7 @@ field that moved anywhere is one file's human-only `x-unsupported` sentence.
   nothing this sprint wrote caused the drop, taking the pin did.
   Conservatism 251/215/215. Everything still gating is older than this
   sprint.
-- `byte` is DEFERRED to lupin 0.1.25, by name. D72 rules the byte-width scalar and
+- `byte` is DEFERRED to lupin 0.1.25, by name. The `byte` ruling names the byte-width scalar and
   assigns the landing to wolf-lang#229, with this lane mirroring it. wolf-lang#229
   has not merged, checked at the pin step and again at the release commit:
   `origin/trunk` at `5241ab7`, no `s135` branch, no open PR, wolf-lang#203
@@ -4430,11 +4430,11 @@ The second letter is why nobody could see the first. Through 0.1.22 this
 implementation reported `stdout_inline: null` on every trapping program, so
 the two machines were verdict-identical whatever they printed, and #209 (a
 divergence made of nothing but trap-path output), survived unmeasured from
-D66 to r05. wolf-interp#55 is fixed: the record now carries the output for
+the scope-exit `defer` ruling to r05. wolf-interp#55 is fixed: the record now carries the output for
 every verdict that reports a completed run. Two records moved over the
 487-record bundle, both traps, and both agree.
 
-The third is a kindness. wolf-interp#56: the D67/D69 comma refusals now say
+The third is a kindness. wolf-interp#56: the pattern-family comma refusals now say
 what to write and point at where it goes, which the strict implementation
 (the one that has always demanded the separator) was the one not saying.
 
@@ -4495,7 +4495,7 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
   test, not smuggled onto the wire.
 - The comma refusals teach the comma (wolf-interp#56). `Diag` gains `help`:
   a zero-width insertion point and the text that belongs at it, rendered as
-  a second line. All five D67/D69 list closers use it, struct literal,
+  a second line. All five pattern-family and comma list closers use it, struct literal,
   struct pattern, tuple and tuple-struct patterns, closure parameters,
   inline-C capture lists:
 
@@ -4505,7 +4505,7 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
 
   Span parity holds and is asserted structurally: every primary span is
   byte-identical to 0.1.22's, because the note is additive and never a
-  relocation. The multi-line form is the one that needed care (D69 reports
+  relocation. The multi-line form is the one that needed care (the comma tightening reports
   at the FIELD the missing comma should precede while the comma belongs
   after the previous field, one line up), so the insertion point is captured
   before the terminator run is skipped. The note is not a blanket suffix: an
@@ -4532,7 +4532,7 @@ one standing walk mismatch is still DIV-2026-019, filed. Every one of the
   (wolf-lang #220) is the dominant class: eight `grammar/` files, same code,
   same byte where the refusal starts, different span WIDTH, this machine
   spans the offending token, the counterparty emits a zero-width span at its
-  start. s132/D69's "byte-for-byte where lupin points" is true of the offset
+  start. s132's "byte-for-byte where lupin points" is true of the offset
   and not of the span, and nothing measured it because the walk compares
   codes. Neither side moves until the clause rules. The residue is written
   into a "triage owed" table rather than filed half-analysed.
@@ -4623,17 +4623,17 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
   delivered a reconstruction from a stored LABEL, which meant `normal(unit)`
   for an `error(e)` proc, and would have meant it for a faulted one.
   `Proc.exited` now holds the whole reason.
-- D69's twin check, no code. lupin already refuses lax literal and closure
+- The comma tightening's twin check, no code. lupin already refuses lax literal and closure
   separators, and the span parity is the interesting half: `Point { x: 1 y:
   2 }` reports at `y` (18:26) and `fn(a b)` at `b` (14:18), the token the
   missing comma should PRECEDE, byte-for-byte where wolf-lang#204 measured wolfc
-  pointing. This parser's letter was the measured one, as it was for D67's
+  pointing. This parser's letter was the measured one, as it was for the pattern-family rule's
   trio at the previous pin.
 - The dist lane exists. wolf-interp had no release workflow;
   every lupin release since 0.1.8 was a tag with no binary behind it.
   `.github/workflows/release.yml` mirrors wolf-lang's r03 dist matrix
   at all four tier-1 hosts and adds what that stub leaves to each repo:
-  the D57 stamp is ASSERTED (the tag is matched against `Cargo.toml`,
+  the release stamp is ASSERTED (the tag is matched against `Cargo.toml`,
   and the BUILT binary's `--version` is read back and refused if it
   carries `+dev.`), and every archive is unpacked outside the checkout
   and smoke-run before it can reach the release page. `.zip` on
@@ -4659,7 +4659,7 @@ files carried over from 0.1.21 is verdict-IDENTICAL, class for class.
   wolf-lang#177 lesson). Coverage ratchet 168 → 173: the three cap clauses,
   plus two the wave cites for the FIRST time ever, `conc.proc.1`, the
   failure-domain clause every proc program leans on and none had ever named,
-  and `gram.expr.closure`, which D69's closure pin brings. Bundle
+  and `gram.expr.closure`, which the comma tightening's closure pin brings. Bundle
   programs/records 512/479 → 517/484. The trap vocabulary's reachable set
   grows to nine of twelve: `alloc-contract` has a program at this tier now.
 
@@ -4721,7 +4721,7 @@ files carried over from 0.1.20 is verdict-IDENTICAL, class for class.
   charges the process root (wolf-lang#191, the c09 seam). The clause
   anticipates it in as many words, and the relations are what the witnesses
   compare. `docs/approximation-contract.md` §6.15 is the contract.
-- The cap half is DEFERRED BY NAME. wolf-lang ruled it D68 on 2026-09-01 (a
+- The cap half is DEFERRED BY NAME. wolf-lang ruled it region containment on 2026-09-01 (a
   cap breach is `trap(alloc-contract)` at the allocating site, contained at
   the proc boundary per `[conc.proc.1]`, no unwinding and no catchable row)
   but no cap syntax, no fault semantics and no clause have landed on
@@ -4772,7 +4772,7 @@ files carried over from 0.1.20 is verdict-IDENTICAL, class for class.
 
   Two witnesses flip (the ones this sprint exists for), one is fixed (the
   escape), and eight answer at first sight against work already in this
-  tree, D67's comma trio included, whose letter this parser already held,
+  tree, the pattern-family comma trio included, whose letter this parser already held,
   and #196's two or-pattern residue pins, where the compiler's native pipe
   refuses by name and this machine runs: a divergence wolf-lang filed on
   purpose, carried in the differ's ledger rather than papered over.
@@ -4885,7 +4885,7 @@ verdict-identical across the span except the two movers named below.
   traps use-after-move at the element that DID move, E1001's counterpart),
   and the differ's standing "element-story gap" asymmetry closes with them.
 - Struct patterns (`[gram.pat.struct]`, s129/#179). `Point { x, y: p, .. }`
-  in every binder position (`let`/`var`, D63 comma groups, `for` headers)
+  in every binder position (`let`/`var`, comma groups, `for` headers)
   with shorthand binding the field's own name, explicit sub-patterns nesting
   through structs and tuples both ways, fields in any order, and `..`
   ignoring the rest on purpose. Named fields consume their own `Proj::Field`
@@ -4961,7 +4961,7 @@ byte-for-byte the 0.1.17 per-file table, three times over.
   `trap(use-after-move)`, which is what keeps `memory/move_use_after.lu` on
   its DynamicCounterpart verdict and `faults/use_after_move_field.lu` on its
   pinned trap, unmoved.
-- W0317 lands the lupin half of wolf-lang#167's D61 row. The kindness lint
+- W0317 lands the lupin half of wolf-lang#167's index-origin row. The kindness lint
   (`[gram.expr.index.origin]`): an int literal fed to a List local's `.get`
   inside a 1-origin scope warns at the literal, span parity with the
   compiler on the corpus witness (`[468,469]` on
@@ -4985,8 +4985,8 @@ built to read.
 THE INTERPRETER KEEPS TWO PROMISES. Two user-visible fixes,
 both measured live on 0.1.16: a scratch directory where every file
 says `//! member: false` still collided on `main` (#49, the run-door
-half of D59 was never landed), and the origin marker the language
-ruled in D61 either failed at lex (`#![index(1)]` → E0101) or, in the
+half of `[conf.directive.standalone]` was never landed), and the origin marker the language
+ruled by the index-origin rule either failed at lex (`#![index(1)]` → E0101) or, in the
 dangerous class, was a silently ignored statement attribute that
 ran `grammar/index_origin_scopes.lu` to the WRONG answer
 (wolf-lang#169). Both promises implemented from the ruling texts and
@@ -5030,19 +5030,19 @@ nothing else.
   redundant-but-legal); `^n`, open sides, `.len`, bare ranges, `.get`, map
   keys, pool handles, tuple members and the unsafe tier do not move.
   `xs[int.min]` under origin 1 traps `overflow` before the bounds question
-  (X3, D56's kind). The human trap line renders the WRITER's numbers inside
+  (X3, the cast-overflow kind). The human trap line renders the WRITER's numbers inside
   a 1-origin scope (`index 0 is outside…`, `2..9 (origin 1)`), the
-  writer's-mode duty D61 puts on the machine whose report prints numbers.
+  writer's-mode duty the index-origin rule puts on the machine whose report prints numbers.
 - `char` assignment copies (#50). `d = c` then `{c}` printed
   `xx` under wolf and trapped use-after-move here; a `char` is now a
   copy value in the tier-0 move discipline exactly as `int` is.
-- Comma-grouped binders (D63 rider). `let`/`var` admit
+- Comma-grouped binders (the comma-group rider). `let`/`var` admit
   `binder (',' binder)*`, each binder with its own `=`; the group is
   the left-to-right sequence of single bindings. One-initializer-
   many-names and Python's bare tuple are refused by name with both
   correct spellings offered; `const` keeps its single-binder
   production.
-- D62 witnesses (rider). Nothing to build, `+`/`+=` on two strs is the
+- `[type.str.concat]` witnesses (rider). Nothing to build, `+`/`+=` on two strs is the
   language and this machine's behavior IS the ruling. The legal-chain run
   witness and the three refused mixes (`str + int`, `str + char`, `int +
   str`, refused by name) land in-repo (`tests/d62/`, upstream-ready) as the
@@ -5102,7 +5102,7 @@ sight.
   `[conf.trap.render]` is a file-door clause (its exit-status sentence
   cannot even apply to a session that survives the trap,
   `[repl.trap.alive]`).
-- D59 membership lands in the walk (`[conf.directive.standalone]`). An
+- `[conf.directive.standalone]` membership lands in the walk. An
   explicit `member:` decides; otherwise the entry pair does, a plain `.lu`
   file with no directives is a member of its directory's module by default
   (`resolve/bare_sibling/` is the witness; half an entry pair stays an error
@@ -5117,7 +5117,7 @@ sight.
 
 ## 0.1.15 — 2026-08-28
 
-THE SCALAR RELEASE (this release, one sprint behind s121/D58). At 0.1.14 the lexer
+THE SCALAR RELEASE (this release, one sprint behind s121). At 0.1.14 the lexer
 refused `'` outright (`fail(E0101)`, "`'` begins no token"), so every char
 witness the compiler landed was wolfc-lane evidence only: wolf accepted
 programs its oracle could not even lex, the weakest position a differential
@@ -5143,7 +5143,7 @@ holds 0 mismatches.
   moved to this clause from the unpinned unterminated-interp code, which
   yielded and became E0112.
 
-- `char` is a value, and not an integer (D58.1/.3). `Value::Char` carries
+- `char` is a value, and not an integer (`[type.char]`). `Value::Char` carries
   the scalar; equality and order are total, by scalar value, locale-free
   (`'z' < 'é'`). Arithmetic, mixed comparisons, and numeric-literal adoption
   (`let c: char = 65`) are refused by name, the permissive-direction
@@ -5152,7 +5152,7 @@ holds 0 mismatches.
   primary, pattern, attr and const-argument positions.
 
 - The casts, with the trap (`[type.char.cast]`). `char as int` is
-  total; `int as char` traps `overflow` (D56's closed family) on negative,
+  total; `int as char` traps `overflow` (the cast-overflow closed family) on negative,
   on the surrogate gap `0xD800..=0xDFFF`, and above `0x10FFFF`, with the gap
   edges `0xD7FF`/`0xE000` and the last scalar `0x10FFFF` legal and
   witnessed. Everything else is refused by name: only `int` bridges into
@@ -5226,7 +5226,7 @@ file(s), 0 failure(s)), and the run-ledger holds 0 mismatches throughout.
 
 - The literal tier and the width rules (`1f425c53`, `b682bcf3`). Int literals
   adopt a float expectation and the operator bridge propagates it; a
-  declared row resolves its tags one position wider, the D52 mirror;
+  declared row resolves its tags one position wider, the declared-row mirror;
   wrapping shift counts mask to the type's bit width (#42); the
   expected-type flow reaches container-argument position, so a full-range
   wrapping literal no longer traps there (#43).
@@ -5494,9 +5494,9 @@ not taken). This is the largest semantic movement the compiler has had in
 one wave, wolf-lang `810973c` (the correctness cluster), wolf-lang `c7b7f02` (`List` element access lowers
 to a load, bounds checks caller-side and eliminated when a relational range
 channel proves them), wolf-lang `fa1ede7` (containers allocate in the ambient region at the
-allocation site, dynamically scoped per D12), s77 (`s.bytes()` is a view
+allocation site, dynamically scoped per the caller-region rule), s77 (`s.bytes()` is a view
 over the receiver's own storage), wolf-lang `7935cbd` (an affine relational channel in the
-range analysis), plus wolf-lang `de9ad24` (script mode) and the D43/D44 rulings. The corpus
+range analysis), plus wolf-lang `de9ad24` (script mode) and the line-atomic print rulings. The corpus
 grows 13: 267 → 280 files. Ratchet 103 → 107, anchors 315 → 316, bundle 317
 programs / 295 records.
 
@@ -5534,7 +5534,7 @@ programs / 295 records.
 - Probe 3, line-atomic print: agree, and this machine was the prior
   art. The interpreter renders a whole line and hands it to one `out()`
   call, with no yield point inside a `print`, so it was line-atomic by
-  construction before D43 was ruled. Measured rather than asserted: eight
+  construction before the line-atomic print rule was ruled. Measured rather than asserted: eight
   tasks × 40 long multi-segment interpolated lines, 20 runs of `--native` =
   6400 lines, 0 torn, across 20 DISTINCT interleavings (the interleavings
   differ every run, which is what proves the threads race and the probe is
@@ -5734,7 +5734,7 @@ witness); nine files' headers advance to phase `run` (8× `conc/` +
 machine's run-ledger claims for all nine predate the wave, so both
 machines now execute the tier), `memory/prov_holy_grail.lu` moves
 typecheck → mem,
-and two conc files gain `-> !int` rows (E0604/D30). Anchors stay 315,
+and two conc files gain `-> !int` rows (E0604). Anchors stay 315,
 ratchet stays 102; bundle 300 programs / 278 records.
 
 - The conc tier, machine to machine: 10 of 10 agree. The wave's
@@ -5763,7 +5763,7 @@ ratchet stays 102; bundle 300 programs / 278 records.
   a semantics one.
 - E1014's trap-map row landed upstream: 0.1.8's filed nit, closed.
   The pinned `[conf.trap.map]` exclusivity row now names "E1014's
-  read-mode write barrier, D39" outright, so this machine's D39 trap
+  read-mode write barrier" outright, so this machine's write-barrier trap
   mapping (`ledger::dynamic_meaning` E1014 → `exclusivity`) is
   document-stated rather than family-inferred. No behavior change;
   the citation argument in the comment retired.
@@ -5787,10 +5787,10 @@ corpus grows 5: the `[mem.str.empty]`/`[mem.str.repeat]` witnesses, the
 `[mem.str.empty]`, `[mem.str.repeat]` and §10 `[gram.version]`
 (grammar/1)). Then the ONE lawful mid-pass re-pin `3d5cee6` → `26fa98e`
 when wolf-lang `26fa98e`'s mode teeth merged upstream (the corpus grows 3 more: the
-D39/D40/overlap fail-files `memory/read_param_write.lu` E1014,
+The write-barrier, iteration and overlap fail-files `memory/read_param_write.lu` E1014,
 `memory/mut_read_overlap.lu` E1002, `memory/list_mutate_while_iter.lu`
 E1013; the spec grows `[mem.iter.excl]` and the trap map's E1013 row).
-Net: 254 → 262 files, 306 → 315 anchors, ratchet 97 → 102. The D39/D40
+Net: 254 → 262 files, 306 → 315 anchors, ratchet 97 → 102. The write-barrier and iteration
 mirrors below were built on the rulings' authority (wolf planning
 02-decisions.md, 2026-08-12) while wolf-lang `26fa98e` ran concurrently; the re-pin
 brought their spec text and fail-files into the pin, and all three
@@ -5799,7 +5799,7 @@ fail-files pair with this machine's traps as dynamic counterparts
 pinned map prose names E1013 but not yet E1014, a noted upstream-worthy
 nit).
 
-- D39's dynamic mirror: a write through a read-mode binding traps
+- the write-barrier dynamic mirror: a write through a read-mode binding traps
   `exclusivity`. Every call frame now carries its read-mode parameter
   list and `write_path` is the barrier: whole-parameter stores,
   projection writes (`p.x = 9`), compound assigns, and a mutating
@@ -5807,16 +5807,16 @@ nit).
   as the second span and a `mut`-plus-call-site-spelling teach. The kind
   is `exclusivity`, `[conf.trap.map]`'s family for mode violations
   (`[mem.tier0.excl.1]` already gives every read/write conflict that
-  kind; D39 names no new one). A body local shadowing the parameter's
+  kind; the read-mode write barrier names no new one). A body local shadowing the parameter's
   name stays an ordinary local. The caller-side overlap half
   (`f(mut a, a.x)`) was verified and kept. approximation-contract §6.12.
-- D40's dynamic mirror: mutating a container while a `for` loop
+- the iteration-claim dynamic mirror: mutating a container while a `for` loop
   iterates it traps `exclusivity` at the mutation (S-11 RESOLVED;
   closes wolf-interp#9 as fixed). `for x in xs` holds a read claim on
   the container's place for the loop's whole extent; push/pop/clear, an
   element write, a whole-container assignment, or a `mut` pass inside
   the body conflicts with it and traps, the message naming the loop and
-  teaching D40's fix-its (collect-then-apply, or the index loop;
+  teaching the iteration-claim fix-its (collect-then-apply, or the index loop;
   wolfgang's E1013 row in `[conf.trap.map]`). The wolf-interp#9 program
   that ran `exit(0)` over the loop-entry snapshot traps now; reads
   beside the claim stay legal; the claim dies with the loop on every

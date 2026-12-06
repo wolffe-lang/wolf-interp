@@ -81,7 +81,7 @@ fn pinned_code(check: Option<&Check>) -> Option<&str> {
 ///
 /// E0401 is the one code the two rungs share. Since lupin 0.1.26 (wolf-interp#62)
 /// resolve owns `[type.byte]`'s domain — an `int` in a byte slot, refused at
-/// the counterparty's own span — while the D54 numeric-literal files pinning
+/// the counterparty's own span — while the numeric-literal files pinning
 /// the same code stay the conservatism class, because their rule is the
 /// checker's. The corpus says which is which: a byte-domain witness tags
 /// `type.byte`.
@@ -437,7 +437,7 @@ fn is_member_of_filed_module(case: &Case) -> bool {
 
 /// A `member` file whose module the corpus itself pins as failing the
 /// frontend: an entry beside it pins `check: fail(…)` at `phase: lex` or
-/// `parse`. D59's broken-sibling witness is the shape — `mangled.lu` is
+/// `parse`. The module-membership broken-sibling witness is the shape — `mangled.lu` is
 /// deliberately unparseable and `entry.lu` pins the module's E0202 — and
 /// since DIV-2026-019 closed (#312, wolf-interp#304) the corpus's own
 /// directive, not a filing, says the member is that pin's subject.
@@ -465,7 +465,7 @@ fn is_member_of_a_failing_module(case: &Case) -> bool {
 
 /// A `member` file in a directory whose entry's disagreement is filed — the
 /// member is the filed pin's *subject*, not a case of its own (none at the
-/// b16353e8 pin; DIV-2026-019 carried D59's broken sibling until #312).
+/// b16353e8 pin; DIV-2026-019 carried the module-membership broken sibling until #312).
 fn is_member_of_a_filed_dir(case: &Case) -> bool {
     case.ledger_phase.is_none()
         && case.path.rsplit_once('/').is_some_and(|(dir, _)| {
@@ -585,21 +585,21 @@ fn files_whose_ledger_stops_at_lex_fail_at_parse_with_their_pinned_code() {
     // gave the corpus `grammar/range_bare.lu` — a range with no endpoint —
     // and so took that code out of this implementation's UNPINNED_CODES.
     // E0211 joined at addcd7f (lupin 0.1.17): `grammar/index_origin_misplaced.lu`
-    // pins the D61 position rule — a `#![…]` below the first declaration
+    // pins the index-origin position rule — a `#![…]` below the first declaration
     // is refused by position (`[gram.attr.index]`); it sorts first because
     // the map is path-ordered.
-    // The let_group pair joined at c88ab64 (lupin 0.1.19): D63's two refusals-by-
+    // The let_group pair joined at c88ab64 (lupin 0.1.19): the two comma-group refusals-by-
     // name — the bare-tuple spelling (`let a, b = 1, 2`) and the
     // one-initializer-for-several-names spelling (`var i, c = 0`) — both
     // E0201 at the token where the group's grammar breaks, exactly the
-    // parse this machine has answered since lupin 0.1.17's D63 rider.
-    // The comma trio joined at e6cf24e (lupin 0.1.21): D67's tightening
+    // parse this machine has answered since lupin 0.1.17's comma-group rider.
+    // The comma trio joined at e6cf24e (lupin 0.1.21): the pattern-family tightening
     // (wolf-lang#190) makes the separator required throughout the pattern
     // family — `Point { x .. }`, `Point { x y }` and `(a b)` are E0201 at
     // the token where the list breaks. All three answered at first sight:
     // this parser's letter was the measured one, and the compiler's
     // comma-less acceptance was the accident the clause closed.
-    // The comma PAIR joined at 2bfbe5e (lupin 0.1.22): D69 carries D67's method into
+    // The comma PAIR joined at 2bfbe5e (lupin 0.1.22): the comma tightening carries the pattern-family method into
     // the struct-LITERAL and closure-parameter loops
     // (`grammar/struct_literal_no_separator.lu`,
     // `grammar/closure_params_no_separator.lu`), and this parser answered
@@ -699,7 +699,7 @@ fn every_parseable_file_resolves_under_sema_lite() {
     // pattern must cover the operand's whole row). Since `67f58acf` it owns E0812
     // (explicit generic application arity, wolf-lang#111 — both counts are
     // syntax, `lint::Walk::explicit_apply`). A file
-    // Since lupin 0.1.17 it owns E0813 (the D61 origin-marker validation,
+    // Since lupin 0.1.17 it owns E0813 (the origin-marker validation,
     // `[gram.attr.index]` — bad args, duplicates, unknown inner attributes,
     // refused by name). A file
     // that *pins* one of these codes fails here exactly as the corpus says. Any other resolve failure

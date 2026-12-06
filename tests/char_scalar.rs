@@ -443,7 +443,7 @@ fn int_as_char_converts_every_scalar_and_round_trips() {
 fn int_as_char_traps_on_a_non_scalar() {
     // The boundary quartet's trapping half, plus the far gap edge: the
     // surrogate gap at both ends, past the last scalar, and negative — all
-    // trap(overflow), D56's family ([type.char.cast]).
+    // trap(overflow), the cast-overflow family ([type.char.cast]).
     traps_overflow("let n = 0xD800\nlet c = n as char\nif c == 'x' { 1 } else { 2 }");
     traps_overflow("let n = 0xDFFF\nlet c = n as char\nif c == 'x' { 1 } else { 2 }");
     traps_overflow("let n = 0x110000\nlet c = n as char\nif c == 'x' { 1 } else { 2 }");

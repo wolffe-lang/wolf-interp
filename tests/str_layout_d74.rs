@@ -1,4 +1,4 @@
-//! lupin 0.1.25 — D74's string-layout codes, one rule per code, in this machine.
+//! lupin 0.1.25 — the string-layout codes, one rule per code, in this machine.
 //!
 //! wolf-lang#230 found the tangle: spec and catalog agreed on E0103 (the
 //! opening `"""` is not the last thing on its line) and E0105 (a content
@@ -69,7 +69,7 @@ fn e0103_the_opening_delimiter_is_the_last_thing_on_its_line() {
 
 #[test]
 fn e0103_the_closing_delimiter_is_the_first_thing_on_its_line() {
-    // The closing side of the SAME rule, which is the fold D74 performed:
+    // The closing side of the SAME rule, which is the fold the string-layout rule performed:
     // the closing delimiter's column IS the margin, so text before it leaves
     // nothing to strip. The span is the delimiter itself.
     let (code, text) = first_error("let p = \"\"\"\n    a\n    b\"\"\"\n");
@@ -135,7 +135,7 @@ fn a_closing_delimiter_at_column_zero_sets_an_empty_margin() {
 }
 
 // ---------------------------------------------------------------------------
-// E0105 — margin tabs and spaces do not match. Unchanged by D74; never
+// E0105 — margin tabs and spaces do not match. Unchanged by the string-layout rule; never
 // implemented here, because this machine's E0105 was an invented BOM code.
 // ---------------------------------------------------------------------------
 
@@ -186,7 +186,7 @@ fn a_generalized_literals_body_does_not_cross_a_line() {
     // excluded `NL` is how a production says its literal may not span lines
     // (#215). This machine let one span lines, which is precisely how the
     // bare brace above ran away to the end of the file: `world"` spells a
-    // generalized literal. The refusal is E0109, the meaning D74 leaves that
+    // generalized literal. The refusal is E0109, the meaning the string-layout rule leaves that
     // code.
     let (code, _) = first_error("let s = re\"[a-z]\nlet t = 1\n");
     assert_eq!(code, diag::E_UNTERMINATED_RAW);
@@ -224,7 +224,7 @@ fn a_byte_order_mark_anywhere_else_is_a_stray_character() {
 
 #[test]
 fn the_three_layout_codes_are_no_longer_this_implementations_to_choose() {
-    // D74 and wolf-lang#236's five witnesses pin E0102/E0103/E0104/E0105, so none of
+    // the string-layout rule and wolf-lang#236's five witnesses pin E0102/E0103/E0104/E0105, so none of
     // them may be listed as an implementation invention — and the two numbers
     // this machine invented in their neighbourhood (E0105 for a BOM, E0109
     // for the dedent underrun) must be gone from the table.
@@ -240,7 +240,7 @@ fn the_three_layout_codes_are_no_longer_this_implementations_to_choose() {
 // lupin 0.1.26 — wolf-interp#59's closing measurement, against the pinned witnesses.
 // ---------------------------------------------------------------------------
 
-/// The five corpus files wolf-lang#236 landed for D74, each with the code AND the span
+/// The five corpus files wolf-lang#236 landed for the string-layout rule, each with the code AND the span
 /// `wolf conform-run --json` reported for it at pin `982f857` (wolf-lang
 /// v0.2.4).
 ///
@@ -260,7 +260,7 @@ fn the_five_witnesses_answer_wolfc_code_and_span() {
     let witnesses: &[(&str, &str, [usize; 2], &str)] = &[
         // The opening `"""` shares its line with text.
         ("multiline_open_shares_line.lu", "E0103", [437, 441], "oops"),
-        // The closing one does — D74 folds it into E0103, one rule per code.
+        // The closing one does — the string-layout rule folds it into E0103, one rule per code.
         (
             "multiline_close_shares_line.lu",
             "E0103",

@@ -3,7 +3,7 @@
 `lupin repl` (or bare `lupin`) is a line REPL over the reference interpreter.
 It is the wolf-book's teaching vehicle and the first interactive wolf that
 exists; the compiler has no REPL and is not getting one. `:mem` and `:trace`
-are the memory-model introspection, and they turn D10's tiers into something a
+are the memory-model introspection, and they turn the zero-annotation tiers into something a
 learner can poke. The second deliverable, equally binding, is the transcript
 format below: every REPL session printed in the book is CI-replayed against
 this binary, and drift fails.
@@ -55,7 +55,7 @@ exports them with the rest of the doc surface.
 - `[repl.let.rebind]`. `let` rebinding drops the old binding. Owned
   resources (regions, `shared` counts) drop per the normal death rules,
   and `:mem` shows that immediately.
-- `[repl.module]`. D31/D32 do not apply at the prompt. `use` is
+- `[repl.module]`. The module rules do not apply at the prompt. `use` is
   refused with this note. `:load file.lu` is textual inclusion into the
   implicit module. (`import c "…"` is the C membrane,
   and not a module rule. It works at the prompt, so the `b8e33ab5` provenance

@@ -137,10 +137,10 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
     // plus wolf-lang `d27b5c9`'s header-promotion pair and the #133 field-lend witness.
     // 351 -> 361 at the da8582d pin (`17c5318f`): wolf-lang `da8582d`'s constant-time tier lands
     // eight `ct/` taint witnesses plus the two `kernels/ct_*` flagships.
-    // 361 -> 374 at the 77466a3 pin (`b682bcf3`): wolf-lang `77466a3`'s D54 tier lands nine
+    // 361 -> 374 at the 77466a3 pin (`b682bcf3`): wolf-lang `77466a3`'s numeric-literal tier lands nine
     // `typecheck/numlit_*` witnesses, `typecheck/cast_int_to_float`, and three
     // `faults/cast_float_*` cast witnesses (#138).
-    // 374 -> 385 at the 90c90df pin (`7b136385`): the wolf-lang `d99d81a` to `90c90df` wave lands the D56
+    // 374 -> 385 at the 90c90df pin (`7b136385`): the wolf-lang `d99d81a` to `90c90df` wave lands the cast-overflow
     // wrap-cast trio, wolf-lang `90c90df`'s imported-element pair (entry + member), the
     // diverging-else witness, and the out-of-scope signal/byte std pairs.
     // 385 -> 403 at the a900b8c pin (lupin 0.1.15): the wolf-lang `dde12aa` to `a900b8c` wave — the seven
@@ -148,18 +148,18 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
     // chars_walk, the three faults/char_cast_* twins), the boundary battery,
     // the memory/conc cluster witnesses and the carried-quotient pair, and
     // the out-of-scope os.random trio + comptime sandbox witness.
-    // 403 -> 422 at the e561c6f pin (lupin 0.1.16): the wolf-lang `e7abf03` to `e561c6f` wave — the D59
+    // 403 -> 422 at the e561c6f pin (lupin 0.1.16): the wolf-lang `e7abf03` to `e561c6f` wave — the `[conf.directive.standalone]`
     // resolve/ membership witnesses (including the corpus's first four BARE
     // members, legible once [conf.directive.standalone]'s plain-member
     // default landed), the wolf-lang `e561c6f` overflow-on-pop twins, the wolf-lang `30824b7` match/str
     // cluster, and the four numlit witnesses.
-    // 422 -> 430 at the addcd7f pin (lupin 0.1.17): the wolf-lang `c1ca543` wave — the eight D61
+    // 422 -> 430 at the addcd7f pin (lupin 0.1.17): the wolf-lang `c1ca543` wave — the eight index-origin
     // index_origin_* witnesses (six run-reaching, the E0813/E0211 fail
     // pins), the executable contract this sprint's origin-marker half is
     // implemented against.
     // 430 -> 445 at the c88ab64 pin (lupin 0.1.19): the s127/s128/r03 wave to
-    // v0.2.0 — the D63 let_group quartet, the s128 destructure trio, the
-    // #171 slice quartet, and the D62 concat quartet.
+    // v0.2.0 — the comma-group let_group quartet, the s128 destructure trio, the
+    // #171 slice quartet, and the string-append concat quartet.
     // 445 -> 455 at the 83f83bb pin (lupin 0.1.19's second bump, the wolf-lang#186 merge):
     // the six [gram.pat.struct] witnesses and #184's slice quartet.
     // 455 -> 463 at the b80d239 pin (lupin 0.1.20, the wolf-lang#194 merge): the eight match
@@ -168,12 +168,12 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
     // residue files (deep trees, str at product depth).
     // 463 -> 474 at the e6cf24e pin (lupin 0.1.21, the wolf-lang#202 merge + the 2026-09-01
     // ledger ritual): the two [mem.region.account] witnesses this sprint
-    // exists for, D67's three comma refusals, #196's two or-pattern residue
+    // exists for, the three pattern-family comma refusals, #196's two or-pattern residue
     // pins, r04's seven-digit escape witness, and the region/lint trio
     // (region_call_allocates, region_unit_tail_call, defer_loop_turn).
     // 474 -> 479 at the 2bfbe5e pin (lupin 0.1.22, the wolf-lang#204 merge): the three
     // [mem.region.cap] witnesses this sprint exists for (the breach, the
-    // boundary cases, the proc-join fault) and D69's two separator refusals.
+    // boundary cases, the proc-join fault) and the two comma separator refusals.
     // 479 -> 482 at the 8cda3aa pin (lupin 0.1.23, wolf-lang v0.2.2): r05's three
     // letters land — `faults/trap_skips_root_defers.lu` (#209's witness, the
     // one this sprint exists for: it arrived a MEASURED divergence and flips
@@ -188,7 +188,7 @@ fn the_corpus_walk_is_green_over_the_pinned_corpus() {
     // the members count moves for the first time in four pins.
     // Moved with the pin, per the export.rs rule.
     // 486 -> 503 at the v0.2.4 pin (982f857) (lupin 0.1.25, wolf-lang trunk after the wolf-lang#236
-    // merge): the twelve wolf-lang#236 adds — D74's five layout witnesses plus
+    // merge): the twelve wolf-lang#236 adds — the five layout witnesses plus
     // `grammar/bom_at_start.lu`, `typecheck/byte_{shapes,casts,narrow_fail,
     // elem_arith_fail}.lu`, `strings/bytes_roundtrip.lu`,
     // `memory/byte_{list,producers}_ledger.lu`,
@@ -956,7 +956,7 @@ fn a_scratch_directory_of_member_false_programs_runs_each_alone() {
 
 #[test]
 fn a_standalone_mark_never_shrinks_the_module_a_build_forms_around_it() {
-    // D59's asymmetry: plain siblings are shared members of EVERY build, so
+    // the module-membership asymmetry: plain siblings are shared members of EVERY build, so
     // a plain `main` beside a standalone `main` still collides (E0302), and
     // the note names the escape.
     let dir = std::env::temp_dir().join("lupin-d59-asymmetry-test");
@@ -1011,7 +1011,7 @@ fn a_name_defined_in_a_standalone_sibling_is_taught_not_just_missed() {
 #[test]
 fn version_names_the_binary_the_package_and_the_pairing() {
     // r01 row 7: the version line names the pairing posture — the binary,
-    // the package, and "reference interpreter at pin <sha>". D57 (r02)
+    // the package, and "reference interpreter at pin <sha>". The release-stamp rule (r02)
     // adds the build's honesty: a build made exactly at its release tag
     // prints the bare version; any other build carries `+dev.<commit>`,
     // so an off-tag build never claims to be the release.

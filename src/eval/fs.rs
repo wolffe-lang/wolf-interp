@@ -107,13 +107,13 @@ pub(crate) fn process_cwd() -> bool {
     PROCESS_CWD.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// A D30 row tag, ready for the builtin's `error(tag)`.
+/// A row tag, ready for the builtin's `error(tag)`.
 pub(crate) type Row = &'static str;
 
 /// What an fs call answers when it does not answer a value.
 #[derive(Debug)]
 pub(crate) enum FsErr {
-    /// A D30 row tag (`not_found`, `denied`, `exists`, `invalid`, `eof`,
+    /// A row tag (`not_found`, `denied`, `exists`, `invalid`, `eof`,
     /// `utf8`, `io`).
     Row(Row),
     /// Outside the surface this machine serves: refused by name, never

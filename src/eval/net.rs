@@ -22,7 +22,7 @@
 //! empirical probes of the compiled lanes — never `wolf_rt::net`. The
 //! pinned facts:
 //!
-//! - errors are D30 ROWS, never traps: an unparseable or unbindable
+//! - errors are ROWS, never traps: an unparseable or unbindable
 //!   address is `io` (probed: `net_listen("garbage")` is `io`), a dial
 //!   nobody answers is `refused` (witnessed), a forged or wrong-kind fd is
 //!   `io` (probed: `net_read(99, …)` and `net_accept` on a stream are
@@ -117,7 +117,7 @@ type NetResult<T> = Result<T, NetErr>;
 /// A row, or an honest by-name refusal.
 #[derive(Debug)]
 pub(crate) enum NetErr {
-    /// A D30 row tag (`io`, `refused`, `closed`, `timeout`, `utf8`).
+    /// A row tag (`io`, `refused`, `closed`, `timeout`, `utf8`).
     Row(Row),
     /// Cancellation delivered at the blocking point: the call resolves to
     /// the same error value a channel op would ([conc.cancel.points]).

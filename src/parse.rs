@@ -853,7 +853,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// The closer of a comma-separated list, with the D67/D69 teach-note
+    /// The closer of a comma-separated list, with the pattern-family teach-note
     /// (wolf-interp#56).
     ///
     /// A separator loop breaks the moment it fails to eat a `,`; if the very
@@ -1691,7 +1691,7 @@ impl<'a> Parser<'a> {
             } else {
                 None
             };
-            // D63's refusals, by name: a binder without an initializer —
+            // the comma-group refusals, by name: a binder without an initializer —
             // `var i, c` / `var i: int, c: int` / one initializer for
             // several names, `var i, c = 0` — and Python's bare-tuple
             // `let a, b = 1, 2` all stop HERE, at a binder that is not
@@ -5193,7 +5193,7 @@ mod tests {
 
     #[test]
     fn one_initializer_for_several_names_is_refused_with_both_spellings_named() {
-        // D63's refusals, by name — the teach-note offers the tuple pattern
+        // the comma-group refusals, by name — the teach-note offers the tuple pattern
         // and the one-=-per-binder spellings.
         for source in [
             "fn main() -> int {\n    var i, c = 0\n    0\n}\n",
@@ -5289,7 +5289,7 @@ mod tests {
 
     #[test]
     fn the_multiline_literal_points_the_comma_at_the_field_not_the_newline() {
-        // D69's newline-separated form: "a terminator run before `}` is
+        // the newline-separated form: "a terminator run before `}` is
         // layout, never a separator", and the refusal is reported at the
         // FIELD the missing comma should precede. The comma itself belongs
         // at the end of the PREVIOUS field, one line up — which is why the
@@ -5326,7 +5326,7 @@ mod tests {
 
     #[test]
     fn const_keeps_its_single_binder_production() {
-        // `const_item ::= 'const' IDENT (':' type)? '=' expr TERM` — D63
+        // `const_item ::= 'const' IDENT (':' type)? '=' expr TERM` — the comma-group rule
         // grouped `let`/`var`; `const` is unchanged.
         let d = rejects("const A = 1, B = 2\nfn main() -> int { A }\n");
         assert_eq!(d.code, diag::E_UNEXPECTED_TOKEN);

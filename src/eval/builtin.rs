@@ -2671,7 +2671,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         // empirically pinned edges; porting `wolf_mem::json` is forbidden,
         // and a divergence between the two independent parsers is a finding
         // to file, never to paper). PURE — no capability, no sandbox
-        // category; errors are D30 rows, never traps.
+        // category; errors are rows, never traps.
         "json_valid" => {
             let Some(Value::Str(text)) = args.first() else {
                 return unsupported("`json_valid` takes one `str` of JSON text".to_owned());
@@ -3096,7 +3096,7 @@ pub fn property(machine: &mut Machine, receiver: &Value, name: &str, span: Span)
         (Value::Range { start, elem, .. }, "start") => Ok(elem.endpoint(*start)),
         (Value::Range { end, elem, .. }, "end") => Ok(elem.endpoint(*end)),
         (Value::Map(pairs, _), "len") => Ok(Value::Int(pairs.len() as i128, IntTy::INT)),
-        // D25: `str` is bytes, and `len` is a byte count — the same unit
+        // the byte-offset rule: `str` is bytes, and `len` is a byte count — the same unit
         // slicing uses, so `s[..s.len]` is the whole string.
         // Duration constructors (`[conc.select.timeout]`): `1.s`, `20.ms`.
         // Member access on an int literal parses by `[gram.amb.intdot]`.
@@ -3524,7 +3524,7 @@ pub fn method(
             pairs.clear();
             Ok(Value::Unit)
         }
-        // `[type.map]` (wolf-lang#344, D50 on wolf-lang#11; wolf-interp#118's
+        // `[type.map]` (wolf-lang#344, the std-defined container rule on wolf-lang#11; wolf-interp#118's
         // second clause): `m.remove(k)` erases a key through a `mut` receiver
         // and answers `V ! {none}` — the erased value, or the `none` row with
         // the map unchanged, which is the READ's shape (`[mem.map.absent]`),
@@ -3653,7 +3653,7 @@ pub fn method(
             str_get(machine, s, Some(*start), Some(*end), false, span)
         }
         (Value::Str(s), "chars") => {
-            // `[mem.str.chars]` (s120; typed by s121/D58): the Unicode scalar
+            // `[mem.str.chars]` (s120; typed by s121): the Unicode scalar
             // values encoded in `s`, in string order, one per code point, as
             // `char`s — `List[char]`, materialized like `bytes()`. Every
             // `str` is valid UTF-8 (`[mem.str.get]`), so the decode is total:
@@ -4353,7 +4353,7 @@ pub fn index(
             // the spelled index lowers by one checked subtraction, and the
             // ordinary bounds check judges the lowered value. The trap line
             // renders the index THE WRITER WROTE (`{i}`), never the lowered
-            // one — the writer's-mode duty D61 puts on a machine whose human
+            // one — the writer's-mode duty the index-origin rule puts on a machine whose human
             // line prints numbers. Map keys, pool handles and raw offsets
             // never reach this arm and never shift.
             let effective = if origin == 1 {
@@ -4436,7 +4436,7 @@ pub fn slice(
 ) -> BResult {
     // `writer` is Some only inside a 1-origin scope: the endpoint values as
     // the writer's mode reads them (spelled plain values as written, `^n`
-    // and open sides as resolved), for the human bounds line — D61's
+    // and open sides as resolved), for the human bounds line — the index-origin rule's
     // writer's-mode duty. The CHECK always judges the lowered `from..to`.
     let range_text = |from: i128, to: i128| match writer {
         Some((wf, wt)) => format!("{wf}..{wt} (origin 1)"),

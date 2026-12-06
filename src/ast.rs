@@ -237,7 +237,7 @@ pub enum Bound {
     TypeOfTypes(Span),
 }
 
-/// `param_mode ::= 'mut' | 'take'` (D10 Tier 0; the *absence* is `read`).
+/// `param_mode ::= 'mut' | 'take'` (Tier 0; the *absence* is `read`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParamMode {
     Mut,

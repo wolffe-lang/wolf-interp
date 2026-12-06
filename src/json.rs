@@ -17,7 +17,7 @@
 //!
 //! The semantics:
 //!
-//! - **Errors are three kinds**, mapped onto D30 rows by the caller:
+//! - **Errors are three kinds**, mapped onto rows by the caller:
 //!   [`Error::Parse`] (any RFC 8259 violation — one value per text,
 //!   surrounding insignificant whitespace only), [`Error::Missing`] (a path
 //!   that addresses nothing), [`Error::Kind`] (a node of the wrong kind for

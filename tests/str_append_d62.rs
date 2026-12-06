@@ -1,4 +1,4 @@
-//! lupin 0.1.17 — the D62 rider: `+`/`+=` on two `str` operands is the language,
+//! lupin 0.1.17 — the string-append rider: `+`/`+=` on two `str` operands is the language,
 //! and this machine already conforms (the ruling adopted the interpreter's
 //! behavior). Nothing to build; these are the WITNESSES — the legal chain
 //! runs, and the refused mixes stay refusals by name — kept in-repo
@@ -73,7 +73,7 @@ fn a_char_joins_a_str_in_either_order() {
 
 #[test]
 fn the_two_int_mixes_stay_refused_by_name() {
-    // D62: an `int` operand stays E0409 on both machines — `+` is not a
+    // `[type.str.concat]`: an `int` operand stays E0409 on both machines — `+` is not a
     // formatter, and the conversion is spelled inside an interpolation
     // hole. This machine's refusal is dynamic and by name — `unsupported`,
     // the reason naming both operand kinds — which the ledger classes as

@@ -223,7 +223,7 @@ pub enum HeldWhy {
     Pending(CallId),
     /// A local borrow binding's extent.
     Borrow,
-    /// D40: `for x in xs` holds a read claim on the container for the
+    /// the iteration-claim rule: `for x in xs` holds a read claim on the container for the
     /// loop's whole extent, so a mut use inside the body is the
     /// `exclusivity` trap (`[conf.trap.map]`'s E1013 row) at the mutation.
     Iteration,

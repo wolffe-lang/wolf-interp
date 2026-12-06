@@ -34,7 +34,7 @@
 //!   conform-run directly, so it carries no `check:` and no `phase:` — either
 //!   alongside `member: true` is an error. It may carry `conforms:`.
 //! - An explicit `member:` always decides (`[conf.directive.standalone]`,
-//!   D59). Without one, the **entry pair decides**: a file carrying both
+//!   `[conf.directive.standalone]`). Without one, the **entry pair decides**: a file carrying both
 //!   `check:` and `phase:` is an entry; a plain file — no directives at all —
 //!   is a member of its directory's module by default (that is the language
 //!   rule: directory = module, and plain files join it).
@@ -212,7 +212,7 @@ pub fn parse_header(source: &str) -> Result<Directives, DirectiveError> {
         // language, so it is trivia to the header too — an executable script
         // still opens with a directive block, one line down. `index == 0` IS
         // the offset test: only the first line of `lines()` begins at byte 0.
-        // Narrowed with D61: `#![` opens the file-wide attribute, a construct
+        // Narrowed with the index-origin rule: `#![` opens the file-wide attribute, a construct
         // — it ends the (empty) leading block like any other non-`//!` line.
         if index == 0 && raw.starts_with("#!") && !raw.starts_with("#![") {
             continue;

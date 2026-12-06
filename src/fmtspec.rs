@@ -17,7 +17,7 @@
 //! The corpus pins the semantics member by member:
 //!
 //! - `corpus/strings/format_spec_width.lu` — width is a minimum in BYTES
-//!   (D25's currency) and never truncates; fill defaults to a space;
+//!   (the byte-offset currency) and never truncates; fill defaults to a space;
 //!   numbers default right, `str`/`bool` default left.
 //! - `corpus/strings/format_spec_full.lu` — `+` marks non-negative
 //!   numbers and zero takes it; `'0'` zero-pads AFTER the sign, and

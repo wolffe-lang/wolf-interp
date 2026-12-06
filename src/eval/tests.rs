@@ -175,7 +175,7 @@ fn a_copy_read_argument_beside_a_mut_one_is_two_phase() {
     // `[mem.tier0.excl.4]`: a `mut` argument's claim takes
     // effect at call entry, and a bare `Copy` place passed `read` is a read
     // that ends before it — `f(mut p.x, p.x)` sees 1, and `a + b` is 2. Until
-    // #161 this was D39's caller-side overlap trap.
+    // #161 this was the write barrier's caller-side overlap trap.
     assert_eq!(
         outcome(
             "struct P { x: int }\n\
@@ -349,7 +349,7 @@ fn allocations_land_in_the_innermost_open_region() {
     // `[mem.region.create.3]`: "every function executes with a *current
     // region*; heap allocations land there … `in r { … }` sets the current
     // region to `r` for the block." The callee allocating into the *caller's*
-    // region is D12's default, and it falls out of not pushing on a call.
+    // region is the caller-region default, and it falls out of not pushing on a call.
     let run = run("fn fill() -> List[int] {\n\
          \x20   var xs = List[int]()\n\
          \x20   (mut xs).push(7)\n\
@@ -1488,7 +1488,7 @@ fn a_closure_writing_its_own_captured_copy_keeps_running() {
 
 #[test]
 fn a_task_closure_is_a_capture_not_a_loan() {
-    // D14's law: task captures are copies (`move`/copy/`imm`), and E1101 is
+    // the capture law: task captures are copies (`move`/copy/`imm`), and E1101 is
     // the code that polices writes to them — not E1002. A closure crossing
     // to a spawned task is exempt from the loan check even when the parent
     // keeps writing; the corpus's conc tier leans on this.
@@ -1708,7 +1708,7 @@ fn a_variant_value_dispatches_its_enums_impl_methods() {
 
 #[test]
 fn row_tags_dispatch_and_lowercase_still_binds() {
-    // D30 rows need no declaration: over a tag-shaped scrutinee a
+    // rows need no declaration: over a tag-shaped scrutinee a
     // capitalized bare identifier is a tag pattern; a lowercase one binds.
     assert_eq!(
         outcome(
@@ -1810,7 +1810,7 @@ fn an_index_expression_that_mutates_the_container_reads_the_mutated_one() {
 
 #[test]
 fn an_index_read_under_a_for_loops_read_claim_is_allowed() {
-    // D40's read claim over the iterated container is shared, so reading an
+    // the iteration-claim read claim over the iterated container is shared, so reading an
     // element of it inside the body is a read against a read — the lend
     // charges the same claim the copy did, at the same moment.
     assert_eq!(
@@ -2200,12 +2200,12 @@ fn a_bare_builtin_mutating_call_traps_and_a_reading_one_does_not() {
 
 #[test]
 fn a_prim_impl_dispatches_through_the_trait_qualified_call() {
-    // wolf-interp#34's third shape (upstream #119, D49's substrate):
+    // wolf-interp#34's third shape (upstream #119, the no-synthesis substrate):
     // `impl Text for int` registers under the spelling `int` exactly as a
     // nominal does, and the trait-qualified call reaches it for an
     // int-typed receiver. The literal leg stays undispatched on BOTH
     // machines (`Text.text(7)` types the literal i32 upstream —
-    // prim_impl.lu's own header leaves it with D49's implementing
+    // prim_impl.lu's own header leaves it with the implementing
     // campaign), so the second program declines rather than guessing.
     let run = run("trait Text {\n\
          \x20   fn text(x: Self) -> str\n\
@@ -2830,11 +2830,11 @@ fn a_nested_fn_shadowing_is_scoped_to_its_block() {
     assert_eq!(outcome(source), Outcome::Exit(0));
 }
 
-// -- D54 numeric-literal adoption (`[type.numlit]`) ------------------------
+// -- numeric-literal adoption (`[type.numlit]`) ------------------------
 
 #[test]
 fn an_integer_literal_adopts_a_float_annotation() {
-    // D54.1 `[type.numlit.adopt]`: a bare `{integer}` literal in a float
+    // `[type.numlit.adopt]`: a bare `{integer}` literal in a float
     // position resolves as that float — `let x: f64 = 5` binds `5.0`. The
     // proof it is genuinely a float, not an int that happens to print the
     // same, is a following float division reading `2.5`.
@@ -2848,7 +2848,7 @@ fn an_integer_literal_adopts_a_float_annotation() {
 
 #[test]
 fn float_division_is_sound_under_a_float_expectation() {
-    // D54.1/D54.2 soundness: `let x: f64 = 1 / 2` is `0.5` — both literals
+    // Numeric-literal soundness: `let x: f64 = 1 / 2` is `0.5` — both literals
     // adopt `f64` BEFORE `/` runs, so it is float division, not the C
     // integer-division footgun (`[type.numlit.propagate]`).
     assert_eq!(
@@ -2865,13 +2865,13 @@ fn float_division_is_sound_under_a_float_expectation() {
 
 #[test]
 fn the_arithmetic_bridge_propagates_adoption_through_a_term() {
-    // D54.2 `[type.numlit.propagate]`: `c * 1.8 + 32` with `c: f64` adopts the
+    // `[type.numlit.propagate]`: `c * 1.8 + 32` with `c: f64` adopts the
     // bare `32` as `f64` because the whole term is float.
     assert_eq!(
         stdout("fn main() -> !int { let c: f64 = 100.0\nprint(\"{c * 1.8 + 32}\")\n0 }\n"),
         "212\n"
     );
-    // The comparison bridge (the D49 lineage): `c <= 200` adopts the `200`.
+    // The comparison bridge (the no-synthesis lineage): `c <= 200` adopts the `200`.
     assert_eq!(
         stdout("fn main() -> !int { let c: f64 = 5.0\nif c <= 200 { print(\"yes\") }\n0 }\n"),
         "yes\n"
@@ -2880,7 +2880,7 @@ fn the_arithmetic_bridge_propagates_adoption_through_a_term() {
 
 #[test]
 fn a_concrete_int_value_never_adopts_a_float_type() {
-    // D54.3 `[type.numlit.value]`: adoption is a LITERAL's privilege. Once
+    // `[type.numlit.value]`: adoption is a LITERAL's privilege. Once
     // `let n = 0` names the value, `n` is an int value and `let x: f64 = n` is
     // REFUSED — a dynamic machine must not silently let the value adopt where
     // wolfc's `IntFrozen` state keeps them apart. The spelled fix is `n as f64`.
@@ -2897,7 +2897,7 @@ fn a_concrete_int_value_never_adopts_a_float_type() {
 
 #[test]
 fn a_float_literal_never_satisfies_an_integer_expectation() {
-    // D54.1 `[type.numlit.adopt]`: adoption is one-directional. `let n: int =
+    // `[type.numlit.adopt]`: adoption is one-directional. `let n: int =
     // 0.0` is REFUSED — `0.0` is not an integer denotation, and the kind
     // mismatch stays a mismatch (a leaner checker must not let it through).
     let source = "fn main() -> !int {\n\
@@ -2910,11 +2910,11 @@ fn a_float_literal_never_satisfies_an_integer_expectation() {
     assert!(reason.contains("one-directional"), "{reason}");
 }
 
-// -- D63: comma-grouped binders (`[gram.item.let]`) --------------------------
+// -- comma-grouped binders (`[gram.item.let]`) --------------------------
 
 #[test]
 fn a_grouped_binding_evaluates_left_to_right() {
-    // D63: semantics are exactly the sequence of single bindings — a later
+    // the comma-group rule: semantics are exactly the sequence of single bindings — a later
     // binder may read an earlier one, and evaluation order is textual.
     let source = "fn main() -> !int {\n\
                   \x20   var i = 0, c = i + 1\n\
@@ -3116,7 +3116,7 @@ fn struct_patterns_nest_through_tuples_and_structs_both_ways() {
 
 #[test]
 fn a_grouped_binder_carries_a_struct_pattern_like_a_single_one() {
-    // D63 comma groups admit struct binders — each binder destructures
+    // comma groups admit struct binders — each binder destructures
     // like a single binding, left to right.
     let source = "struct Point { x: int, y: int }\n\
                   fn main() -> !int {\n\

@@ -590,7 +590,7 @@ fn main() -> int {
     );
 }
 
-/// A tag that is NOT a declared variant keeps its error reading — the D30
+/// A tag that is NOT a declared variant keeps its error reading — the error-row rule
 /// structural row needs no declaration (`[err.rows]`), and narrowing that
 /// would trade one silent wrong answer for another.
 #[test]
@@ -643,9 +643,9 @@ fn main() -> !int {
     );
 }
 
-// -- D52: a declared row resolves its tags, one position wider -----------
+// -- the declared-row rule: a declared row resolves its tags, one position wider -----------
 //
-// `[gram.expr.tagident]` (ruled 2026-08-26, D52 / wolf-lang#38): a bare
+// `[gram.expr.tagident]` (ruled 2026-08-26, wolf-lang#38): a bare
 // lowercase identifier in a *checked position* whose expected declared row
 // spells the tag resolves as the tag — the raise-site rule generalized to
 // call arguments and annotated `let`/`var` initializers. Locals shadow;
@@ -703,7 +703,7 @@ fn main() -> !int {{
 
 #[test]
 fn a_local_shadows_the_declared_tag_and_the_value_is_the_locals() {
-    // D52's priced hazard (rows/tag_shadow_local.lu): the local wins, the
+    // the declared-row priced hazard (rows/tag_shadow_local.lu): the local wins, the
     // callee sees an ok 3, the fallback never fires. W0305's fire-at-use is
     // asserted in `lint::tests`.
     let source = "\

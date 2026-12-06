@@ -209,7 +209,7 @@ fn a_shebang_is_only_a_shebang_at_byte_zero() {
 
 #[test]
 fn a_byte_order_mark_pushes_the_shebang_off_byte_zero() {
-    // D74: the BOM itself is STRIPPED at offset 0 and is never a diagnostic.
+    // the string-layout rule: the BOM itself is STRIPPED at offset 0 and is never a diagnostic.
     // It still means the `#!` now starts at offset 3 — so it is NOT a
     // shebang (`[gram.lex.shebang]`'s domain is byte offset 0 and nothing
     // else), and the stray `#` is the only diagnostic rather than a

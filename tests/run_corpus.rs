@@ -201,7 +201,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("memory/region_multiopen_swap.lu", "exit(0)"),
     ("memory/shared_ok.lu", "exit(0)"),
     // The `rows/` tier, newly present at pin bd41920. Nothing in the evaluator
-    // moved for these: D30's error rows are values, and `2db56b73`'s machine already
+    // moved for these: the error rows are values, and `2db56b73`'s machine already
     // ran them — they arrived with the pin, not with the sprint.
     ("rows/coarsen.lu", "exit(0)"),
     ("rows/hof_tail.lu", "exit(0)"),
@@ -260,7 +260,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // product-match refusal and this machine's symmetric deferral died in the
     // same motion — the arm is a conjunction of field tests.
     ("grammar/struct_pattern_match_arm.lu", "exit(0)"),
-    // D32's module graph. `cycle` and `unused` left this ledger at `859df403`: the
+    // the module graph. `cycle` and `unused` left this ledger at `859df403`: the
     // resolve rung enforces the module laws now (E0303/E0305, closing
     // DIV-2026-002 and DIV-2026-005), so both fail at `resolve` exactly as
     // the corpus pins instead of running.
@@ -481,7 +481,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // `format_spec_full`, `float_format` — shortest-round-trip floats,
     // zero-pad after the sign, sign-magnitude bases), the value-position
     // interpolation the native lane still refuses (`interp_value_position`),
-    // and D25's first defined fault (`slice_oob_trap` traps `bounds`).
+    // and the byte-offset first defined fault (`slice_oob_trap` traps `bounds`).
     //
     // The lints tier runs its programs: `#[allow(…)]` attributes parse and
     // the bodies execute. This machine runs no warning analyses, so its
@@ -602,8 +602,8 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("strings/empty_needle.lu", "exit(0)"),
     // The wolf-lang `26fa98e` mode-teeth fail-files (same pin): each pins a static code
     // whose dynamic meaning is exclusivity, and this machine traps it —
-    // D39's write barrier (E1014), the caller-side overlap rule (E1002),
-    // and D40's iteration claim (E1013). Dynamic counterparts, all three.
+    // the write barrier (E1014), the caller-side overlap rule (E1002),
+    // and the iteration claim (E1013). Dynamic counterparts, all three.
     ("memory/list_mutate_while_iter.lu", "trap(exclusivity)"),
     // #161: ruling #17 (`[mem.tier0.excl.4]`, wolf-lang#485) makes the `Copy` read of
     // `p.x` beside `mut p` two-phase — it runs, `p.x - 2` is 0. The pinned
@@ -644,7 +644,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // pass's headline, so be precise about what each one confirms:
     //
     // wolf-lang `fa1ede7` (containers allocate in the AMBIENT region, dynamically scoped
-    // per D12): `region_container_reclaim.lu` builds a `List` in a callee
+    // per the caller-region rule): `region_container_reclaim.lu` builds a `List` in a callee
     // that lands in its CALLER's region, grows it past the first chunk,
     // and frees it wholesale sixteen times. This machine models regions
     // dynamically and has always placed a callee's allocation in the
@@ -685,7 +685,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // The c9da6d9 pin (`34e8c512`): the compiler's c19-close/c21/c22/s98 wave.
     // All nine new files reach run here; eight match their pins outright,
     // and the ninth (dyn_temp_refused) runs where the corpus pins E0810 —
-    // static conservatism by design (D47's place rule is a sema judgement
+    // static conservatism by design (the unsize place rule is a sema judgement
     // this machine does not make; the ledger row is wolf-interp#31's
     // disposition).
     ("conc/proc_spawn_loop.lu", "exit(0)"),
@@ -788,7 +788,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // `d5a02cff`'s #34 probe takes the known survivor: `impl Text for int`
     // dispatches through the trait-qualified call now — a prim receiver
     // falls back to its TYPE-name lookup (`int` registers exactly as a
-    // nominal, #119/D49), so `prim_impl.lu` prints `n` and matches.
+    // nominal, #119), so `prim_impl.lu` prints `n` and matches.
     // `prim_impl_orphan/main.lu` rides the same road where the compiler
     // refuses E0504: coherence is a static judgement this machine does not
     // make, so it runs exit(0) — the `coherence_orphan/main.lu` class,
@@ -881,16 +881,16 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("net/refused_row.lu", "exit(1)"),
     ("net/spawn_accept.lu", "exit(0)"),
     // -- `67f58acf` (pin 87405ac) --------------------------------------------------
-    // The wolf-lang `87405ac` ruling wave: D51 (nested rows flatten) and D52 (declared-row
+    // The wolf-lang `87405ac` ruling wave: the nested-row ruling (nested rows flatten) and the declared-row ruling (declared-row
     // tags resolve one position wider) land upstream. The pin-bump baseline,
     // before this sprint's own mirror work:
     //
-    // `rows/nested_row_merge_payload.lu` — D51's silent-merge half. The
+    // `rows/nested_row_merge_payload.lu` — the nested-row silent-merge half. The
     // flattened union is what this machine always executed (its two miss
-    // layers were indistinguishable, which D51 ratified as THE semantics),
+    // layers were indistinguishable, which the nested-row rule ratified as THE semantics),
     // so the file ran at first sight: both raise paths and the ok path.
     //
-    // `rows/negative/nested_row_conflict.lu` — D51's recorded cost, priced
+    // `rows/negative/nested_row_conflict.lu` — the nested-row recorded cost, priced
     // with eyes open: `Bad(int)` and `Bad(str)` across the two layers is one
     // structural tag that cannot carry both shapes, and the compiler refuses
     // E0609 at resolve. This machine performs no row-payload conflict check
@@ -901,17 +901,17 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // deliberately does NOT join `ledger::dynamic_meaning` — no document
     // states a runtime meaning for a payload-shape conflict, and the one
     // execution that could exhibit it (raising the tag) is exactly what
-    // D51's union semantics already defines. See the note there.
+    // the nested-row union semantics already defines. See the note there.
     //
-    // `rows/tag_shadow_local.lu` — D52's priced hazard, and the baseline
+    // `rows/tag_shadow_local.lu` — the declared-row priced hazard, and the baseline
     // AGREEMENT: locals shadow a declared tag in this machine exactly as the
     // ruling requires (the env is consulted before any tag fallback), so
     // `or(none, 9)` passes the local's 3 on both machines. W0305 fires at
     // the use from this machine's own warning channel (`lint::tag_shadow_use`
-    // — the D52 mirror's warning half, landed with the pin because the
+    // — the declared-row mirror's warning half, landed with the pin because the
     // warns ledger gates it).
     //
-    // The other three wolf-lang `87405ac` rows were the split the D52 mirror closed
+    // The other three wolf-lang `87405ac` rows were the split the declared-row mirror closed
     // (`Machine::declared_row_tag` — per-position expected-row lookup at
     // arguments, annotated `let`/`var` initializers, and the `return`
     // operand; the fallible tail keeps the frame-row fallback, re-derived
@@ -1013,7 +1013,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("kernels/ct_cswap.lu", "exit(0)"),
     ("kernels/ct_tag_compare.lu", "exit(0)"),
     // -- `b682bcf3` (pin 77466a3) --------------------------------------------------
-    // D54's `[type.numlit]` witnesses. The POSITIVES run byte-for-byte with the
+    // the `[type.numlit]` witnesses. The POSITIVES run byte-for-byte with the
     // compiled lanes: an integer literal adopts a float expectation
     // (`numlit_annotation_float`), the adoption propagates through an arithmetic
     // or comparison term (`numlit_c2f`, `numlit_arith_through`,
@@ -1037,7 +1037,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // #138's numeric casts. `int as float` is the free widening direction and
     // `float as int` truncates toward zero (`[type.numlit.cast]`); the two trap
     // witnesses join the checked-arithmetic family — an out-of-range or NaN
-    // `float as int` is `trap(overflow)`, D54.4's posture this machine already
+    // `float as int` is `trap(overflow)`, the numeric-literal posture this machine already
     // held (`17c5318f` confirmed the float→int trap).
     ("typecheck/cast_int_to_float.lu", "exit(0)"),
     ("faults/cast_float_to_int_truncate.lu", "exit(0)"),
@@ -1045,7 +1045,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("faults/cast_float_nan_trap.lu", "trap(overflow)"),
     // -- `7b136385` (pin 90c90df) --------------------------------------------------
     // The wolf-lang `d99d81a` to wolf-lang `90c90df` wave's six run-reaching entries, all clean at first
-    // sight. D56's wrap-cast trio: `wrapping[T] as int` is value-preserving —
+    // sight. The cast-overflow wrap-cast trio: `wrapping[T] as int` is value-preserving —
     // in range it converts unchanged (`wrap_as_int_in_range`), out of range
     // it joins the checked-arithmetic trap family (`[type.numlit.cast.wrap]`,
     // the top-bit u64 and the high u32→i32 witnesses both `trap(overflow)`).
@@ -1065,13 +1065,13 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // The wolf-lang `dde12aa` to wolf-lang `a900b8c` wave, fourteen run-reaching entries — all matching at
     // first sight of the pin, because this sprint taught lupin the scalar
     // BEFORE bumping it. The seven char witnesses are the sprint's point
-    // (s121/D58: at 0.1.14 the lexer refused `'` outright, fail(E0101), so
+    // (s121: at 0.1.14 the lexer refused `'` outright, fail(E0101), so
     // every one was wolfc-lane evidence only): the battery (literals at all
     // four UTF-8 widths, both casts, the legal edges 0xD7FF/0xE000/0x10FFFF),
     // scalar-value order ('z' < 'é'), `{c}` printing the character with the
     // byte-width spec surface, the chars() width-identity walk, and the three
     // trapping twins — surrogate gap, past-0x10FFFF, negative — all
-    // trap(overflow), D56's family. `boundary_battery` rides the existing
+    // trap(overflow), the cast-overflow family. `boundary_battery` rides the existing
     // `get` surface; the memory/conc value witnesses ran on sight. The wave's
     // os/random_* were declined until #285 implemented [os.random]. Their
     // three entries now run below; comptime/sandbox_os_random stays declined
@@ -1096,7 +1096,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("strings/char_order.lu", "exit(0)"),
     ("strings/chars_walk.lu", "exit(0)"),
     // The e561c6f pin (lupin 0.1.16): the wolf-lang `e7abf03` to `e561c6f` wave. Twelve of the thirteen new
-    // run-reaching entries MATCH at first sight — the D59 membership quartet
+    // run-reaching entries MATCH at first sight — the module-membership quartet
     // (`bare_sibling/pair`, `plain_subdir/main`, `standalone_pair/left`+
     // `right`, once `[conf.directive.standalone]`'s plain-member default
     // landed in the walk), the wolf-lang `e561c6f` overflow-on-pop twins, the wolf-lang `30824b7`
@@ -1106,14 +1106,14 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // same literal — the conservatism class, stated deliberately.
     ("faults/overflow_list_pop_i32.lu", "trap(overflow)"),
     ("faults/overflow_list_pop_i64.lu", "trap(overflow)"),
-    // lupin 0.1.17's own movers: the six run-reaching D61 origin-marker witnesses
+    // lupin 0.1.17's own movers: the six run-reaching origin-marker witnesses
     // (the E0813/E0211 pins fail before run, as pinned). All six MATCH at
-    // first sight of the addcd7f pin — the sprint implemented from the D61
+    // first sight of the addcd7f pin — the sprint implemented from the index-origin ruling
     // ruling text and the two machines agree on every answer, including
     // the scopes witness a 0.1.16 lupin ran to the WRONG answer by
     // silently ignoring the statement marker. One honest nuance:
     // `min_overflow` traps overflow here at the un-annotated literal
-    // (this machine's D54 default-int reading) where the compiler traps
+    // (this machine's numeric-literal default-int reading) where the compiler traps
     // at the shift — same verdict, different site; the shift's own
     // int.min corner is pinned with an annotated `let` in
     // tests/index_origin.rs.
@@ -1135,7 +1135,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("typecheck/numlit_list_element_width.lu", "exit(0)"),
     ("typecheck/numlit_u64_edge.lu", "exit(0)"),
     // The c88ab64 pin (lupin 0.1.19): the s127/s128/r03 wave to v0.2.0. Ten new
-    // run-reachers, and every one answers its pin at first sight. The D63
+    // run-reachers, and every one answers its pin at first sight. The comma-group rule
     // group pair and the s128 destructure trio land against work already
     // in this tree — the grouped binder rode lupin 0.1.17, and the element-wise
     // move discipline landed one commit before this bump
@@ -1145,7 +1145,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // counterpart, the census's 14th). The #171 slice quartet runs on the
     // slicing this machine has had since 0.1.16 — the corpus files
     // themselves say lupin's copy semantics were the measured reference —
-    // and `concat_plus` is D62's legal chain, witnessed here at 0.1.18
+    // and `concat_plus` is the string-append legal chain, witnessed here at 0.1.18
     // (its three fail(E0409) mix siblings are refused by name at resolve,
     // the out-of-scope class).
     ("grammar/let_group.lu", "exit(0)"),
@@ -1225,7 +1225,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // caller's ambient region, never not implemented here),
     // `memory/region_unit_tail_call.lu` (a unit-returning tail call across
     // a region boundary, with the `else` row), `grammar/defer_loop_turn.lu`
-    // (D66's scope-exit order per loop turn), and the two c06 or-pattern
+    // (the scope-exit order per loop turn), and the two c06 or-pattern
     // RESIDUE pins `match_arm_or_over_product` + `match_arm_or_inside_product`
     // (`phase: mem` — EVERY wolfc lane refuses the first by name and its
     // checked lane runs the second; lupin runs both, which #196 filed
@@ -1296,7 +1296,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // `net/echo_bytes.lu` is the byte pair's read handed straight back to
     // its write, which converts nothing because the types agree.
     //
-    // `grammar/bom_at_start.lu` runs because D74 says a leading byte order
+    // `grammar/bom_at_start.lu` runs because the string-layout rule says a leading byte order
     // mark is stripped rather than refused — and it is the first corpus file
     // whose first three bytes are one, which is how `directive::without_bom`
     // came to exist.
@@ -3078,7 +3078,7 @@ fn a_trapping_program_reports_the_stdout_it_produced_before_the_trap() {
     // compares stdout only for `exit`. The cost was measured: wolf-lang#209's
     // root-defer divergence is a difference in trap-path output and nothing
     // else, so the two machines were verdict-identical whatever they printed
-    // and the question survived from D66 to r05 with no file able to see it.
+    // and the question survived from the scope-exit `defer` ruling to r05 with no file able to see it.
     // `[proto.record.fields]`'s "whenever the program wrote output" is a
     // floor, not a ceiling, and the counterparty carries these bytes.
     let root = corpus_root();
@@ -3126,7 +3126,7 @@ fn a_record_that_completed_no_run_reports_no_stdout() {
     // E0401 at resolve (`[type.unit.context]`), and its value is `()` in any
     // case. The shape that remains is a member this machine cannot read on
     // an `int`, met after a print: the run declines at that member.
-    // Its own directory: D32 makes a directory a module, so a buffer written
+    // Its own directory: the directory-module rule makes a directory a module, so a buffer written
     // beside other `.lu` files would load them as siblings.
     let dir = std::env::temp_dir().join("lupin-is68-declined-after-print");
     std::fs::create_dir_all(&dir).expect("scratch dir");

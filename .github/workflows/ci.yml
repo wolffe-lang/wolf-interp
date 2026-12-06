@@ -236,7 +236,7 @@ jobs:
         run: python3 ci/is81-variadic/anchors.py
 
   # Primary gate: linux/x86-64 runs the whole ladder, including the corpus walk.
-  # macOS/aarch64 and windows/x86-64 build and test (D35 posture).
+  # macOS/aarch64 and windows/x86-64 build and test (tier-1 posture).
   #
   # EVERY OS IS SHARDED. Windows first (wolf-interp#121): `cargo test` on
   # windows-latest is 29,267 s — 8 h 08 m, measured at 552786e — against

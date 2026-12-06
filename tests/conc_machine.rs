@@ -11,7 +11,7 @@
 //!    enumerated exit reason; a proc crash bulk-frees its regions with the
 //!    leak assertion on (`[conc.task.fail]`, `[conc.proc.2]`,
 //!    `[conc.proc.exit]`, `[conc.proc.kill]`).
-//! 3. **The D14 litmus** — a KILLED proc's defers do NOT run; a CANCELLED
+//! 3. **The capture litmus** — a KILLED proc's defers do NOT run; a CANCELLED
 //!    task's defers DO (`[conc.proc.kill]` vs `[conc.cancel.defer]`).
 //! 4. **Region transfer** — use-after-move-across-channel faults with the
 //!    clause cited; a live-external-edge send faults; `when` nested
@@ -313,7 +313,7 @@ fn main() -> !int {
 }
 
 // ---------------------------------------------------------------------------
-// 3. the D14 litmus: kill is structural, cancellation is polite
+// 3. the capture litmus: kill is structural, cancellation is polite
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -750,7 +750,7 @@ fn a_deadlocked_program_traps_deadlock_with_the_roster() {
 
 #[test]
 fn a_scope_handle_is_a_passable_capability() {
-    // D16 / [conc.task.scope]: a function that spawns into its caller's scope
+    // the scope-handle rule / [conc.task.scope]: a function that spawns into its caller's scope
     // takes the handle as a parameter — lifetime extension visible at the
     // call site (the njs nursery shape).
     let source = r#"fn fan_out(sc: int, ch: int) -> int {

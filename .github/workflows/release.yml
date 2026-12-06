@@ -1,9 +1,9 @@
 # The dist lane (lupin 0.1.22). Mirrors wolf-lang's r03 dist matrix — the four
-# tier-1 hosts — and adds what that stub leaves to each repo: the D57 stamp is
+# tier-1 hosts — and adds what that stub leaves to each repo: the release stamp is
 # ASSERTED on every host, and every archive is unpacked and smoke-run on the
 # runner that built it before it is allowed near the release page.
 #
-# Why the assertion is a step and not a comment: the D57 stamp is granted by
+# Why the assertion is a step and not a comment: the release stamp is granted by
 # `build.rs` only when `v{version}` points at HEAD, and a checkout that did not
 # fetch the tag silently produces a `+dev.<commit>` build that looks fine and
 # claims to be a nightly. That is exactly the class of failure lupin 0.1.21 met at its
@@ -54,7 +54,7 @@ jobs:
         shell: bash
     steps:
       # Full history AND tags: `build.rs` reads `git tag --points-at HEAD` to
-      # decide the D57 stamp, and a shallow tag-only fetch does not always
+      # decide the release stamp, and a shallow tag-only fetch does not always
       # leave the tag readable that way.
       - uses: actions/checkout@v5
         with:
@@ -81,7 +81,7 @@ jobs:
           test "v${version}" = "${GITHUB_REF_NAME}" \
             || { echo "::error::tag ${GITHUB_REF_NAME} does not match Cargo.toml v${version}"; exit 1; }
           git tag --points-at HEAD | grep -qx "${GITHUB_REF_NAME}" \
-            || { echo "::error::${GITHUB_REF_NAME} does not point at HEAD in this checkout — the D57 stamp cannot be granted"; exit 1; }
+            || { echo "::error::${GITHUB_REF_NAME} does not point at HEAD in this checkout — the release stamp cannot be granted"; exit 1; }
 
       # The dist build is the stamped build (never a plain `cargo build` from
       # somewhere else): `build.rs` runs here, at the tag, and only here.
@@ -101,7 +101,7 @@ jobs:
         if: matrix.target == 'x86_64-unknown-linux-musl'
         run: ci/musl-check.sh "target/${TARGET}/release/lupin"
 
-      - name: the D57 stamp is on this binary
+      - name: the release stamp is on this binary
         run: |
           set -euxo pipefail
           if [ "${RUNNER_OS}" = "Windows" ]; then
@@ -114,7 +114,7 @@ jobs:
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           case "$out" in
             *"+dev."*)
-              echo "::error::the release build carries the dev suffix — D57 refused the stamp on ${{ matrix.os }}: $out"
+              echo "::error::the release build carries the dev suffix — the release-stamp check refused the stamp on ${{ matrix.os }}: $out"
               exit 1 ;;
           esac
           case "$out" in

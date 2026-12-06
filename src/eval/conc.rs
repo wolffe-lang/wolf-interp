@@ -222,7 +222,7 @@ impl Machine {
 
     /// `s.spawn(closure)` (`[conc.task.spawn]`): commit the spawn, start the
     /// task's thread, return. The closure's captures were taken **by value**
-    /// at construction (`[gram.expr.closure]`); D14's capture rules are the
+    /// at construction (`[gram.expr.closure]`); the capture rules are the
     /// type checker's half (E1101), and the dynamic consequence — a task
     /// writes its own copies — is recorded in the approximation contract.
     #[cfg_attr(target_family = "wasm", allow(unreachable_code))]

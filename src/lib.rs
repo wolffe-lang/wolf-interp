@@ -294,7 +294,7 @@ fn record_of(
     // program this implementation reported `stdout_inline: null`, so the two
     // machines were verdict-identical WHATEVER they printed, and wolf-lang
     // #209's root-defer divergence — which is nothing but a difference in
-    // trap-path output — survived unmeasured from D66 to r05. A record that
+    // trap-path output — survived unmeasured from the scope-exit `defer` ruling to r05. A record that
     // silently drops an observation the program actually made is not a
     // conservative record; it is an incomplete one. The counterparty carries
     // the bytes it printed up to the trap, so now this side does too.

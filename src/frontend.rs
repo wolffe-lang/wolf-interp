@@ -21,7 +21,7 @@
 //! |---|---|---|
 //! | `lex` | the mode-stack lexer | `4d9ed236` |
 //! | `parse` | the full-surface parser | `4d9ed236` |
-//! | `resolve` | **sema-lite** — the D32 module graph, item collection, visibility, and (since `859df403`) the module laws E0302–E0305 | `2db56b73`, `859df403` |
+//! | `resolve` | **sema-lite** — the module graph, item collection, visibility, and (since `859df403`) the module laws E0302–E0305 | `2db56b73`, `859df403` |
 //! | `typecheck` | *not implemented* | the type checker is the compiler's half (`sema` docs) |
 //! | `mem` | *not implemented* | the borrow/region checkers are the compiler's half |
 //! | `wir` | *not implemented* | there is no IR here; a tree-walk has no lowering |
@@ -182,7 +182,7 @@ pub enum Refusal {
 }
 
 /// The static admission ladder every door that evaluates a program must
-/// clear (issue #22): the module laws the resolve rung owns (D32,
+/// clear (issue #22): the module laws the resolve rung owns (the directory-module rule,
 /// E0302–E0305), then the pin statics (E0004; the E11xx capture law), then
 /// the eager raise check. `run`, the record surface, and the explorer all
 /// ask THIS question — an E1101 rejection refuses exploration exactly as it
@@ -304,7 +304,7 @@ pub fn observe(source: &[u8], requested: Option<Phase>) -> Observation {
     )
 }
 
-/// Observes the program rooted at `file`, loading its module graph (D32:
+/// Observes the program rooted at `file`, loading its module graph (the directory-module rule:
 /// directory = module).
 #[must_use]
 pub fn observe_file(

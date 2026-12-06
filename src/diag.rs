@@ -1,7 +1,7 @@
 //! Spans and diagnostics.
 //!
 //! The protocol only ever sees `{code, span, severity}` (`[proto.record.diag]`,
-//! D22) — messages are a per-implementation quality concern and are never
+//! the diagnostic protocol) — messages are a per-implementation quality concern and are never
 //! compared. Internally we still carry a message, because a human running
 //! `wolf-interp parse` deserves one; it simply never reaches the wire.
 //!
@@ -303,17 +303,17 @@ pub const E_UNTERMINATED_STRING: &str = "E0102";
 pub const E_BAD_ESCAPE: &str = "E0101";
 /// A `"""` delimiter that shares its line with text — the OPENING one with
 /// text after it, the CLOSING one with text before it on the line.
-/// **Spec-pinned by D74** (`[gram.lex.str.multi]`): "a `"""` delimiter
+/// **Spec-pinned by the string-layout rule** (`[gram.lex.str.multi]`): "a `"""` delimiter
 /// stands alone on its line … one rule and one code for both (E0103)".
 ///
-/// One rule, one code, both delimiters: before D74 the spec spent E0104 on
+/// One rule, one code, both delimiters: before the string-layout rule the spec spent E0104 on
 /// the closing side while the catalog spent it on a short margin, and this
 /// implementation spent neither — every multiline layout fault came out as
 /// this machine's own E0109 (wolf-interp#59). The fold is the ruling's.
 pub const E_DELIMITER_SHARES_LINE: &str = "E0103";
 /// A `"""` content line that sits LEFT of the margin — fewer leading
 /// whitespace bytes than the closing delimiter's own indentation, which is
-/// the width stripped from every content line. **Spec-pinned by D74**
+/// the width stripped from every content line. **Spec-pinned by the string-layout rule**
 /// (`[gram.lex.str.multi]`): the catalog's meaning, which the spec sentence
 /// amended to at the ruling. Blank lines are exempt (they have nothing to
 /// strip), and so is the opening delimiter's own line, whose remainder has
@@ -321,7 +321,7 @@ pub const E_DELIMITER_SHARES_LINE: &str = "E0103";
 pub const E_SHORT_MARGIN: &str = "E0104";
 /// A `"""` content line whose margin holds the right NUMBER of whitespace
 /// bytes but not the right ones — tabs where the closing delimiter has
-/// spaces, or the reverse. **Spec-pinned by D74** (`[gram.lex.str.multi]`):
+/// spaces, or the reverse. **Spec-pinned by the string-layout rule** (`[gram.lex.str.multi]`):
 /// "the comparison is byte-for-byte and never by visual width", so eight
 /// tabs against eight spaces is this code even though the widths agree.
 /// A margin that is SHORT is [`E_SHORT_MARGIN`]'s, tested first.
@@ -334,7 +334,7 @@ pub const E_BAD_NUMBER: &str = "E0106";
 /// [`E_STRAY_CHARACTER`] (`rows/negative/first_stray_backtick.lu`).
 pub const E_NOT_UTF8: &str = "E0107";
 /// A stray character that begins no token but is not merely an unexpected
-/// byte: a byte order mark anywhere but at offset 0. **Spec-pinned by D74**
+/// byte: a byte order mark anywhere but at offset 0. **Spec-pinned by the string-layout rule**
 /// (`[gram.lex.source]`): a BOM "at the very start of a file is stripped and
 /// is never a diagnostic … anywhere else it is a stray character (E0107)".
 ///
@@ -349,11 +349,11 @@ pub const E_INTERP_RAIL: &str = "E0108";
 /// A raw or generalized literal that never closes — in practice a
 /// generalized one whose body reaches the end of its line, since
 /// `[gram.lex.str.gen]`'s `GEN_TEXT` excludes `NL` and `[gram.lex.str.raw]`'s
-/// `RAW_TEXT` does not. **Named by D74**: "E0109 stays 'unterminated raw or
+/// `RAW_TEXT` does not. **Named by the string-layout rule**: "E0109 stays 'unterminated raw or
 /// generalized string'", the family the ruling took the bare `{` OUT of.
 ///
 /// This implementation spent E0109 on the multiline dedent underrun until
-/// D74 gave that rule E0104's number; the code lands on the meaning the
+/// the string-layout rule gave that rule E0104's number; the code lands on the meaning the
 /// ruling leaves it, rather than going quiet.
 pub const E_UNTERMINATED_RAW: &str = "E0109";
 /// A malformed `char` literal — empty, multi-scalar, unterminated before the
@@ -379,7 +379,7 @@ pub const E_UNTERMINATED_INTERP: &str = "E0112";
 /// The token here begins no legal continuation of the production. **Unpinned.**
 pub const E_UNEXPECTED_TOKEN: &str = "E0201";
 /// Input ended inside a production. **Corpus-pinned since e561c6f**:
-/// `resolve/broken_sibling/entry.lu` pins `fail(E0202)` for the D59
+/// `resolve/broken_sibling/entry.lu` pins `fail(E0202)` for the `[conf.directive.standalone]`
 /// broken-sibling witness, so the code is the corpus's to define and no
 /// longer this implementation's to choose. (This machine answered that
 /// witness E0201 until #312 — it stopped at the first bad token where the
@@ -481,7 +481,7 @@ pub const UNPINNED_CODES: &[(&str, &str, &str)] = &[
     // to define and no longer this implementation's to choose. Its other
     // use — a byte that begins no token — rides the same code, which the
     // clause neither forbids nor mentions.
-    // E_UNTERMINATED_STRING (E0102) sat here until D74 and wolf-lang#236's
+    // E_UNTERMINATED_STRING (E0102) sat here until the string-layout rule and wolf-lang#236's
     // `grammar/str_bare_brace.lu`: the bare `{` in a plain string belongs to
     // the unterminated family — "an interpolation still open when the line
     // ends is E0102 — the string never closed" — so the corpus defines the
@@ -494,7 +494,7 @@ pub const UNPINNED_CODES: &[(&str, &str, &str)] = &[
     // multiline-layout codes the catalog assigns. Both sites are E0101 now.
     //
     // E_BYTE_ORDER_MARK — an E0105 this implementation invented for a
-    // rejected BOM — retires at D74: a BOM at offset 0 is stripped and is
+    // rejected BOM — retires at the string-layout rule: a BOM at offset 0 is stripped and is
     // never a diagnostic, elsewhere it is E0107, and E0105 belongs to the
     // mixed-margin rule. E_DEDENT_UNDERRUN — an E0109 that stood in for the
     // whole multiline layout tier (wolf-interp#59) — retires beside it now

@@ -210,7 +210,7 @@ pub fn judge(check: &Check, record: &ObservationRecord, stdout: &str) -> Judgeme
 /// They are not. `[conf.trap.set]` lists `ub` among the fourteen kinds and
 /// `[conf.trap.map]` says what the kind *is*: "`ub` (oracle-detected UB;
 /// `[proto.record.ub]` gives it comparison semantics)". The kind is the
-/// **checked build's** observable — a program compiled with the D21 quarantine
+/// **checked build's** observable — a program compiled with the quarantine
 /// allocator terminates with kind `ub`, which is a run outcome a corpus
 /// directive can pin. The verdict is the **oracle's** observable, and it says
 /// strictly more: it names the §7 row (`x-ub-row`), the two spans, and the
@@ -273,18 +273,18 @@ pub fn dynamic_meaning(code: &str) -> Option<TrapKind> {
         // call site") plus `[mem.tier0.mode.mut]`, which the file conforms
         // to beside `ty.method.receiver-mode`.
         "E0804" => Some(TrapKind::Exclusivity),
-        // The wolf-lang `26fa98e` mode teeth. **E1013** (D40 iteration exclusivity):
+        // The wolf-lang `26fa98e` mode teeth. **E1013** (iteration exclusivity):
         // `[conf.trap.map]` names it in the `exclusivity` row and
         // `[mem.iter.excl.2]` states the dynamic meaning outright.
         // **E1014** (a callee-side write through a read binding): at
         // pin `26fa98e` the map text did not enumerate it (0.1.8 filed the
         // gap as an upstream-worthy nit); pin `0b4e79c` closes it — the
         // `[conf.trap.map]` exclusivity row now names "E1014's read-mode
-        // write barrier, D39" outright. Both rows are document-stated,
+        // write barrier" outright. Both rows are document-stated,
         // not family-inferred; `[mem.tier0.excl.1]` remains the family
         // rule the code instantiates.
         "E1013" | "E1014" => Some(TrapKind::Exclusivity),
-        // **E0609** (D51's recorded cost: one structural tag whose nested
+        // **E0609** (the nested-row recorded cost: one structural tag whose nested
         // layers disagree on its payload shape) deliberately has NO row
         // here. No document states a runtime meaning for the conflict, and
         // the only execution that could exhibit it — raising the tag — is

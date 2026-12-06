@@ -91,7 +91,7 @@ pub struct IntTy {
     pub mode: ArithMode,
     /// True while the value is still an unconstrained literal: it has not met a
     /// checking context, so it adopts the other operand's type instead of
-    /// imposing its own (`[arith.literal.default]` — D27's "literals default by
+    /// imposing its own (`[arith.literal.default]` — the "literals default by
     /// rule (i32/f64)" plus the propagation sema-lite needs).
     pub literal: bool,
 }
@@ -233,7 +233,7 @@ impl IntTy {
 /// A tagged value: a structural error tag (`BadDigit(ParseError { … })`,
 /// `TooShort`, `io.Error(_)`) or a declared enum's variant (`W.Num(3)`).
 ///
-/// D30's rows are structural (`[err.rows]`), so a tag needs no declaration to
+/// the error rows are structural (`[err.rows]`), so a tag needs no declaration to
 /// exist — which is exactly what a dynamic machine wants: the tag *is* its name.
 /// An enum variant is tag-shaped too, and patterns treat the two alike, so one
 /// representation carries both.
@@ -352,7 +352,7 @@ pub struct ClosureValue {
 pub struct CaptureLoan {
     pub name: String,
     /// The capturing task. A closure crossing to another task is a task
-    /// capture — a copy by D14's law (`move`/copy/`imm`), not a loan — so
+    /// capture — a copy by the capture law (`move`/copy/`imm`), not a loan — so
     /// the check only binds on the task that created it.
     pub task: usize,
     /// The capturing frame's serial ([`super::Machine`] mints them once,
@@ -602,14 +602,14 @@ pub enum Value {
     Bool(bool),
     Int(i128, IntTy),
     Float(f64),
-    /// A `char` — one Unicode scalar value (`[type.char]`, s121/D58). Carried
+    /// A `char` — one Unicode scalar value (`[type.char]`, s121). Carried
     /// as Rust's `char`, whose domain is *exactly* the spec's: `0..=0x10FFFF`
     /// minus the surrogate gap, so a `Value::Char` holding a non-scalar is
     /// unrepresentable by construction. NOT an integer: no arithmetic, no
     /// literal adoption — the only numeric bridges are `[type.char.cast]`'s
     /// two casts.
     Char(char),
-    /// A `byte` — one octet (`[type.byte]`, D72/s135). Carried as Rust's `u8`,
+    /// A `byte` — one octet (`[type.byte]`, s135). Carried as Rust's `u8`,
     /// whose domain is *exactly* the clause's `0..=255`, so a `Value::Byte`
     /// outside the octet range is unrepresentable by construction.
     ///
@@ -717,7 +717,7 @@ pub enum Value {
 
     // -- `859df403`: the concurrency granules (spec/03) --------------------------
     /// A structured-concurrency scope handle (`[conc.task.scope]`): an
-    /// ordinary, passable value — the nursery-as-capability shape D16 names.
+    /// ordinary, passable value — the nursery-as-capability shape the scope-handle rule names.
     Scope(usize),
     /// A typed channel (`[conc.chan.type]`). The value is a reference to a
     /// scheduler-owned endpoint pair; copies name the same channel.

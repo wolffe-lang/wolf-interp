@@ -1,6 +1,6 @@
 //! Records the build's git commit so `conform-run` records can honestly
 //! report which interpreter produced them (spec/06 `[proto.record.fields]`),
-//! and decides D57's release/dev suffix.
+//! and decides the release/dev suffix.
 //!
 //! # What invalidates this stamp, and why the set is what it is
 //!
@@ -10,7 +10,7 @@
 //! which pin, release or dev — so every file that can change one of those
 //! answers has to be in the set, or the binary keeps announcing an identity
 //! it no longer has. That is the shape of wolf-interp#68:
-//! `target/release/lupin` announcing the bare `lupin 0.1.27` (a D57 release
+//! `target/release/lupin` announcing the bare `lupin 0.1.27` (a release
 //! claim) from a tree that had moved off the tag, against a fresh pairing
 //! stamp, which reads as a release build declaring the wrong pin and reddens
 //! gauntlets with nothing wrong in them. Which build produced that particular
@@ -33,7 +33,7 @@
 //! ## What cargo cannot be made to re-run on
 //!
 //! `rerun-if-changed` is an mtime comparison against a path, not a hook on a
-//! git event, and D57's release decision asks a question no path answers
+//! git event, and the release decision asks a question no path answers
 //! directly: *does a tag point at HEAD right now?* The paths below cover the
 //! ways that answer changes in practice — HEAD moves, the branch's ref moves,
 //! refs are packed or unpacked, a tag is created or deleted — because each
@@ -123,7 +123,7 @@ fn watch_git_metadata() {
 
     // The packed form, for every ref that has no loose file — and the two
     // directories whose mtime moves when a loose ref is created or deleted,
-    // which is how a tag landing or leaving is seen at all (D57 reads the tags
+    // which is how a tag landing or leaving is seen at all (the release-stamp rule reads the tags
     // pointing at HEAD).
     watch(&common.join("packed-refs"));
     watch(&common.join("refs/heads"));
@@ -152,7 +152,7 @@ fn main() {
     let target = std::env::var("TARGET").expect("cargo sets the target triple");
     println!("cargo:rustc-env=LUPIN_HOST_TRIPLE={target}");
 
-    // D57 (r02): an off-tag build never claims to be the release. Only a
+    // the release-stamp rule (r02): an off-tag build never claims to be the release. Only a
     // build made exactly at its own release tag — `v{version}` pointing at
     // HEAD — prints the bare crate version; every other build (trunk, a
     // branch, a tarball with no git at all) carries `+dev.<commit>` in

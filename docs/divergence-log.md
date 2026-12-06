@@ -2899,7 +2899,7 @@ compiler lands a type first. E0301's note now names the closed set of
 built-in type names this release carries, rendered from the check's own table
 so it cannot drift, and states both readings instead of asserting one.
 
-wolf-interp#59: closed, by measurement. D74's three layout rules landed
+wolf-interp#59: closed, by measurement. The three layout rules landed
 at 0.1.25 and lupin 0.1.25's release note claimed the issue closed; the claim was
 never checked on this side against the counterparty. It is now. All five of
 wolf-lang#236's witnesses answer wolfc's CODE at wolfc's SPAN, re-measured on both
@@ -2921,7 +2921,7 @@ cross-implementation divergence at the end of it: every one of the seventeen
 corpus files this pin adds answers the counterparty's record, and the whole
 byte and layout flip set is agreement.
 
-wolf-lang#203/D72: the type, and the two programs it stopped from
+wolf-lang#203: the type, and the two programs it stopped from
 running. The permissive divergence is the one that is hard to notice, and
 `byte` closed two at once. Measured against
 `lupin 0.1.24 (pin 3befc3e)` on the same files:
@@ -2956,7 +2956,7 @@ three relations that read `true` when NOTHING is charged and a fourth,
 nothing in any position. Now the consumed positions charge nothing *by rule*
 and the materializing one charges the buffer.
 
-D74/wolf-lang#230: five witnesses, five exact spans. Measured against
+wolf-lang#230: five witnesses, five exact spans. Measured against
 `wolf 0.2.4 (wolfgang)` at this pin, code and span, both machines' records:
 
 | witness | lupin 0.1.24 | lupin 0.1.25 | wolfc 0.2.4 |
@@ -3041,7 +3041,7 @@ wolf-interp#50's shape, one type over, caught the same day. The first
 | --- | --- | --- | --- |
 | `let a = 65 as byte` / `let b = a` / `{a} {b}` | `trap(use-after-move)` | `65 65` | `65 65` |
 
-`[mem.tier0.move.3]` admits "POD-shaped types only", and D72 rules `byte` an
+`[mem.tier0.move.3]` admits "POD-shaped types only", and the `byte` ruling makes `byte` an
 8-bit unsigned SCALAR ("an `i8`-shaped storage cell at every tier"), so it
 is POD by the same clause `char` is. `char` took this exact wrong turn and
 kept it until 0.1.16 (wolf-interp#50); `byte` kept it for an afternoon,
@@ -3172,7 +3172,7 @@ because the question is uninteresting; it is empty because the one file it
 was built for was fixed at 0.1.23. Under 0.1.22's behaviour the first row
 reads `inner inner-defer before-trap root-defer` here against
 `inner inner-defer before-trap` there: same verdict, same trap kind,
-different bytes, and invisible for the whole of D66..r05. That
+different bytes, and invisible for the whole of the scope-exit `defer` ruling to r05. That
 counterfactual is pinned as a unit test with the real digests
 (`differ::tests::a_trap_s_output_compares_when_both_sides_hold_it`), because
 "the comparison would have caught #209" is a claim and not a comment.
@@ -3196,7 +3196,7 @@ filesystem path. GitHub checks this repository out under
 runners and on no developer's machine, and the corpus `warns:` ledger caught
 it. Local green is not green.
 
-`byte`: DEFERRED to lupin 0.1.25, by name. D72 rules a byte-width scalar into
+`byte`: DEFERRED to lupin 0.1.25, by name. The `byte` ruling brings a byte-width scalar into
 the language (`[type.byte]`, modelled on `[type.char]`: 8-bit, unsigned, no
 arithmetic promotion, `List[byte]` charging 1x on every tier, literals via
 `as byte` only) and assigns the landing to wolf-lang#229, with lupin 0.1.24
@@ -3221,7 +3221,7 @@ Counterparty built at v0.2.3 (`cargo build -p wolf_driver -p wolf_rt` inside
 | `release` | 5 (was 12) | 2 | 3 | 215 |
 
 Minus seven on every tier, and every one of them is DIV-2026-020
-closing. D71 ruled the strong form (the span IS the offending token), wolf-lang#221
+closing. The span rule ruled the strong form (the span IS the offending token), wolf-lang#221
 aligned wolfc's parser, and wolf-lang#220's closing comment assigned the
 waiver's retirement to this lane's next pin bump. Seven of its eight files
 are byte-identical now. Nothing this sprint wrote caused the drop; taking
@@ -3261,7 +3261,7 @@ parse and disagree about where, ten bytes apart, on all three tiers.
 | **lupin 0.1.27** (`4d64d901`) | `[364,365)` | unmoved |
 | **wolf 0.2.5** (`--checked` and the default lane) | `[374,375)` | unmoved |
 
-Triage: spec bug, case 1. `[gram.item.let]` says what a D63 let-group is
+Triage: spec bug, case 1. `[gram.item.let]` says what a comma-group let-group is
 and what the bare-tuple shape is not; it does not say where refusing it
 reports. Both readings are coherent: the comma is the first byte at which
 the input stops being a legal `let`; the end of the initializer list is where
@@ -3411,14 +3411,14 @@ r05's transcript, and #55's second mover is confirmed right.
 
 Everything gating is older than this sprint, and one class dominates it.
 
-### DIV-2026-020 — the E02xx span convention — **RESOLVED upstream at pin `3befc3e` (0.1.24): D71 ruled the span IS the offending token, wolf-lang#221 aligned wolfc, seven of eight files byte-identical; the eighth is DIV-2026-021**
+### DIV-2026-020 — the E02xx span convention — **RESOLVED upstream at pin `3befc3e` (0.1.24): the span rule ruled the span IS the offending token, wolf-lang#221 aligned wolfc, seven of eight files byte-identical; the eighth is DIV-2026-021**
 
 Eight `grammar/` files, identical on all three tiers: same code (E0201),
 same byte where the refusal starts, different span width. This machine spans
 the offending token; the counterparty emits a zero-width span at its start.
 Both renderings put the caret in the same column (wolfc's own output for
 `struct_literal_no_separator.lu` carets byte 550, exactly where lupin
-points), so s132/D69's "byte-for-byte where lupin points" is true of the
+points), so s132's "byte-for-byte where lupin points" is true of the
 offset and not of the span, and nothing measured the difference because the
 corpus walk compares the code.
 
@@ -3476,15 +3476,15 @@ conservatism, 58 out of scope. #198's string half
 (`grammar/str_uni_seven_digits.lu`, `strings/str_uni_leading_zeros.lu`)
 answered at first sight (E0101 at the escape, column 14, the same column its
 `char` twin reports), so it never became a finding at all. #56's teach-note
-is wording, outside the protocol by D22, and moved no record.
+is wording, outside the diagnostic protocol, and moved no record.
 
 Fifteenth corpus differential: lupin 0.1.11, pin `f8dca42` (the
 largest semantic movement the compiler has had in one wave: wolf-lang `810973c` the
 correctness cluster, wolf-lang `c7b7f02` `List` element access as a load with
 caller-side bounds checks, wolf-lang `fa1ede7` containers allocating in the ambient
-region per D12, s77 `s.bytes()` as a view over the receiver's own
+region per the caller-region rule, s77 `s.bytes()` as a view over the receiver's own
 storage, wolf-lang `7935cbd` the affine relational channel, plus wolf-lang `de9ad24` script mode and
-D43/D44; 258 entries compared, 22 members through their entries;
+the line-atomic print rulings; 258 entries compared, 22 members through their entries;
 counterparty built CLEAN at the pin from a deleted `target/` with
 `libwolf_rt.a` provisioned). Run four times, once per counterparty
 tier.
@@ -3544,7 +3544,7 @@ The three probes the re-pin was run to answer:
    art. The interpreter renders a whole line, interpolation and all,
    and hands it to a single `out()` call; there has never been a yield
    point inside a `print`, so it was line-atomic by construction before
-   D43 was ruled. Measured rather than asserted: eight tasks × 40 long
+   The line-atomic print rule was ruled. Measured rather than asserted: eight tasks × 40 long
    multi-segment interpolated lines, 20 runs of the compiler's `--native`
    lane = 6400 lines, 0 torn, across 20 distinct interleavings (the
    interleavings differ every run, which is what proves the threads
@@ -3555,7 +3555,7 @@ The three probes the re-pin was run to answer:
 
 ### DIV-2026-019 — `resolve/broken_sibling/entry.lu` — **RESOLVED here at #312 (pin `b16353e8`, lupin 0.1.58+): the wrecked group is E0202 at its opener; the file matches, the waiver is gone**
 
-Found 2026-08-28 (lupin 0.1.16) at the `e561c6f` pin bump: the wolf-lang `de9593b` D59 wave's
+Found 2026-08-28 (lupin 0.1.16) at the `e561c6f` pin bump: the wolf-lang `de9593b` `[conf.directive.standalone]` wave's
 broken-sibling witness pins `check: fail(E0202)` (the counterparty reads
 `mangled.lu` (`fn mangled( {{{ not wolf at all`) to EOF inside the mangled
 item), where this machine stops at the first bad token and answers
@@ -3856,7 +3856,7 @@ entries, counterparty built CLEAN at `26fa98e`), 1 divergence, filed
 as DIV-2026-016, not a soundness candidate. 394 conservatism-ledger
 entries (65 rejects-beyond by the counterparty, 130 run-unmatched, 152
 counterparty-unsupported, 47 interp-unsupported: the fs/net/proc-spawn
-tiers, comptime, and the compiler-only analyses). The D39/D40 dynamic
+tiers, comptime, and the compiler-only analyses). The write-barrier and iteration-claim dynamic
 mirrors landed this round with their spec text in the pin
 (`[mem.iter.excl]`; the trap map's E1013 row). wolf-lang `26fa98e`'s three fail-files
 each produce this machine's `trap(exclusivity)`:
@@ -4368,7 +4368,7 @@ file is the regression test (it fails at `resolve` exactly as pinned).
 
 ### DIV-2026-003 — `resolve/dupdef/main.lu` — **resolved here, `859df403`**
 
-Record shape fixed: a detected D32 duplicate is `fail(E0302)` at the
+Record shape fixed: a detected module duplicate is `fail(E0302)` at the
 second definition site (`[21,27]`, matching the counterparty), not an
 `unsupported` whose `phase_reached` claims resolve completed clean.
 
@@ -4380,7 +4380,7 @@ the referencing member ident (`[305,311]`, matching the counterparty).
 ### DIV-2026-005 — `resolve/unused/main.lu` — **resolved here, `859df403`**
 
 `[mod.use.unused]` implemented: an unused import of a loaded module is a
-hard error, judged per file (D32 makes `use` file-scoped). `fail(E0305)`
+hard error, judged per file (the directory-module rule makes `use` file-scoped). `fail(E0305)`
 at the bound name (`[250,255]`, matching the counterparty). Ambient
 prelude names (`use std.fs`) are exempt: they resolve no directory, and no
 module law this rung owns speaks about them.

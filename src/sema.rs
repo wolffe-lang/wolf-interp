@@ -8,7 +8,7 @@
 //! > checker proper, the borrow checker, or the region checker. Every safety
 //! > property those enforce statically is enforced dynamically instead.
 //!
-//! What lives here, therefore, is exactly the D32 module machinery a call needs
+//! What lives here, therefore, is exactly the module machinery a call needs
 //! in order to find its callee:
 //!
 //! - **directory = module**, every `.lu` file in a directory is one module, and
@@ -25,7 +25,7 @@
 //! deferred it; the first corpus differential (`069d5e0f`) filed DIV-2026-002..005
 //! against that posture — this machine claims the `resolve` rung on the phase
 //! ladder, and `[proto.record.phase]` makes claiming a rung mean *performing*
-//! it. So [`resolve_check`] now enforces the D32 module-graph laws the rung
+//! it. So [`resolve_check`] now enforces the module-graph laws the rung
 //! owns: import cycles (E0303, `[mod.cycle]`), duplicate definitions (E0302,
 //! `[mod.dup]`), cross-module private access (E0304, `[mod.vis.private]`) and
 //! unused imports (E0305, `[mod.use.unused]`). Everything else the checker
@@ -82,7 +82,7 @@ pub struct PathRef {
     pub tail: Option<(String, Span)>,
 }
 
-/// What one source file contributes to the module-law checks. D32 makes `use`
+/// What one source file contributes to the module-law checks. The directory-module rule makes `use`
 /// **file-scoped**, so usage is judged per file, not per module.
 #[derive(Debug, Clone, Default)]
 pub struct FileScope {
@@ -259,7 +259,7 @@ pub struct Module {
     pub trait_aliases: BTreeMap<String, Vec<String>>,
     /// `type Cover = distinct media.Song`: alias name → the target's head
     /// name (`Song`). What lets an adapter cast MOVE the nominal identity
-    /// (`s as Cover` renames the value, both directions), which is the D28
+    /// (`s as Cover` renames the value, both directions), which is the layout-identity rule
     /// layout-identity fact plus the one thing a by-name dispatcher needs:
     /// dispatch follows the name, so the name must follow the cast
     /// (wolf-interp#32's adapter case).
@@ -278,7 +278,7 @@ pub struct Module {
     /// The module's parsed files, in load order — the lint pass's input.
     pub units: Vec<SourceUnit>,
     /// The directory's standalone entries (`[conf.directive.standalone]`,
-    /// D59) — files that opted OUT of this module, kept so the resolve-time
+    /// `[conf.directive.standalone]`) — files that opted OUT of this module, kept so the resolve-time
     /// teach-notes can name the file, the marker, and the fix when a lookup
     /// misses something a standalone sibling defines.
     pub standalone: Vec<StandaloneSibling>,
@@ -922,7 +922,7 @@ fn load_module(
                     || entry.is_some_and(|entry| same_file(entry, path)))
         })
         .collect();
-    // `read_dir` order is platform noise; D32 says the files are one module, so
+    // `read_dir` order is platform noise; the directory-module rule says the files are one module, so
     // the order must not change what the module contains.
     paths.sort();
 
@@ -982,7 +982,7 @@ fn load_module(
 ///
 /// Membership is the default: a plain `.lu` file joins its directory's module
 /// with no marker. A file opts OUT by being a standalone entry, and the
-/// standalone set is exactly the four spellings D59 names:
+/// standalone set is exactly the four spellings `[conf.directive.standalone]` names:
 ///
 /// 1. `//! member: false` — the user-facing opt-out (several programs in one
 ///    directory is one header line per program);
@@ -1048,7 +1048,7 @@ fn has_pkg_frontmatter(source: &str) -> bool {
     false
 }
 
-/// The top-level item names a source defines, for the D59 teach-notes — best
+/// The top-level item names a source defines, for the module-membership teach-notes — best
 /// effort: a file that does not parse defines nothing nameable.
 fn top_level_names(source: &str) -> Vec<String> {
     let Ok(parsed) = crate::parse::parse_source(source) else {
@@ -1482,7 +1482,7 @@ fn define(
             module.item_files.insert(name, file.to_owned());
         }
         std::collections::btree_map::Entry::Occupied(mut slot) => {
-            // D32: every `.lu` file in a directory is ONE module, so a second
+            // the directory-module rule: every `.lu` file in a directory is ONE module, so a second
             // definition is a duplicate, not a shadow. The compiler rejects it
             // (E0302); [`resolve_check`] reports it at the resolve rung, and
             // the ambiguity marker keeps dispatch honest for callers that
@@ -1500,7 +1500,7 @@ fn define(
 }
 
 // ---------------------------------------------------------------------------
-// The resolve rung: D32's module laws (E0302–E0305)
+// The resolve rung: the module laws (E0302–E0305)
 // ---------------------------------------------------------------------------
 
 /// Runs the module-law checks the `resolve` rung owns and returns the first
@@ -3321,7 +3321,7 @@ fn unused_check(program: &Program) -> Option<Diag> {
 }
 
 /// wolf-interp#398 — a `use` binds its name for the file that wrote it, not
-/// for the module (D32's "file-scoped", as this module's doc has always said).
+/// for the module ("file-scoped", as this module's doc has always said).
 ///
 /// A call resolves through the module's merged imports, so before this check
 /// a module that ONE file imported was reachable from every sibling file, and
@@ -4165,7 +4165,7 @@ fn unit_tail_diag(span: Span) -> Diag {
 /// The language has no `bytes`: `[mem.str.cmp]`'s note that the string library
 /// is "in-library with **no bytes accessor**" is the closest the spec comes,
 /// and the counterparty answers E0301 for `as bytes` — the two agree that the
-/// name is not a type. `byte` (singular) IS one since D72/s135: an 8-bit
+/// name is not a type. `byte` (singular) IS one since s135: an 8-bit
 /// unsigned scalar resolved in type position like `int` and `char`, and not a
 /// keyword — `[gram.inv.kw]`'s closed set stays at 50.
 pub(crate) const BUILTIN_SCALAR_TYPES: &[&str] = &[
@@ -6112,7 +6112,7 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
         ExprKind::Return(value) => {
             // The eager raise check (issue #12(c)): a bare lowercase `return`
             // name must resolve now — binding, module-level name, or a tag of
-            // the enclosing function's declared row. Uppercase names are D30
+            // the enclosing function's declared row. Uppercase names are the error-row rule
             // structural tags and need no declaration (`[err.rows]`).
             if let Some(value) = value
                 && let ExprKind::Path(path) = &*value.kind
@@ -7294,7 +7294,7 @@ fn scalar_ty_of_type(ty: &Type) -> ScalarTy {
 }
 
 /// The scalar a bare type NAME denotes. `byte` and `char` are each their own
-/// thing; every integer width — and `u8`, deliberately, because D72 declined
+/// thing; every integer width — and `u8`, deliberately, because the `byte` ruling declined
 /// the alias — is `Int`.
 fn scalar_ty_of_name(name: &str) -> ScalarTy {
     match name {
@@ -10555,7 +10555,7 @@ fn impl_generics_bounds(decl: &FnDecl) -> impl Iterator<Item = &crate::ast::Boun
 
 /// Every name a type position may resolve to at module level: the built-in
 /// scalars, the prelude's type names, the ambient prelude, every item the
-/// module declares (forward references included — D32 makes the directory
+/// module declares (forward references included — the directory-module rule makes the directory
 /// the module), its variants, its `use`d names, its distincts, traits, the
 /// subjects of its impls, the program's modules, its standalone siblings'
 /// names, and `c` when a header was imported. A declaration adds its own

@@ -1,9 +1,9 @@
-//! lupin 0.1.25 — the `byte` scalar (`[type.byte]`, D72/s135) and the producers that
+//! lupin 0.1.25 — the `byte` scalar (`[type.byte]`, s135) and the producers that
 //! speak it (wolf-lang#231, #232).
 //!
 //! sc32/sc33 measured what every byte buffer costs as a `List[int]`: a 64 KiB
 //! read charged ~1 MiB of region ledger, which made a region cap on io-heavy
-//! code a fiction. D72's answer is one new scalar — 8-bit, unsigned, `char`'s
+//! code a fiction. The `byte` ruling's answer is one new scalar — 8-bit, unsigned, `char`'s
 //! posture rather than an integer's — and `List[byte]` strides by 1.
 //!
 //! The corpus carries the end-to-end witnesses (`typecheck/byte_casts.lu`,
@@ -234,7 +234,7 @@ fn a_byte_value_satisfies_no_numeric_expectation() {
 
 #[test]
 fn a_byte_is_copy_shaped_so_assignment_does_not_move_it() {
-    // `[mem.tier0.move.3]`'s "POD-shaped types only": D72 rules `byte` an
+    // `[mem.tier0.move.3]`'s "POD-shaped types only": the `byte` ruling makes `byte` an
     // 8-bit unsigned SCALAR — "an `i8`-shaped storage cell at every tier" —
     // so `let b = a` copies and `a` stays live. This is wolf-interp#50's
     // shape one type over (`char` assignment moved here through 0.1.16 while
