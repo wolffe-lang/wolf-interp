@@ -1,8 +1,8 @@
 # s182 — the ruled verdict per machine (the oracle for s180 / is55), and what
 # each machine measured at trunk on 2026-09-24: wolf-lang a565d4b9 (debug
 # build, `wolf conform-run main.lu --checked|--native --json`), lupin 0.1.38
-# (828b5c55…, `lupin conform-run main.lu --json`), kasumi linux x86-64,
-# run from this directory (evidence: ~/lanes/s182/evidence/trunk-a565d4b9-witnesses.log).
+# (828b5c55…, `lupin conform-run main.lu --json`), the Linux build host (x86-64),
+# run from this directory.
 ruling = "wolf-lang#438 (2026-09-24): align — a read parameter stored plainly is copied, not lent (push's put line)"
 clause = "mem.region.edge.elem, mem.tier0.mode.read"
 lands_in = "corpus/memory/index_store_read_param.lu"

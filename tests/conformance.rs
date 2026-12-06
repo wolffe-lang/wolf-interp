@@ -133,8 +133,8 @@ const RESOLVE_REFUSALS_BY_PATH: &[(&str, &str)] = &[("typecheck/generic_bind_onc
 /// in the member, the entry `main.lu` pins `fail(E0302)` with the span in
 /// the member (`[proto.record.diag]`'s `files`/`file`), and the member read
 /// alone answers `fail(E0302)` at `resolve` with the same span `[245,249]`.
-/// Measured red first: `left: Fail("E0302"), right: Pass` (kasumi
-/// `~/lanes/r24/logs/repin-2.log`).
+/// Measured red first: `left: Fail("E0302"), right: Pass` (the Linux build
+/// host).
 const MEMBER_REFUSALS_BY_PATH: &[(&str, &str)] =
     &[("resolve/sibling_diag/geometry/shapes.lu", "E0302")];
 
@@ -147,7 +147,7 @@ const MEMBER_REFUSALS_BY_PATH: &[(&str, &str)] =
 /// which loads the directory — `P` resolves and the entry answers what it
 /// answered before. Measured red first: `left: Fail("E0301"), right: Pass`
 /// (`tier pr` run 39619755163, ubuntu shard 2 and the windows smoke); every
-/// other corpus file answers alone as it did at 0.1.55 (is79, kasumi
+/// other corpus file answers alone as it did at 0.1.55 (is79, the Linux build host
 /// `scripts/isolated.py`: 1,002 files, one moved).
 const ENTRIES_READ_ALONE: &[(&str, &str)] = &[("typecheck/method_scope/main.lu", "E0301")];
 
@@ -228,8 +228,8 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // pin E0801 for enum, product and `str` exhaustiveness, which is the
         // typecheck rung this machine does not perform (`unsupported`).
         // Measured red first: `left: Fail("E0801"), right: Pass` on
-        // `rows/negative/match_row_missing_tag.lu` (kasumi
-        // `~/lanes/r27/logs/repin-1.log`).
+        // `rows/negative/match_row_missing_tag.lu` (the Linux build
+        // host).
         "E0801" | "E0816" => ["type.row.match"].as_slice(),
         // `[type.row.defer]` joins at the same pin (is67 mirrored ruling
         // #19): a `?` under a `defer` or `errdefer` is refused at resolve,
@@ -247,8 +247,8 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // whose declared result carries no row is decided from the
         // signature at resolve, E0607 at the keyword
         // (`rows/negative/errdefer_infallible.lu`). Measured red first:
-        // `left: Fail("E0607"), right: Pass` (kasumi
-        // `~/lanes/is70/logs/dev-d179.log`).
+        // `left: Fail("E0607"), right: Pass` (the Linux build
+        // host).
         "E0607" => ["err.errdefer"].as_slice(),
         "E0409" => ["type.row.operand", "type.int.not"].as_slice(),
         "E0417" => ["mem.map.absent"].as_slice(),
@@ -295,7 +295,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // (is55's mirror of wolf-lang#438). Both carry `gram.expr.assign`, the
         // index-store clause `push_take_moves.lu` does not, and that is the
         // key: measured red first (`left: Pass, right: Fail("E1001")` on
-        // `index_store_take_list.lu`, kasumi `~/lanes/r24/logs/repin-1.log`).
+        // `index_store_take_list.lu`, the Linux build host).
         "E1001"
             if case
                 .conforms

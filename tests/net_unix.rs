@@ -14,7 +14,7 @@
 //! this machine could not run it until is48: its first statement is
 //! `fs_exists(path)`, and the s38 fs surface was declined here by design
 //! (wolf-interp#18 item 6 — an interpreter observing the HOST's filesystem
-//! puts the host into a differential comparison). The maintainer's ruling
+//! puts the host into a differential comparison). The ruling
 //! retired that posture and `corpus/net/unix_echo.lu` runs, but these tests
 //! stay: they exercise the family on shapes the single witness does not
 //! reach, and a corpus row is one program where these are fourteen.

@@ -1376,7 +1376,7 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     //
     // `fs/fstat.lu` was NOT here and "could not be": `[os.fs.fstat]` is a
     // stat on a handle from the s38 fs surface, which this machine declined
-    // by design. is48 overturned that on the maintainer's ruling and the file
+    // by design. is48 overturned that on the ruling and the file
     // runs — its row is at the end of this ledger, with the rest of
     // `corpus/fs/`. The sentence is kept rather than deleted because the
     // reasoning it records is why the tier took until 0.1.36 to arrive.
@@ -1581,8 +1581,8 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // -- is48, lupin 0.1.36: the fs tier ------------------------------------
     //
     // Nine rows, and every one of them was `unsupported` at 0.1.35 for the
-    // same reason: this machine had no filesystem by design. The maintainer's
-    // ruling (BACKLOG B16) retired that posture and `eval::fs` implements
+    // same reason: this machine had no filesystem by design. A
+    // ruling retired that posture and `eval::fs` implements
     // `[os.fs]` over real files, so the whole of `corpus/fs/` runs, and so do
     // the four files elsewhere that were declined only because they touch it.
     //

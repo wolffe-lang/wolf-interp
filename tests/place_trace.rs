@@ -4,8 +4,8 @@
 //!
 //! 1. **The goldens.** Each `tests/place_trace/<name>/<name>.lu` runs with the
 //!    trace on, and the lines must equal `<name>.trace` byte for byte.
-//!    `pack` is the maintainer's chapter-7 question (`~/scratch/wolf/ch7/
-//!    pack.lu`, copied unchanged); `tree` and `movedleaf` are wolf-book
+//!    `pack` is a chapter-7 question (`pack.lu`, copied
+//!    unchanged); `tree` and `movedleaf` are wolf-book
 //!    e7772338 §7.2's program and its moved-leaf variant; `take_arg`, `copy`,
 //!    `plain_move`, `elements` and `granules` are the contract's other
 //!    shapes. `PLACE_TRACE_BLESS=1 cargo test --test place_trace` rewrites
@@ -148,7 +148,7 @@ fn the_trace_never_changes_a_golden_programs_behaviour() {
 /// `[mem.tier0.move.*]` over the vendored corpus's move programs (every
 /// `memory/` file whose name says `move`), in process: every observation
 /// byte-identical with the trace on and off. The whole family took 25
-/// minutes in a debug build on kasumi (the trace renders the frame after
+/// minutes in a debug build on the Linux build host (the trace renders the frame after
 /// every statement of every loop), so the whole corpus is the release
 /// binary's, in `ci/place-trace-identity.sh`.
 #[test]
@@ -295,7 +295,7 @@ fn place<'a>(line: &'a serde_json::Value, path: &str) -> &'a serde_json::Value {
         .unwrap_or_else(|| panic!("no place {path} in {line}"))
 }
 
-/// The maintainer's question, answered by the machine: `take p.lead`
+/// The question, answered by the machine: `take p.lead`
 /// moves the field, `p.lead = "lin"` re-initializes it, and `let c =
 /// p.lead` COPIES it (`str` is `Copy`), so `p.lead` stays live after.
 #[test]

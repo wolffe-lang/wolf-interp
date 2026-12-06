@@ -7,7 +7,7 @@
 //! vendored corpus is pinned behind them; they join the corpus walk at the
 //! re-pin that carries them. Before this mirror lupin read the spelling as a
 //! plain `copy` of a plain block, so every copy-out row trapped
-//! `region-fault` at the `}` (lupin 0.1.47 and 0.1.48, measured on kasumi).
+//! `region-fault` at the `}` (lupin 0.1.47 and 0.1.48, measured on the Linux build host).
 
 use wolf_interp::frontend::observe;
 use wolf_interp::protocol::Verdict;
