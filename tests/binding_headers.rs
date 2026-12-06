@@ -149,3 +149,8 @@ fn header_no_extra_work() {
 fn logic_short_circuit_order() {
     runs("logic_short_circuit_order", "L\nL\nR\nL\nL\nR\nL\n");
 }
+
+#[test]
+fn guard_then_effects() {
+    runs("guard_then_effects", "action\naction\n2\n");
+}

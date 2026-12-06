@@ -1,0 +1,11 @@
+fn action() { print("action") }
+fn main() -> !int {
+    if true then action()
+    if !false then action()
+    if false then action()
+    var n = 0
+    loop { n += 1; if n == 1 then continue; if n == 2 then break }
+    print("{n}")
+    if true then return 0
+    1
+}
