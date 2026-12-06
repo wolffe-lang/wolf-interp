@@ -54,3 +54,8 @@ fn if_let_chain() {
 fn if_var() {
     runs("if_var", "8\n3\n");
 }
+
+#[test]
+fn if_shadow_destructure() {
+    runs("if_shadow_destructure", "10:7\n7\n");
+}
