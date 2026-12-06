@@ -265,7 +265,11 @@ impl Walk<'_> {
                     .get(&only.name)
                     .map(|param| (param.clone(), expr.span))
             }
-            ExprKind::Group(inner) => self.carried(inner),
+            ExprKind::Group(inner)
+            | ExprKind::Unary {
+                op: crate::ast::UnOp::Move,
+                operand: inner,
+            } => self.carried(inner),
             // The compiler's spans: a struct or list literal holding one is
             // the whole literal; a tuple is the element.
             ExprKind::StructLit { fields, .. } => fields
