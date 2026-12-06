@@ -111,7 +111,7 @@ pub enum UbRow {
 pub enum Coverage {
     /// Implemented here and exercised by a program.
     Detected,
-    /// spec/03's model, ic03's machine. The sprint's `deferred(concurrency)`.
+    /// spec/03's model, the concurrency machine. The sprint's `deferred(concurrency)`.
     DeferredConcurrency,
     /// Reachable in principle, not with the surface this tier has.
     Unreachable(&'static str),
@@ -305,7 +305,7 @@ impl UbRow {
             // This machine executes one thread with atomic whole-value stores
             // (`[mem.model.value]`: a store transfers the whole value), and the
             // language surface has no split/volatile wide-store form to spell
-            // one with. ic03's schedules make T2 reachable; until then it is
+            // one with. the concurrency schedules make T2 reachable; until then it is
             // listed, not silently absent.
             UbRow::T2 => Coverage::Unreachable(
                 "a torn write needs a second observer of a wide store in flight; this machine is \

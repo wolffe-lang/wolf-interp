@@ -4,7 +4,7 @@
 //! operation is a scheduler decision); this module owns *what* they mean:
 //! scopes and their joins, spawns, channels with region transfer, `select`,
 //! `when`, procs and their supervision. Every rule cites its spec/03 clause.
-//! The s20 S-batch (pin `843174f`) paid the clause debts `859df403` filed: `when`
+//! The S-batch (pin `843174f`) paid the clause debts `859df403` filed: `when`
 //! has its section (`[conc.when.*]`), region transfer over channels has
 //! `[conc.chan.move]`/`[conc.chan.staleuse]`/`[conc.chan.imm]`, deadlock is
 //! a defined outcome with its own trap kind (`[conc.deadlock.*]`), and a
@@ -1100,7 +1100,7 @@ impl Machine {
         }
     }
 
-    // -- when (`[conc.when]`, the s20 S-batch) ------------------------------
+    // -- when (`[conc.when]`, the S-batch) ------------------------------
 
     /// `when (a, b) { … }` (`[conc.when.order]`): canonical-order acquisition
     /// of the whole operand set — deadlock-free by construction

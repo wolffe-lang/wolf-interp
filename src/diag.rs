@@ -19,7 +19,7 @@
 //! Everything else in `E01xx`/`E02xx` is **this implementation's choice**. The
 //! choices are listed in [`UNPINNED_CODES`] so a divergence report can say
 //! "wolf-interp picked E0102 here" without archaeology, and so the eventual
-//! s10 catalog has a concrete counter-proposal to argue with.
+//! diagnostics catalog has a concrete counter-proposal to argue with.
 
 use std::fmt;
 
@@ -388,7 +388,7 @@ pub const E_UNEXPECTED_TOKEN: &str = "E0201";
 pub const E_UNEXPECTED_EOF: &str = "E0202";
 /// A top-level token that starts no declaration (`[gram.item]`): `union
 /// Word { … }`. **E0203 is the compiler's** — "expected a declaration
-/// here", measured at wolf-lang `50830027` on kw00's `union` pair and
+/// here", measured at wolf-lang `50830027` on the compiler's `union` pair and
 /// pinned by version in its `first_diagnostic_lanes.rs` (wolf-interp#175,
 /// #189); this implementation answered E0201 at the same span until #189.
 /// Inside an impl or trait body the generic E0201 stands.
@@ -468,7 +468,7 @@ pub const E_EMPTY_RANGE_PATTERN: &str = "E0815";
 
 /// Every code this implementation invented, with the clause it serves.
 ///
-/// This table exists to be *read by a human writing the s10 catalog*. Codes
+/// This table exists to be *read by a human writing the diagnostics catalog*. Codes
 /// outside the corpus's pinned set are a known cross-implementation divergence
 /// axis (`[proto.cmp.triage]`: the spec is the defendant), and the honest way
 /// to run that process is to publish our picks rather than discover them in a

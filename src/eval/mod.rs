@@ -613,7 +613,7 @@ struct Shared {
     /// #195: `--trace-places`' tracer, when the front door asked for one.
     /// Read by nothing that decides an outcome.
     place_trace: Option<Arc<PlaceTrace>>,
-    /// is12: the front door's live pass-through. When set, every byte the
+    /// The front door's live pass-through. When set, every byte the
     /// program prints reaches the process stdout the moment it is produced,
     /// in addition to the buffered copy the observation keeps — `lupin
     /// FILE.lu` streams a long-running program's output instead of holding
@@ -1026,7 +1026,7 @@ impl Machine {
     }
 
     /// Streams program output to the process stdout as it is produced (the
-    /// is12 front door). Set before the run starts; spawned tasks inherit it.
+    /// front door). Set before the run starts; spawned tasks inherit it.
     #[must_use]
     pub fn live_stdout(mut self) -> Machine {
         self.shared.live_stdout = true;
@@ -1095,7 +1095,7 @@ impl Machine {
         self.shared.files.lock().expect("files lock")
     }
 
-    /// Whether this machine is a LIVE run (`lupin run`'s front door, is12)
+    /// Whether this machine is a LIVE run (`lupin run`'s front door)
     /// rather than an embedded observation.
     ///
     /// The fs tier reads it to decide where a program's relative paths land:
@@ -1727,7 +1727,7 @@ impl Machine {
     /// A region is an affine first-class value (X4, `[mem.region.create.2]`)
     /// and a return is a move: the escaping value carries the handle out, so
     /// teardown must not free the region under it — the adopting binding owns
-    /// it now (wolf_mem's s20 ret-region shape; wolf-interp#35). Only the
+    /// it now (wolf_mem's ret-region shape; wolf-interp#35). Only the
     /// region *value* transfers this way: a container merely allocated in a
     /// dying region does not carry its home out, and the freed-home fault
     /// (#25) still fires on any later access — `region_escape_local.lu` and
@@ -2907,7 +2907,7 @@ impl Machine {
             .expect("stdout lock")
             .extend_from_slice(bytes);
         if self.shared.live_stdout {
-            // The is12 pass-through: the bytes reach the terminal now, not
+            // The pass-through: the bytes reach the terminal now, not
             // at program exit. A failed write is the pipe's condition, never
             // the program's fault — the buffered copy remains authoritative.
             use std::io::Write;
@@ -4139,7 +4139,7 @@ impl Machine {
     /// positions keep ordinary resolution, honestly narrower than the clause,
     /// exactly as wide as what this machine can know without a type checker.
     ///
-    /// Ruling #17 (2026-09-30): "within one call, arguments
+    /// The two-phase ruling (2026-09-30): "within one call, arguments
     /// are evaluated left to right, and a `mut` argument's claim takes effect
     /// when the call is entered, not when its argument is evaluated." Each
     /// `mut` claim is held [`HeldWhy::Pending`] while the rest of the list
@@ -4334,7 +4334,7 @@ impl Machine {
                         Some(path) => {
                             // A read lend INTO this call: held for its whole
                             // extent, so this call's pending claims meet it
-                            // (ruling #17's "lend it into the same call").
+                            // (the two-phase ruling's "lend it into the same call").
                             self.check_access_as(
                                 &path,
                                 Access::Shared,
@@ -4464,7 +4464,7 @@ impl Machine {
         }
     }
 
-    /// Whether a bare place argument passed `read` is ruling #17's `Copy`
+    /// Whether a bare place argument passed `read` is the two-phase ruling's `Copy`
     /// read rather than a lend: its value is `Copy`, and it meets a claim
     /// this same call holds pending (`[mem.tier0.excl.4]`: "a later argument
     /// may [...] read the claimed place [...]: a `Copy` value"; a non-`Copy`
@@ -5587,7 +5587,7 @@ impl Machine {
         // `copy e` there is made in the container's own region, so a
         // caller's block keeps nothing of it (wolf-lang#998's
         // `region_outer_write_push_copy_call.lu`, yew's allocator). A flat
-        // field or whole store of anything else keeps R-is81-3's reading:
+        // field or whole store of anything else keeps the earlier reading:
         // with no lexical block, no copy materializes merely because the
         // parameter is inout.
         let through_mut = !outer && scope_index == 0 && frame.mut_params.contains(&path.base);
@@ -5618,7 +5618,7 @@ impl Machine {
     /// index store or a `Map` store is copied into the container, and the
     /// copy is made where the store runs — every `List` and `Map` it
     /// reaches is a fresh buffer in the AMBIENT region (inside a block, the
-    /// block's). A `str` keeps sharing its bytes (ruling #35's copy), and a
+    /// block's). A `str` keeps sharing its bytes (the `str` copy ruling), and a
     /// value whose containers are all homed in the ambient already is
     /// returned as it is, so a store in the region its parts were made in
     /// costs nothing new.
@@ -6489,7 +6489,7 @@ impl Machine {
                 // The ARM BOUNDARY, per the spec's letter (wolf-lang#194's ruling, lupin 0.1.20):
                 // an arm takes the WHOLE scrutinee when it binds a non-`Copy`
                 // piece. `[mem.tier0.move.1]`'s initialization reading is what
-                // gives a *binder* its field-wise story (the s128/is30 element
+                // gives a *binder* its field-wise story (the element
                 // discipline, `bind_pattern_from_place`); no clause extends
                 // partial moves to arms, so neither machine invents finer-
                 // grained arm semantics. `memory/match_arm_whole_move.lu` pins
@@ -8305,7 +8305,7 @@ impl Machine {
                     iterable.kind()
                 ));
             }
-            // wolf-lang#158's ch05 row: "`for` cannot iterate str" named no way
+            // wolf-lang#158's chapter 5 row: "`for` cannot iterate str" named no way
             // forward, and a `str` has three — the views this machine already
             // implements. A refusal that names the surface is the difference
             // between a dead end and a next step.
@@ -8361,7 +8361,7 @@ impl Machine {
             .map(|def| (module, def.decl.clone()))
     }
 
-    /// An impl-block method for this value's type, by name, in the s17
+    /// An impl-block method for this value's type, by name, in the
     /// resolution order: the type's own impl wins over a trait's — no
     /// fallback chains (`[ty.method.order]`).
     fn method_of(&self, value: &Value, method: &str) -> Option<(String, Box<crate::ast::FnDecl>)> {
@@ -8381,7 +8381,7 @@ impl Machine {
     /// exactly as a nominal does, so a prim receiver falls back to its
     /// TYPE-name lookup. Only the qualified call gets this road — the
     /// method-call syntax on prim receivers stays with the builtin surface,
-    /// whose inherent tier wins the s17 resolution order.
+    /// whose inherent tier wins the resolution order.
     fn trait_method_of(
         &self,
         trait_name: &str,
@@ -9062,7 +9062,7 @@ impl Machine {
 
         // `Speak.speak(d)` — the trait-qualified call reaches the trait's
         // method for the first argument's type, even where an inherent
-        // method shadows it (`[ty.trait.qualified-call]`, the s17 resolution
+        // method shadows it (`[ty.trait.qualified-call]`, the resolution
         // order's explicit escape).
         if let ExprKind::Path(path) = &*callee.kind
             && (path.segments.len() == 2 || path.segments.len() == 3)

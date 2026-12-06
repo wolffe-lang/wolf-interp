@@ -91,7 +91,7 @@ impl ChildTable {
         self.spawn_error
     }
 
-    /// R-is81-4: do not hand an unrecognized executable to a libc spawn
+    /// Do not hand an unrecognized executable to a libc spawn
     /// path that may retry it under a shell (Darwin does). Missing files,
     /// directories and execute-permission refusals still belong to spawn.
     /// This deliberately does not support Linux binfmt_misc formats.
@@ -429,7 +429,7 @@ impl ChildTable {
     }
 }
 
-/// The formats admitted by R-is81-4's prefix guard. This is not an ELF or
+/// The formats admitted by the prefix guard. This is not an ELF or
 /// Mach-O validator; recognized formats remain the kernel's decision.
 #[cfg(unix)]
 fn has_known_executable_header(prefix: &[u8]) -> bool {

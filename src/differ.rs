@@ -10,7 +10,7 @@
 //! # Comparing across unequal depth (the pre-M1 posture)
 //!
 //! The compiler answers `conform-run` truthfully through `typecheck` today
-//! (s17); this interpreter completes `lex, parse, resolve` statically and
+//!; this interpreter completes `lex, parse, resolve` statically and
 //! `run` dynamically (`crate::frontend`'s ladder mapping). A naive record
 //! comparison would call every corpus file a `phase_reached` mismatch. The
 //! honest comparison instead keys on **what each record claims, rung by
@@ -449,7 +449,7 @@ pub enum LedgerEntry {
         reason: String,
     },
     /// A side rejected at a rung the other does not perform — the accept-set
-    /// gap, the false-rejection metric s18–s21 exist to drive down.
+    /// gap, the false-rejection metric the compiler's static checkers exist to drive down.
     RejectsBeyond {
         file: String,
         side: Side,
@@ -967,7 +967,7 @@ pub enum Invocation {
 /// - [`Native`](CounterpartyTier::Native) — `--native`. The owned debug
 ///   backend; reaches `run`.
 /// - [`Release`](CounterpartyTier::Release) — `--release`. The LLVM release
-///   backend, with wolf-lang `c055bf8`'s mid-end and s43's whole-program layer ON; reaches
+///   backend, with wolf-lang `c055bf8`'s mid-end and the compiler's whole-program layer ON; reaches
 ///   `run`.
 ///
 /// The last three are what make this machine an oracle for a *transforming*
@@ -1144,7 +1144,7 @@ pub fn compare_invocations(
 }
 
 // ---------------------------------------------------------------------------
-// Counterparty detection — the ls00 SKIP pattern
+// Counterparty detection — the counterparty SKIP pattern
 // ---------------------------------------------------------------------------
 
 /// Where a counterparty `wolf` binary may be found, and why one was not.
@@ -1190,7 +1190,7 @@ pub fn detect_counterparty(explicit: Option<&Path>) -> Counterparty {
 }
 
 /// The loud SKIP: one `notice:` line per fact, so a log grep finds the lane
-/// and its reason without parsing prose (the ls00 pattern).
+/// and its reason without parsing prose (the counterparty SKIP pattern).
 #[must_use]
 pub fn skip_notice(tried: &[PathBuf]) -> String {
     let mut out = String::new();

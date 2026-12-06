@@ -47,7 +47,7 @@ use crate::trap::TrapKind;
 /// extending the bundle beyond it is a new version, never a quiet edit.
 pub const BUNDLE_SCHEMA: u64 = 1;
 
-/// The corpus formatter's style version (compiler-track finding, s13):
+/// The corpus formatter's style version (compiler-track finding):
 /// corpus bytes are formatter-canonical, and a style bump is expected churn
 /// the manifest must make visible rather than absorb.
 pub const STYLE_VERSION: u64 = 1;

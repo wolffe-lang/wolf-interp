@@ -1,5 +1,5 @@
 //! A `match` over a fallible value, and a `?` under a `defer` — the static
-//! readings of the rulings #21 and #19 of 2026-10-02 (#168;
+//! readings of the fallible-match and `defer` rulings of 2026-10-02 (#168;
 //! wolffe-lang/wolf-lang#497 and #498).
 //!
 //! **`[type.row.match]`** (the clause wolf-lang#510 writes): the scrutinee

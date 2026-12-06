@@ -1,7 +1,7 @@
 //! The ambient prelude, with behavior attached.
 //!
 //! The compiler track resolves the corpus against a **names-only std/prelude
-//! stub** (s13's finding: "print, print_raw, List, Map, Pool, Mutex, channel,
+//! stub** (the compiler's finding: "print, print_raw, List, Map, Pool, Mutex, channel,
 //! min, the region APIs, std.fs.read_text, plus provisional stand-ins like
 //! worker/acquire"). The interpreter needs the same ambient name set in order
 //! to run the same corpus — so this module mirrors that stub and gives the
@@ -430,7 +430,7 @@ pub const AMBIENT_NAMES: &[&str] = &[
     "json_get",
     "json_type",
     "json_len",
-    // wolf-lang `e794ea7` (wolf-lang#58): the byte SOURCE. s77 gave the language a byte
+    // wolf-lang `e794ea7` (wolf-lang#58): the byte SOURCE. wolf-lang gave the language a byte
     // VIEW (`s.bytes()`) and deliberately no way back, because an unchecked
     // bytes-to-str path is the forging hole — "every `str` is valid UTF-8"
     // has to survive CONSTRUCTION, not only narrowing. This is the only
@@ -1845,7 +1845,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         // `tcgetattr` and `tcsetattr`, and the group `getpgrp` — none in
         // std, so each is refused by name (R8). A mode's SHAPE is read
         // first, as on every machine: `invalid` (#242: FLOW 8 and EXTENDED
-        // 16 are fields; wolf-lang#804, ruling #97: so are RAW_CR 32, RAW_OUTPUT 64
+        // 16 are fields; wolf-lang#804, so are RAW_CR 32, RAW_OUTPUT 64
         // and STRIP8 128, each 0 in the usual setting — [`term_mode_shape`]).
         // #242's window size (`ioctl`) and special characters (`tcgetattr`)
         // likewise.
@@ -2248,7 +2248,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     .to_owned(),
             )
         }
-        // wolf-lang#803 (wolf-lang `[os.proc.fork]`, `[os.proc.fork.note]`; ruling #95
+        // wolf-lang#803 (wolf-lang `[os.proc.fork]`, `[os.proc.fork.note]`;
         // R5 A; wolf-interp#269): a child that keeps running wolf code. A
         // fork needs `fork(2)`, which Rust's standard library does not have,
         // and this machine admits no `unsafe` — so on a host that has one
@@ -2716,7 +2716,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         // the str-construction border, and the ONLY way a wolf program builds
         // a `str` out of numbers.
         //
-        // It VALIDATES, which is the whole reason it exists: s77 declined an
+        // It VALIDATES, which is the whole reason it exists: wolf-lang declined an
         // unchecked bytes-to-str path because that is the forging hole, and
         // every other str-producing entry only ever narrows an ALREADY-valid
         // `str` on code-point boundaries. A cast would have made "every `str`
@@ -2922,7 +2922,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             // `channel[T](n)`: capacity n ≥ 1 buffers, n = 0 is rendezvous
             // (`[conc.chan.buf]`); an ABSENT capacity is rendezvous by
             // `[conc.chan.default]` — the clause the 13b811f pin added to
-            // adopt this machine's behavior as normative (the bs06 ledger's
+            // adopt this machine's behavior as normative (the book's ledger
             // spec-gap row: this default predates the clause).
             // The type argument was consumed by the bracket application;
             // sendability is E1102's static half.
@@ -2958,7 +2958,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         // `size_t` arguments are non-negative integers, pointer arguments
         // are raw pointers. A call shaped otherwise is refused with the
         // shape named; C would have coerced silently, and silently is how
-        // the ch09 differential caught this machine accepting it.
+        // the chapter 9 differential caught this machine accepting it.
         "c.malloc" | "c.calloc" => {
             c_arity(name, &args, if name == "c.calloc" { 2 } else { 1 })?;
             // `malloc(size)` is one byte count; `calloc(n, size)` is a COUNT
@@ -3653,7 +3653,7 @@ pub fn method(
             str_get(machine, s, Some(*start), Some(*end), false, span)
         }
         (Value::Str(s), "chars") => {
-            // `[mem.str.chars]` (s120; typed by wolf-lang `a900b8c`): the Unicode scalar
+            // `[mem.str.chars]` (; typed by wolf-lang `a900b8c`): the Unicode scalar
             // values encoded in `s`, in string order, one per code point, as
             // `char`s — `List[char]`, materialized like `bytes()`. Every
             // `str` is valid UTF-8 (`[mem.str.get]`), so the decode is total:
@@ -3703,7 +3703,7 @@ pub fn method(
                 // `[mem.str.repeat]` (wolf-lang `3d5cee6`, #57): a negative count is a caller
                 // contract violation — the deterministic `assert` trap on
                 // every lane. Not `bounds` (no access is out of range), and
-                // not the empty string (the sc03-era answer, retired by the
+                // not the empty string (the older answer, retired by the
                 // clause); `[conf.trap.map]`'s `assert` row names ruled
                 // caller-contract violations of builtin surfaces now.
                 return machine.fault(
@@ -5151,7 +5151,7 @@ fn exec_resolve(exe: &str, path: &str, dir: &std::path::Path) -> Result<String, 
 /// SIGPIPE (#308, wolf-interp#307): Rust's runtime ignores it before
 /// `main`, and `execve` keeps an ignored signal ignored, so 0.1.57 handed
 /// every image it started an ignored SIGPIPE the program never asked for
-/// (std's exec, before R-is81-1, set it back itself). Just before the
+/// (std's exec, before the direct `execve`, set it back itself). Just before the
 /// `execve` SIGPIPE is CAUGHT instead — signal-hook's safe flag action, a
 /// handler that only stores to a flag — and POSIX `execve` sets every
 /// caught signal to its default in the new image. If the exec
@@ -5347,7 +5347,7 @@ fn fd_map_of(flat: &[i128]) -> Option<Vec<(i128, Option<i128>)>> {
 
 /// `[os.term.mode]`'s shape: a mode is a set of fields — bits 0..7 (#217's
 /// three, #242's `FLOW` and `EXTENDED`, wolf-lang#804's `RAW_CR`, `RAW_OUTPUT` and
-/// `STRIP8`; ruling #97: each new bit's 0 is the usual setting), `VMIN` in
+/// `STRIP8`; each new bit's 0 is the usual setting), `VMIN` in
 /// bits 8..15 and `VTIME` in 16..23; wolf-lang#1009 and wolf-lang#1023 adds `RAW_LF` at bit 24.
 /// A negative mode, or any bit from 25 up,
 /// is `invalid` before the handle is read, for `os_term_set_mode` and

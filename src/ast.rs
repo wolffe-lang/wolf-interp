@@ -519,7 +519,7 @@ pub enum TypeKind {
     /// `'!' type` — the error-union constructor (`[gram.amb.bang]`).
     ErrorUnion(Type),
     /// `type '!' error_row` — the postfix row, first-class in **every** type
-    /// position since the s27 grammar (`[gram.type]`, adopted from wolf-std
+    /// position since the grammar (`[gram.type]`, adopted from wolf-std
     /// F-0002 / wolf-lang#3): `fn or(v: int ! {none}, d: int)`,
     /// `let a: int ! {none} = miss()`.
     Fallible {

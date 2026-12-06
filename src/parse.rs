@@ -326,7 +326,7 @@ pub enum Tier {
     Parse,
 }
 
-/// The frontend's first diagnostic, `[proto.record.first]` (ruling #28,
+/// The frontend's first diagnostic, `[proto.record.first]` (the first-diagnostic ruling,
 /// wolf-lang#377; wolf-interp#175): the diagnostic at the earliest byte
 /// offset wins, and at the same offset the earlier phase. So the parser
 /// runs even when the lexer failed — over the lexer's recovered token
@@ -1340,7 +1340,7 @@ impl<'a> Parser<'a> {
                 )
             }
             // A top-level token that starts no declaration is **E0203** at
-            // the token, the compiler's number (wolf-interp#175, kw00's
+            // the token, the compiler's number (wolf-interp#175, the compiler's
             // `union` pair); a member list keeps the generic E0201.
             _ if !self.in_members && self.tok().is_some() => {
                 let mut diag = self.unexpected("gram.item.unit", "a declaration");
@@ -2292,7 +2292,7 @@ impl<'a> Parser<'a> {
             anchor: "gram.type",
         };
         // `type ::= type '!' error_row` — the postfix row, first-class in
-        // every type position since the s27 grammar (wolf-lang#3). Two-token
+        // every type position since the grammar (wolf-lang#3). Two-token
         // lookahead keeps `!` unambiguous: only `! {` continues a type —
         // `!=` lexes as one token, and a bare `!` after a type is the next
         // construct's business (`[gram.amb.bang]`).
@@ -3174,7 +3174,7 @@ impl<'a> Parser<'a> {
             }
             Some(Tok::Kw("move")) => UnOp::Move,
             Some(Tok::Kw("copy")) => UnOp::Copy,
-            // Prefix `shared` creates a Tier-2 RC cell from a value (s13
+            // Prefix `shared` creates a Tier-2 RC cell from a value (a compiler
             // finding): `let a = shared (Cfg { limit: 7 })`.
             Some(Tok::Kw("shared")) => UnOp::Shared,
             _ => return self.parse_postfix(),
@@ -4171,7 +4171,7 @@ impl<'a> Parser<'a> {
                 diag::E_WHEN_ARITY,
                 Span::new(start, paren_end),
                 anchor,
-                // wolf-lang#158's ch12/ch13 row: the hint used to read "for one,
+                // wolf-lang#158's chapters 12 and 13 row: the hint used to read "for one,
                 // call the method on the sync type" and `Mutex` has no such
                 // method — the message sent a reader looking for a surface
                 // that does not exist. wolfc states the RULE instead
@@ -5074,7 +5074,7 @@ mod tests {
     fn when_needs_two_operands() {
         let d = rejects("fn main() -> int {\n    when (a) { b }\n    0\n}\n");
         assert_eq!(d.code, diag::E_WHEN_ARITY);
-        // wolf-lang#158's ch12/ch13 row: the hint must not send a reader after
+        // wolf-lang#158's chapters 12 and 13 row: the hint must not send a reader after
         // a method the sync types do not have. It states the rule instead,
         // which is what wolfc's own message does at v0.2.12.
         assert!(

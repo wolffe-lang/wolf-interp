@@ -215,7 +215,7 @@ pub enum HeldWhy {
     /// A call argument's extent (`mut`/`read` passing).
     Call,
     /// A `mut` argument's claim while the rest of its call's arguments are
-    /// still being evaluated: the ruling #17 (2026-09-30) — "a
+    /// still being evaluated: the two-phase ruling (2026-09-30) — "a
     /// `mut` argument's claim takes effect when the call is entered, not when
     /// its argument is evaluated". Until [`AccessSet::enter_call`] it meets
     /// a write, a move, a claim, a lend into its own call and a local borrow
@@ -572,7 +572,7 @@ mod tests {
         assert!(reads.conflicts_only_below(&p("g", &[]), Access::Exclusive));
     }
 
-    /// Ruling #17: a `mut` claim is pending until its call is entered. A read
+    /// The two-phase ruling: a `mut` claim is pending until its call is entered. A read
     /// does not meet it; a write, a move or a claim does; a read lend meets it
     /// only when it is lent into the claim's own call; a local borrow always
     /// does. After `enter_call` it meets every conflicting access.

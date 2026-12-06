@@ -9,8 +9,8 @@
 //! inference — none of which sema-lite has, so this machine simply never
 //! observes those codes rather than guessing. W0801's binder half (#339, a
 //! binder name that spells a variant in scope) needs resolution alone, so it
-//! runs here too ([`PARTIAL`]); its match-arm half stays absent. W0301 (partial format, s11)
-//! and W1301 (`# Safety:` comment, s22) are grandfathered wolfc lints
+//! runs here too ([`PARTIAL`]); its match-arm half stays absent. W0301 (partial format)
+//! and W1301 (`# Safety:` comment) are grandfathered wolfc lints
 //! outside the shared-analysis set.
 //!
 //! The wolf-lang `e94b879` idiom wave (0.1.7, the `e94b879` re-pin) joins the same walk:
@@ -1080,7 +1080,7 @@ impl Walk<'_> {
             // inline row the signature wrote, so W0602 does not read it
             // (`rows/error_alias_qualified/disk/d.lu` is warning-clean).
             if is_pub && in_ret && !row.bare && row.entries.len() >= 2 {
-                // W0602 — the s15 lean: allowed, linted. The span is the
+                // W0602 — the lean: allowed, linted. The span is the
                 // whole inline row, braces included.
                 self.warn("W0602", row.span);
             }
@@ -4923,7 +4923,7 @@ mod tests {
     // spells the same word. No binding, no shadow, no warning.
     //
     // Must NOT warn (the arm's name is the resolved tag, not a shadow):
-    //   - the same-tag re-raise in its own arm (#44's shape, wsm01 verbatim);
+    //   - the same-tag re-raise in its own arm (#44's shape, an outside report verbatim);
     //   - ANY checked-position use of the arm's tag in its body (argument
     //     position too — the rule, not the reported symptom);
     //   - a cross-tag body naming a different declared tag (never warned).
@@ -5384,7 +5384,7 @@ mod tests {
     #[test]
     fn the_wsm01_witness_is_verbatim_clean() {
         // wolf-interp#44's reproducer, byte-shaped as filed (the wolf-wws
-        // wsm01 finding): TWO same-tag re-raises, each inside its own arm.
+        // an outside finding): TWO same-tag re-raises, each inside its own arm.
         // wolfc reads this clean at 64a38f3; as of `7b136385` this machine agrees.
         let found = shadow_codes(
             "fn f(x: int) -> int ! {refused, io} {\n\

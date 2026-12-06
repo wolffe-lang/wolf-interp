@@ -169,7 +169,7 @@ pub fn judge(check: &Check, record: &ObservationRecord, stdout: &str) -> Judgeme
             } else if let (Some(expected), Verdict::Trap(got)) = (dynamic_meaning(want), verdict)
                 && expected == *got
             {
-                // `[conf.trap.map]`: "`use-after-move`/`exclusivity` (s04
+                // `[conf.trap.map]`: "`use-after-move`/`exclusivity` (the memory model
                 // dynamic meanings of E1001/E1002)". The compiler rejects the
                 // program; this machine executes it and faults at the same
                 // clause. The two halves agree.

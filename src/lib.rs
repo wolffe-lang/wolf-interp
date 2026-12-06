@@ -69,7 +69,7 @@ use crate::phase::Phase;
 use crate::protocol::{ObservationRecord, PROTOCOL_VERSION, Verdict};
 
 /// The `impl` field this implementation writes into every record: the binary
-/// is named `lupin` as of v0.1.0 (is12), and v0.1.0 is the moment identity
+/// is named `lupin` as of v0.1.0, and v0.1.0 is the moment identity
 /// settled — records and bundle manifests say `lupin` from here on.
 /// Historical records naming `wolf-interp` stay valid; the protocol compares
 /// everything *except* the identity fields.
@@ -264,7 +264,7 @@ pub fn observe_record_freestanding(file: &Path) -> (ObservationRecord, Observed)
     record_of(slash_path(file), observation, &eval::SchedRequest::Default)
 }
 
-/// is12's stdin door (`lupin run - --json`): the same record built from a
+/// the stdin door (`lupin run - --json`): the same record built from a
 /// buffer with no module graph — a piped program is a one-file root module —
 /// and `file` reported as `-`, the only spelling the invocation had.
 #[must_use]
@@ -405,7 +405,7 @@ fn record_of(
             serde_json::json!([trap.span.start, trap.span.end]),
         );
     }
-    // `[proto.record.ub]`: "`ub(anchor)` cites the s04 §7 row (e.g., `ub(mem.ub)`
+    // `[proto.record.ub]`: "`ub(anchor)` cites the memory model's §7 row (e.g., `ub(mem.ub)`
     // with the row id in `x-ub-row`, or the specific clause)". Both, then: the
     // verdict carries the document-level anchor so two implementations compare
     // like for like, and the row — the thing the two oracles must actually

@@ -2,7 +2,7 @@
 //! wolffe-lang/wolf-interp#176).
 //!
 //! `01-grammar.md`: "`-> !T` error union with inferred private row". The
-//! compiler seals that row per module at signature elaboration (s15,
+//! compiler seals that row per module at signature elaboration (
 //! `wolf_sema::rows`): a cycle-aware fixpoint over the module's inferred
 //! functions, each row growing from empty by what its body can raise — a tag
 //! raised at a checked position against the function's own row, the row of a

@@ -1006,7 +1006,7 @@ impl<'a> Lexer<'a> {
             _ => {
                 // A run of characters that begin no token is one stray
                 // character diagnostic, E0107 over the whole run — the
-                // compiler's code and span (ruling #28's registry,
+                // compiler's code and span (the first-diagnostic ruling's registry,
                 // wolf-interp#175: "```" is one E0107 at [670,673] on
                 // `rows/negative/first_stray_backtick.lu`; E0101 is the
                 // escape's code).

@@ -672,7 +672,7 @@ fn a_returned_region_transfers_to_the_caller() {
     // wolf-interp#35, `corpus/memory/region_value_return.lu`'s shape: a
     // region is an affine first-class value (X4) and a return is a move, so
     // the callee's scope teardown must NOT free a region its return value
-    // carries out — the caller's binding adopts identity + handle (the s20
+    // carries out — the caller's binding adopts identity + handle (the
     // ret-region rig) and opens it. Through `859a23b9` this trapped
     // `[mem.region.intra.2]` at the caller's `in`.
     let run = run("fn make() -> region {\n\
@@ -1220,7 +1220,7 @@ fn the_s37_str_surface_answers_the_corpus_shapes() {
     );
     // A negative repeat is a caller contract violation: the deterministic
     // `assert` trap on every lane, never a modular wrap ([mem.str.repeat],
-    // wolf-lang `3d5cee6` — the sc03-era `bounds` spelling retired with the clause).
+    // wolf-lang `3d5cee6` — the older `bounds` spelling retired with the clause).
     assert_eq!(
         trap_kind(
             "fn main() -> int {\n    let n = 0 - 2\n    let s = \"ab\".repeat(n)\n    0\n}\n"

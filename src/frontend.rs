@@ -327,7 +327,7 @@ pub fn observe_file(
     )
 }
 
-/// The is12 front door: run the program (its module graph when `file` names
+/// The front door: run the program (its module graph when `file` names
 /// one on disk, a single-buffer root module for stdin) with the program's
 /// stdout passed through live. The observation still carries the buffered
 /// copy; the caller maps the verdict onto the documented exit codes.

@@ -234,7 +234,7 @@ pub struct Module {
     pub use_paths: Vec<(String, Vec<String>)>,
     /// Impl-block methods: subject type name → method name → every decl of
     /// that name, with the trait each impl names (`None` for an inherent
-    /// impl). All of them are kept because the s17 resolution order is
+    /// impl). All of them are kept because the resolution order is
     /// positional — the type's own impl wins over a trait's, and the
     /// trait-qualified form (`Speak.speak(d)`) reaches the shadowed one
     /// explicitly. `[mem.iter.for]` dispatch needs the trait too: user types
@@ -242,7 +242,7 @@ pub struct Module {
     pub methods: BTreeMap<String, BTreeMap<String, Vec<MethodDef>>>,
     /// A trait's **default method bodies**: trait name → method name → the
     /// decl as written in the `trait` item. Consulted only when a subject's
-    /// own table misses (the s17 order: the type's impl wins; the default is
+    /// own table misses (the order: the type's impl wins; the default is
     /// the floor under it) — wolf-interp#32's fix. Inside a default body,
     /// `self` is the concrete receiver, so `self.name()` re-enters ordinary
     /// dispatch and the impl's override wins: dispatch-back-through-Self
@@ -395,7 +395,7 @@ pub fn load(entry: &Path) -> Result<Program, LoadError> {
     load_with(entry, None)
 }
 
-/// The default std root (wolf-lang ruling #29, #415): a `std` directory
+/// The default std root (wolf-lang's std-root ruling, #415): a `std` directory
 /// beside the running `lupin` binary — the compiler's own default, found the
 /// same way (the directory of `current_exe`, no PATH search, no ancestor
 /// walk), so a lupin unpacked beside a `wolf` whose release archive carries
@@ -410,7 +410,7 @@ pub fn default_std_root() -> Option<PathBuf> {
 
 /// As [`load`], with an explicit std root — `--std-root DIR`, falling back to
 /// the `LUPIN_STD` environment variable (issue #6, wolf-std F-0010; the
-/// mechanism mirrors the compiler's s26 `--std-root`/`WOLF_STD` loader).
+/// mechanism mirrors the compiler's `--std-root`/`WOLF_STD` loader).
 ///
 /// `use std.X[.Y]` resolves the module directory `<root>/X[/Y]/` and binds it
 /// under the path's last segment, exactly as the flat loader binds a sibling
@@ -915,7 +915,7 @@ fn load_module(
         .map(|path| path.path())
         .filter(|path| {
             // The entry belongs to its own program whatever it is named —
-            // `lupin run repl` runs a file literally named `repl` (is12's
+            // `lupin run repl` runs a file literally named `repl` (the front door's
             // collision rule); everything else needs the `.lu` extension.
             path.is_file()
                 && (path.extension().is_some_and(|e| e == "lu")
@@ -3401,11 +3401,11 @@ fn reassign_check(program: &Program) -> Option<Diag> {
     body_walk(program, false, false, false).0
 }
 
-/// The X1 call-site mode law, statically (issue #15, the book's ch07 catch —
-/// bs03 ba:blocker): a call missing (or misspelling) the mode the signature
+/// The X1 call-site mode law, statically (issue #15, the book's chapter 7 catch —
+/// a book blocker): a call missing (or misspelling) the mode the signature
 /// demands must not run to a wrong answer. E1007 is the static rule and
 /// `[conf.trap.map]` gives it **no** dynamic meaning — there is no
-/// mode-mismatch trap kind, and unlike E1001/E1002 the s04 tables state no
+/// mode-mismatch trap kind, and unlike E1001/E1002 the memory model's tables state no
 /// runtime semantics for the disagreement — so the honest place to stop is
 /// the rung where the signature is visible: this machine's resolve tier,
 /// exactly as E0410 (issue #8). Code, span (the argument expression), and
@@ -3454,7 +3454,7 @@ fn move_check(program: &Program) -> Option<Diag> {
 // E0411 — wolfc-parity code+span at this machine's only static rung
 // ---------------------------------------------------------------------------
 //
-// The book's ch09 differential (bs05) found the unsafe ring unenforced: raw
+// The book's chapter 9 differential found the unsafe ring unenforced: raw
 // operations ran outside `unsafe` blocks the counterparty rejects. Like
 // E0410 and E1007 before them, these checks live at the resolve rung —
 // sema-lite is this machine's only static tier — while wolfc's emissions
@@ -3832,7 +3832,7 @@ fn each_fn(module: &Module) -> impl Iterator<Item = &FnDecl> {
 /// `corpus/memory/unsafe_sig.lu`, span `[329,330]` — the `p` of
 /// `fn peek(p: *u8)`); a raw return type reports at the type's span (no
 /// pinned witness — this machine's documented choice). Until #189 this
-/// machine refused `*T` in every signature, s22's older boundary law.
+/// machine refused `*T` in every signature, the compiler's older boundary law.
 fn unsafe_sig_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
         // Items first, then impl methods — [`each_fn`]'s order, judged ones
@@ -5230,7 +5230,7 @@ fn declare_pattern_classes(pattern: &Pattern, walk: &mut TierWalk<'_>) {
     }
 }
 
-/// The eager raise check (issue #12(c), the correction to wolf-std's sc02
+/// The eager raise check (issue #12(c), the correction to a wolf-std
 /// claim): row-tag resolution used to be lazy — a `return none` on a branch
 /// the input never took produced no diagnostic at all, so a verification that
 /// only exercised the hit path certified a raise site that did not work. A
@@ -11252,7 +11252,7 @@ mod tests {
 
     #[test]
     fn the_books_ch07_repro_is_rejected_not_run_to_a_wrong_answer() {
-        // wolf-book ch07 §7.4's failing program (bs03 ba:blocker): `add`
+        // wolf-book chapter 7 §7.4's failing program (a book blocker): `add`
         // declares `mut s` and the call site does not say so. Running this
         // used to return a wrong answer silently.
         let source = "struct Doc { title: str, words: int }\n\
@@ -11473,7 +11473,7 @@ mod tests {
         assert_eq!(diag.code, "E1301");
         assert_eq!(&source[diag.span.start..diag.span.end], "p[0]");
 
-        // The read, through the book's laundering shape (ch09 exercise 9-4):
+        // The read, through the book's laundering shape (chapter 9, exercise 9-4):
         // binding a pointer OUT of an unsafe block is free; reading through
         // it outside the ring is the op.
         let source = "import c \"stdlib.h\"\n\nfn main() -> !int {\n    \

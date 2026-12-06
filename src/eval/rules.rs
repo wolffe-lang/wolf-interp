@@ -217,7 +217,7 @@ pub enum Rule {
     /// `errdefer` runs on the error path only.
     ErrDefer,
     /// A `match` over a `T ! {row}` has two halves: a row value goes to the
-    /// row arms, a value to the value arms, `_` covers both (ruling #21,
+    /// row arms, a value to the value arms, `_` covers both (the fallible-match ruling,
     /// `[type.row.match]` at the next pin; cited here on the clause that
     /// names `match` as a way to handle a row).
     RowMatch,
@@ -308,7 +308,7 @@ pub enum Rule {
     /// Procs communicate exclusively via typed channels + `select`.
     ProcMailbox,
 
-    // -- `when` (03 Q6; clauses landed in the s20 S-batch) ------------------
+    // -- `when` (03 Q6; clauses landed in the S-batch) ------------------
     /// `when (a, b)` acquires the whole set in canonical order.
     WhenOrder,
     /// No lock-order deadlock can form: every `when` uses the one order.

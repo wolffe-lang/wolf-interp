@@ -1,4 +1,4 @@
-//! The `lupin` command line (the wolf-interp package's binary, is12).
+//! The `lupin` command line (the wolf-interp package's binary).
 //!
 //! The front door: `lupin FILE.lu` runs the file, `lupin -` reads a program
 //! from stdin, bare `lupin` opens the REPL. A subcommand name wins over a
@@ -325,7 +325,7 @@ struct ConformRunArgs {
     /// memory-model rules — every region event (create/open/suspend/freeze/
     /// free, edge checks, RC ops, handle faults); `--trace=prov` keeps the
     /// Tier-3 ones — every retag, permission transition, exposure, protector
-    /// and UB row, which is what s23's shipped miri-lite diffs against.
+    /// and UB row, which is what the compiler's shipped miri-lite diffs against.
     /// Human-facing; never part of the record.
     #[arg(long, num_args = 0..=1, default_missing_value = "all", value_name = "FILTER")]
     trace: Option<Trace>,
@@ -397,7 +397,7 @@ struct DiffRunArgs {
     /// Which of the counterparty's engines answers. `default` drives no flag
     /// and stops at its static pipeline (`unsupported` at `wir`), so the run
     /// tier compares nowhere; `checked`, `native` and `release` each reach
-    /// `run`. `release` runs wolf-lang `c055bf8`'s mid-end and s43's whole-program layer, so
+    /// `run`. `release` runs wolf-lang `c055bf8`'s mid-end and the compiler's whole-program layer, so
     /// it is the lane that tests whether optimization preserves observable
     /// behavior. `native`/`release` need `libwolf_rt.a` beside the binary.
     #[arg(long, value_enum, default_value_t = CounterpartyTierArg::Default)]
@@ -544,7 +544,7 @@ enum ProtocolCommand {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    // The front-door dispatch (is12): a subcommand name always wins; a bare
+    // The front-door dispatch: a subcommand name always wins; a bare
     // file runs; `-e CODE` evaluates; nothing at all opens the REPL.
     let code = match (cli.command, cli.eval, cli.file) {
         (Some(_), _, _) if cli.trace_places.is_some() => tool_error(
@@ -598,7 +598,7 @@ fn run_command(command: Command) -> u8 {
 }
 
 // ---------------------------------------------------------------------------
-// the is12 front door — run, eval, check
+// the front door — run, eval, check
 // ---------------------------------------------------------------------------
 
 /// `run`'s schedule request: `--seed` wins, then `--schedule`, then the
