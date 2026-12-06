@@ -473,3 +473,8 @@ fn header_lend_access() {
 fn header_lend_release() {
     runs("header_lend_release", "3\n");
 }
+
+#[test]
+fn header_lend_independent() {
+    runs("header_lend_independent", "1:2\n");
+}

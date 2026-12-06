@@ -1,0 +1,11 @@
+fn independent(xs: List[int]) -> List[int] {
+    if let ys = copy xs; true { return ys }
+    List[int]()
+}
+fn main() -> !int {
+    var xs = [1]
+    var ys = independent(xs)
+    (mut ys).push(2)
+    print("{xs.len}:{ys.len}")
+    0
+}
