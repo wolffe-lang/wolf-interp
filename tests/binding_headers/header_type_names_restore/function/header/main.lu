@@ -1,0 +1,6 @@
+fn size[T](value: T) -> int {
+    if let T = 1; T > 0 { print("{T}") }
+    let xs = List[T]()
+    xs.len
+}
+fn main() -> !int { print("{size[int](5)}"); 0 }

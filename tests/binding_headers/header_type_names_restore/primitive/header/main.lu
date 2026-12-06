@@ -1,0 +1,7 @@
+fn main() -> !int {
+    if let int = 7; int > 0 { print("{int}") }
+    if let List = 9; List > 0 { print("{List}") }
+    let xs = List[int]()
+    print("{xs.len}")
+    0
+}

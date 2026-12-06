@@ -589,3 +589,20 @@ fn logic_generic_operands() {
         assert!(seen.stdout.is_empty());
     }
 }
+
+#[test]
+fn header_type_names_restore() {
+    for (kind, want) in [("primitive", "7\n9\n0\n"), ("function", "1\n0\n"), ("impl", "")] {
+        let mut warning_codes = Vec::new();
+        for form in ["header", "plain"] {
+            let name = format!("header_type_names_restore/{kind}/{form}");
+            let (record, seen) = observe(&name, None);
+            assert_eq!(record.verdict.to_string(), "exit(0)", "FAIL header_type_names_restore: {name}: {record:?}");
+            assert_eq!(seen.stdout, want, "FAIL header_type_names_restore: {name}");
+            let mut codes: Vec<_> = record.warnings.unwrap().into_iter().map(|warning| warning.code).collect();
+            codes.sort();
+            warning_codes.push(codes);
+        }
+        assert_eq!(warning_codes[0], warning_codes[1], "FAIL header_type_names_restore: ordinary shadow warnings");
+    }
+}

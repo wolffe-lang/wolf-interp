@@ -1,0 +1,9 @@
+struct Holder[T] { value: T }
+impl[T] Holder[T] {
+    fn size(self) -> int {
+        { let T = 1; if T > 0 { print("{T}") } }
+        let xs = List[T]()
+        xs.len
+    }
+}
+fn main() -> !int { 0 }
