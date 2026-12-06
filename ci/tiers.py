@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ci/tiers.py — which jobs a CI run runs, and whether it ran them (#247, #265, #270,
-#281: ruling #101 C).
+#281).
 
     ci/tiers.py plan [--event E] [--action A] [--label L] [--labels L1,L2]
                      [--merge [--head-sha SHA] | --paths-from FILE]
@@ -25,20 +25,20 @@ and `tier`. The `test` job's entries are an OS and a shard: `1`, `2`, `3`
            coverage and the bundle compared across all three OSes. The
            nightly `schedule`, a `workflow_dispatch` with `-f tier=release`,
            and a pull request carrying the `release-matrix` label (#265,
-           ruling #92 R2: the release lane's tier, before any tag).
+           the release lane's tier, before any tag).
   full     THE MERGE GATE: every job but `bundle-identical`; the entries
            are ubuntu's three shards and ladder, the macOS smoke and the
            windows smoke. The windows heavy shards and ladder (#265) and the
            macOS ones (#270) are the nightly's and release's, not the
            merge's; with one ladder there is no bundle to compare, so the
            comparison goes with them. EVERY CODE PULL REQUEST'S PUSH (#281,
-           ruling #101 C: a pull request whose changed paths are not all
+           a pull request whose changed paths are not all
            prose, labelled or not), a push to trunk, a `workflow_dispatch`
            with no `jobs` input (or `-f tier=full`); and a pull request with
            a changed path no rule below names, or whose changed paths cannot
            be read: what is not understood never shrinks a run. Since #270
-           the pr tier ran these jobs and entries already (ci/tl29.md,
-           R-tl29-2), so a lane's `full-matrix` run repeated its pull
+           the pr tier ran these jobs and entries already,
+           so a lane's `full-matrix` run repeated its pull
            request's run job for job; the pull request's own run is the
            merge run now, and lane-audit reads wolf-interp as a verdict-only
            repository (no label). `pr` is no tier any more.

@@ -6,7 +6,7 @@
   T1  the tiers by event: the nightly, `-f tier=release` and the
       `release-matrix` label are release (#265); a trunk push, a dispatch
       and every code pull request's push are full, every job but the bundle
-      comparison (#270: one ladder; #281, ruling #101 C: the pull request's
+      comparison (#270: one ladder; #281, the pull request's
       own run is the merge gate); every label's `labeled` event but
       `release-matrix`'s is a noop, `full-matrix`'s included, and the
       label changes no push's tier; a dispatch that names jobs is partial, keeps only
@@ -377,7 +377,7 @@ say(all(e in rel["matrix"] for e in want if e["osid"] in ("macos", "windows")),
     "T4 the nightly's release matrix keeps macOS's and windows's three shards and ladder (tl29: what left the merge is here)")
 f, p_ = plan(event="push"), plan(["src/main.rs"], event="pull_request", action="synchronize")
 say(p_["tier"] == "full" and f["jobs"] == p_["jobs"] and f["matrix"] == p_["matrix"] and f["shard_oses"] == p_["shard_oses"] and f["ladder_oses"] == p_["ladder_oses"],
-    "T4 a code pull request's run is the merge gate itself, a trunk push's plan (tl30b, ruling #101 C; ci/tl29.md R-tl29-2)")
+    "T4 a code pull request's run is the merge gate itself, a trunk push's plan (#281)")
 r = plan(["src/main.rs"], **pr)
 want = want[:4] + [{"os": "macos-latest", "osid": "macos", "shard": "smoke"}, smoke]
 say(r["matrix"] == want and r["ladder_oses"] == "ubuntu", "T4 the pull-request matrix is is75's six entries, in its order")

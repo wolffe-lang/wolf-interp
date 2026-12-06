@@ -72,8 +72,8 @@ name: CI
 #
 # THE MERGE RULE: a lane's PR merges only with a green `tier full` (or
 # `tier release`, which runs everything `tier full` does) at its head: the
-# pull request's own run at its final head, no label (#281, ruling #101
-# C); a release lane adds `release-matrix` at the head it tags and tags only
+# pull request's own run at its final head, no label (#281);
+# a release lane adds `release-matrix` at the head it tags and tags only
 # a head with a green `tier release`. `lane-audit.sh` reads the job's name.
 on:
   push:
@@ -474,7 +474,7 @@ jobs:
               want='"verdict":"pass"'
             fi
             if [[ "$out" == *"$want"* && "$out" == *'"phase_reached":"lex"'* ]]; then :; else
-              # Ruling #28 (`[proto.record.first]`; wolf-interp#175): a
+              # The first-diagnostic ruling (`[proto.record.first]`; wolf-interp#175): a
               # `phase: lex` row may carry a lexical fault AFTER the parse
               # refusal it pins — the record is the earliest diagnostic
               # (`rows/negative/first_parse_before_lex.lu`,
@@ -614,7 +614,7 @@ jobs:
 
           # A file outside coverage says so, with a reason on an `x-` key
           # ([proto.record.ext]) rather than in the payload-free verdict.
-          # S-5 repaired upstream (s20): `procs.lu` is self-contained and RUNS.
+          # S-5 repaired upstream: `procs.lu` is self-contained and RUNS.
           out=$(cargo run --quiet -- conform-run vendor/upstream/corpus/procs.lu --json)
           echo "$out" | grep -q '"verdict":"exit(0)"'
 
@@ -710,8 +710,8 @@ jobs:
       # cannot clone — so the lane must SKIP *loudly*: structured detection,
       # `notice:` lines naming what was tried and why that is expected, exit
       # 0. `--require-counterparty` is the hard-fail form for environments
-      # that promise a compiler (nightly local runs; the wolf-lang side from
-      # s23). Both behaviors are asserted, not assumed.
+      # that promise a compiler (nightly local runs; the wolf-lang side).
+      # Both behaviors are asserted, not assumed.
       - name: differential lane (SKIP without a counterparty)
         if: matrix.shard == 'ladder' || matrix.shard == 'smoke'
         shell: bash
