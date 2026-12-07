@@ -26,5 +26,12 @@
     "verdict": "trap(assert)",
     "stdout": "in defer\n",
     "sha256": "5cb720999654a84537de41467e179420a08289cec72394658b3def4d39284e59"
+  },
+  {
+    "name": "unsupported-control",
+    "source": "fn main() { defer { assert(false) }; unsafe { asm { \"nop\" } } }\n",
+    "verdict": "unsupported",
+    "stdout": "",
+    "sha256": "f3b14bff130186aa13bff1e47d8ff1a8aeed92e62095878a08697d4200f644de"
   }
 ]

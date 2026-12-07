@@ -40,3 +40,8 @@ fn trap_overrides_continue() {
 fn ordinary_cleanup_trap_control() {
     row("normal-control");
 }
+
+#[test]
+fn unsupported_result_is_not_replaced_by_cleanup_trap() {
+    row("unsupported-control");
+}
