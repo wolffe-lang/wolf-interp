@@ -21,6 +21,9 @@ fn row(name: &str) {
     );
     let record = serde_json::to_value(record).unwrap();
     assert_eq!(record["verdict"], case["verdict"], "{record}");
+    if let Some(row) = case.get("x-ub-row") {
+        assert_eq!(&record["x-ub-row"], row, "{record}");
+    }
     assert_eq!(observation.stdout, case["stdout"].as_str().unwrap());
 }
 
@@ -44,4 +47,9 @@ fn ordinary_cleanup_trap_control() {
 #[test]
 fn unsupported_result_is_not_replaced_by_cleanup_trap() {
     row("unsupported-control");
+}
+
+#[test]
+fn ub_result_is_not_replaced_by_cleanup_trap() {
+    row("ub-control");
 }
