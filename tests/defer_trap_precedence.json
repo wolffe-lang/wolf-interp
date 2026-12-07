@@ -33,5 +33,13 @@
     "verdict": "unsupported",
     "stdout": "",
     "sha256": "f3b14bff130186aa13bff1e47d8ff1a8aeed92e62095878a08697d4200f644de"
+  },
+  {
+    "name": "ub-control",
+    "source": "import c \"stdlib.h\"\nfn main() -> !int { defer { assert(false) }; unsafe { let p=c.malloc(8) as *u8; let q=p; assume noalias p,q; c.free(p); 0 } }\n",
+    "verdict": "ub(mem.ub)",
+    "stdout": "",
+    "sha256": "c87ab55824c86d99444294e9900606715756416721fd7f50362b17923a4a1383",
+    "x-ub-row": "P5"
   }
 ]
