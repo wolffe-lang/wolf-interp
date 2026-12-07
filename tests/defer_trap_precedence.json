@@ -1,0 +1,30 @@
+[
+  {
+    "name": "break",
+    "source": "fn main() { loop { defer { print(\"in defer\"); assert(false) }; break }; print(\"after\") }\n",
+    "verdict": "trap(assert)",
+    "stdout": "in defer\n",
+    "sha256": "390bb5f143b91cfe6b0778d2252e50f11f88519f8cd3005b53b6a93e5f80b029"
+  },
+  {
+    "name": "return",
+    "source": "fn f() -> int { defer { print(\"in defer\"); assert(false) }; return 7 }\nfn main() { print(\"{f()}\") }\n",
+    "verdict": "trap(assert)",
+    "stdout": "in defer\n",
+    "sha256": "392fb8a6369acdaa19d000672b75668e0909df271056843b5d5a21bba1d0c931"
+  },
+  {
+    "name": "continue",
+    "source": "fn main() { var n=0; while n<1 { defer { print(\"in defer\"); assert(false) }; n+=1; continue }; print(\"after\") }\n",
+    "verdict": "trap(assert)",
+    "stdout": "in defer\n",
+    "sha256": "7df8d2437483e09e3a1da9d5e22ec25dea8de67237cad615e08b59ec18a6a97c"
+  },
+  {
+    "name": "normal-control",
+    "source": "fn main() { { defer { print(\"in defer\"); assert(false) } }; print(\"after\") }\n",
+    "verdict": "trap(assert)",
+    "stdout": "in defer\n",
+    "sha256": "5cb720999654a84537de41467e179420a08289cec72394658b3def4d39284e59"
+  }
+]
