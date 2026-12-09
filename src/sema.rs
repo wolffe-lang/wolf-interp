@@ -6172,6 +6172,7 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
                 args.iter()
                     .find_map(|arg| walk_expr_assigns(&arg.expr, env))
             })
+            .or_else(|| check_call_lends(args, env))
             .or_else(|| check_call_modes(callee, args, env))
             .or_else(|| check_call_moves(args, env)),
         ExprKind::BracketApply { base, args, .. } => walk_expr_assigns(base, env).or_else(|| {
@@ -6486,6 +6487,47 @@ fn mode_disagreement(fn_name: &str, args: &[Arg], sig: &[SigParam]) -> Option<Di
             (None, None) => unreachable!("equal modes were skipped above"),
         };
         return Some(Diag::new("E1007", arg.expr.span, anchor, message));
+    }
+    None
+}
+
+/// wolf-interp#381 (wolf-lang#1173): a `mut` argument lends its place to the
+/// callee to write (`[mem.tier0.mode.mut]`), and `let` names a value once,
+/// fields included (`[gram.item.let]`), so a `let` binding, or a field of
+/// one, lent `mut` is E0410 at the argument, as the store is. The place is a
+/// dotted `Path` peeled to its base binding, as the store's is; an index is
+/// not a `Path`, so elements stay open. Only `let` bindings and only
+/// arguments: a name a pattern binds and a `(mut x)` receiver are not this
+/// rule's (the ruling's reach, which the counterparty shares).
+fn check_call_lends(args: &[Arg], env: &Env) -> Option<Diag> {
+    for arg in args {
+        if arg.mode != Some(ParamMode::Mut) {
+            continue;
+        }
+        if let ExprKind::Path(path) = &*arg.expr.kind
+            && let Some(head) = path.segments.first()
+            && let Some(local) = env.local(&head.name)
+            && local.bound == Bound::Let
+        {
+            let name = &head.name;
+            let message = if path.is_single() {
+                format!(
+                    "`{name}` is bound with `let`, so it cannot be lent `mut`: a `mut` argument \
+                     lends its place to the callee to write ([mem.tier0.mode.mut]), and `let` \
+                     names a value once; declare the binding with `var` to lend it \
+                     (machine-applicable)"
+                )
+            } else {
+                format!(
+                    "`{name}` is bound with `let`, so its fields cannot be lent `mut` either: a \
+                     `mut` argument lends its place to the callee to write \
+                     ([mem.tier0.mode.mut]), and `let` names a value once, fields included \
+                     ([gram.item.let]); declare the binding with `var` to lend a field \
+                     (machine-applicable)"
+                )
+            };
+            return Some(Diag::new("E0410", arg.expr.span, "gram.item.let", message));
+        }
     }
     None
 }
