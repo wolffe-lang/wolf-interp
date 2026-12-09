@@ -11339,6 +11339,38 @@ mod tests {
     }
 
     #[test]
+    fn a_let_binding_lent_mut_is_e0410_at_the_argument() {
+        // wolf-interp#381 (wolf-lang#1173): a `mut` argument lends its place
+        // to the callee to write ([mem.tier0.mode.mut]), so a `let` binding,
+        // or a field of one, lent `mut` is E0410 at the argument, as the
+        // store is. The counterparty's span: the name, or the whole field path.
+        let source = "fn bump(mut a: int) { a += 1 }\nfn main() -> int {\n    \
+                      let x = 1\n    bump(mut x)\n    x\n}\n";
+        let diag = resolve(source).expect("rejected");
+        assert_eq!(diag.code, "E0410");
+        assert_eq!(&source[diag.span.start..diag.span.end], "x");
+        let field = "struct R { a: int }\nfn bump(mut a: int) { a += 1 }\nfn main() -> int {\n    \
+                     let r = R { a: 1 }\n    bump(mut r.a)\n    r.a\n}\n";
+        let diag = resolve(field).expect("rejected");
+        assert_eq!(diag.code, "E0410");
+        assert_eq!(&field[diag.span.start..diag.span.end], "r.a");
+        // What the rule leaves alone: a `var` and its field, an element
+        // through an index, a `var` shadowing a `let`, a `(mut xs)` receiver,
+        // a `for` binding, and a parameter.
+        assert!(
+            resolve(
+                "struct R { a: int }\nfn bump(mut a: int) { a += 1 }\n\
+                 fn twice(mut n: int) {\n    bump(mut n)\n}\nfn main() -> int {\n    \
+                 var v = 1\n    bump(mut v)\n    var r = R { a: 1 }\n    bump(mut r.a)\n    \
+                 let xs = [1]\n    bump(mut xs[0])\n    let s = 1\n    var s = s + 1\n    \
+                 bump(mut s)\n    let ys = [1]\n    (mut ys).push(2)\n    \
+                 for x in [1, 2] {\n        bump(mut x)\n    }\n    twice(mut v)\n    v\n}\n"
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
     fn a_field_write_through_a_let_binding_is_e0410_at_the_place() {
         // wolf-interp#99 (wolf-lang#338, #331): `let r = Row { … }` then
         // `r.cents = 5`; one level down too; an index is left alone.
