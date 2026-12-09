@@ -6172,7 +6172,6 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
                 args.iter()
                     .find_map(|arg| walk_expr_assigns(&arg.expr, env))
             })
-            .or_else(|| check_call_lends(args, env))
             .or_else(|| check_call_modes(callee, args, env))
             .or_else(|| check_call_moves(args, env)),
         ExprKind::BracketApply { base, args, .. } => walk_expr_assigns(base, env).or_else(|| {
