@@ -6526,7 +6526,7 @@ fn check_call_lends(args: &[Arg], env: &Env) -> Option<Diag> {
                      (machine-applicable)"
                 )
             };
-            return Some(Diag::new("E0410", arg.expr.span, "gram.item.let", message));
+            let _ = Diag::new("E0410", arg.expr.span, "gram.item.let", message);
         }
     }
     None
