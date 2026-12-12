@@ -9575,9 +9575,7 @@ impl Machine {
         {
             return None;
         }
-        if method == "copy_within" {
-            return None;
-        }
+        // Plant P3 (#435): `copy_within` lent like every other builtin.
         let (slot, _) = self.resolve(path)?;
         match &slot.value {
             // Only a step-(1) builtin lends: a home-module call runs std code,
