@@ -4444,6 +4444,15 @@ fn copy_within(
     if n == 0 || start == to {
         return Ok(Value::Unit);
     }
+    // Plant P4 (#435): the copied slots charged to the home as growth.
+    if let Some(home) = home {
+        let charged = machine
+            .store()
+            .charge_growth(home, (n as u64).saturating_mul(ledger::SLOT_BYTES));
+        if let Err(breach) = charged {
+            return machine.cap_breach(breach, span, "List.copy_within");
+        }
+    }
     let items = std::sync::Arc::make_mut(items);
     if to < start {
         for k in 0..n {
