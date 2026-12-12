@@ -3184,8 +3184,19 @@ pub const BUILTIN_METHODS: &[(&str, &[&str])] = &[
     (
         "List",
         &[
-            "push", "pop", "len", "count", "is_empty", "get", "first", "last", "clear", "reset",
-            "reserve", "par",
+            "push",
+            "pop",
+            "len",
+            "count",
+            "is_empty",
+            "get",
+            "first",
+            "last",
+            "clear",
+            "reset",
+            "reserve",
+            "copy_within",
+            "par",
         ],
     ),
     (
@@ -3241,8 +3252,8 @@ pub fn is_builtin_method(receiver: &Value, name: &str) -> bool {
 /// arm it dispatches to takes the receiver's elements mutably.
 ///
 /// `List.push`, `List.pop`, `List.clear`/`reset`, `List.reserve`,
-/// `Map.clear` and `Map.remove` do. Every other arm either reads its receiver and returns a fresh
-/// value, or changes *machine* state (the store, the provenance forest, the
+/// `List.copy_within`, `Map.clear` and `Map.remove` do. Every other arm either
+/// reads its receiver and returns a fresh value, or changes *machine* state (the store, the provenance forest, the
 /// scheduler) behind a receiver that is an immutable id.
 ///
 /// The caller uses this to know whether the end of a lend is a write. Both
@@ -3258,7 +3269,7 @@ pub fn mutates_receiver(receiver: &Value, name: &str) -> bool {
         (receiver, name),
         (
             Value::List(..),
-            "push" | "pop" | "clear" | "reset" | "reserve"
+            "push" | "pop" | "clear" | "reset" | "reserve" | "copy_within"
         ) | (Value::Map(..), "clear" | "remove")
     )
 }
@@ -3464,6 +3475,9 @@ pub fn method(
             }
             std::sync::Arc::make_mut(items).capacity = want;
             Ok(Value::Unit)
+        }
+        (Value::List(items, elem, home), "copy_within") => {
+            copy_within(machine, items, *elem, *home, &args, span)
         }
         // `[conc.task.par]`: the one builtin combinator (`[type.comb.builtin]`),
         // found at step (1) and needing no std root. `xs` is read, never
@@ -4331,6 +4345,126 @@ pub(crate) fn first_moved(slots: &[Slot]) -> Option<(usize, Span)> {
             SlotState::Moved(at) => Some((i, at)),
             SlotState::Live => None,
         })
+}
+
+/// The signature [`copy_within`] refuses every other argument shape by.
+const COPY_WITHIN_SIGNATURE: &str = "copy_within(src: range[int], to: int)";
+
+/// `[mem.list.copy-within]` (wolf-lang#1377, #435): `(mut xs).copy_within(src,
+/// to)` copies `xs[src.start..src.end]` to the positions from `to` on, inside
+/// the same list. After the call `xs[to + k]` holds what `xs[src.start + k]`
+/// held before it, for every `0 <= k < n` with `n = src.end - src.start`; every
+/// other element, the length and the capacity are unchanged, and the two
+/// ranges may overlap either way, with a copy through a temporary list's
+/// answer.
+///
+/// The questions are asked in the order the two machines answer them: the
+/// static refusals first, since a program the compiler refuses never runs
+/// there, then the faults of a defined execution, all before any element
+/// changes.
+///
+/// 1. The arguments are a `range[int]` value and an `int`: any other shape is
+///    the checker's, so `unsupported` by the signature. The range is already
+///    exclusive (`a..=b` is normalised where it is built), and both count from
+///    0 in any origin scope, as a range value always does.
+/// 2. The call reads the whole list (`[mem.model.place.elem]` 1(c)), so a
+///    moved element anywhere in it is a read of a moved element (E1001's
+///    counterpart). A receiver place traps before the arm, at the receiver;
+///    this is the same rule for a receiver this machine reached otherwise.
+/// 3. The element type reaches no storage (`[mem.region.scalar]`), or the call
+///    is the compiler's E1017. The resolve rung refuses the shapes it can see;
+///    here the class is read off the values in hand (a list carries a declared
+///    element type only for the integer widths and `byte`), and one that
+///    reaches storage is refused by name, `unsupported`: never a copy of a
+///    program the compiler refuses.
+/// 4. The receiver's home is consulted as `push`'s and `reserve`'s is: a
+///    `Freed` or `Frozen` home faults.
+/// 5. The domain, `0 <= src.start <= src.end <= xs.len` and `0 <= to <=
+///    xs.len - n`, compared in `i128` so no endpoint overflows: outside it the
+///    call traps `bounds` (`[mem.ub.defined]`).
+///
+/// The copy allocates nothing and charges no ledger (`[mem.region.account.1]`):
+/// the elements reach no storage, so the slots are copied as they are, front
+/// to back when the destination is before the source and back to front
+/// otherwise, which is the temporary list's answer.
+fn copy_within(
+    machine: &mut Machine,
+    items: &mut std::sync::Arc<super::value::ListItems>,
+    elem: Option<ElemTy>,
+    home: Option<super::region::RegionId>,
+    args: &[Value],
+    span: Span,
+) -> BResult {
+    let (start, end, to) = match args {
+        [
+            Value::Range {
+                start,
+                end,
+                elem: super::value::RangeElem::Int(_),
+            },
+            Value::Int(to, _),
+        ] => (*start, *end, *to),
+        _ => {
+            let given: Vec<String> = args.iter().map(Value::kind).collect();
+            return unsupported(format!(
+                "`List.{COPY_WITHIN_SIGNATURE}` takes a `range[int]` value and an `int` \
+                 ([mem.list.copy-within]), and was given ({}): the counterparty's checker \
+                 refuses any other shape",
+                given.join(", ")
+            ));
+        }
+    };
+    if let Some((index, at)) = first_moved(items) {
+        return machine.moved_element(&format!("element {index} of the list"), at, span);
+    }
+    if elem.is_none()
+        && let Some((index, slot)) = items
+            .iter()
+            .enumerate()
+            .find(|(_, slot)| !super::scalar_only(&slot.value))
+    {
+        return unsupported(format!(
+            "`copy_within` copies only elements that reach no storage ([mem.list.copy-within], \
+             [mem.region.scalar]), and element {index} is {}, which reaches storage: the \
+             counterparty's E1017 at the call. For such a list write the loop \
+             `xs[to + k] = copy xs[src.start + k]`, in the order that reads each element before \
+             it is overwritten",
+            slot.value.kind()
+        ));
+    }
+    machine.check_home_write(home, "this `copy_within`", span)?;
+    let len = items.len() as i128;
+    let n = end.checked_sub(start);
+    let inside =
+        0 <= start && start <= end && end <= len && n.is_some_and(|n| 0 <= to && to <= len - n);
+    if !inside {
+        return machine.fault(
+            TrapKind::Bounds,
+            Rule::Bounds,
+            span,
+            format!(
+                "`copy_within({start}..{end}, {to})` is outside a list of {len} element(s): the \
+                 domain is `0 <= src.start <= src.end <= xs.len` and `0 <= to <= xs.len - n` \
+                 ([mem.list.copy-within]), checked before any element changes"
+            ),
+        );
+    }
+    // Inside the domain every number is in `0..=len`.
+    let (start, to, n) = (start as usize, to as usize, (end - start) as usize);
+    if n == 0 || start == to {
+        return Ok(Value::Unit);
+    }
+    let items = std::sync::Arc::make_mut(items);
+    if to < start {
+        for k in 0..n {
+            items[to + k] = items[start + k].clone();
+        }
+    } else {
+        for k in (0..n).rev() {
+            items[to + k] = items[start + k].clone();
+        }
+    }
+    Ok(Value::Unit)
 }
 
 /// `e[i]` where `e` turned out to be a collection.

@@ -9560,11 +9560,22 @@ impl Machine {
     /// `str.get(a..b)` is excluded because it reads its range off the *syntax*
     /// before ordinary argument evaluation, and so wants the value in hand
     /// before the point a lend hands it over.
+    ///
+    /// `List.copy_within` is excluded because the lend's mutation witness,
+    /// [`builtin::container_write_stamp`], is the list's length and capacity,
+    /// and a range copy changes neither (`[mem.list.copy-within]`). Lent, a
+    /// copy that changed an element would be put back as unmodified: no write,
+    /// so none of the write's checks and records. The copy path compares the
+    /// whole value, so its change is written back as every other write is
+    /// (#435).
     fn lendable(&mut self, path: &Path, method: &str, args: &[Arg]) -> Option<Lend> {
         if method == "get"
             && let [arg] = args
             && matches!(&*arg.expr.kind, ExprKind::Range { .. })
         {
+            return None;
+        }
+        if method == "copy_within" {
             return None;
         }
         let (slot, _) = self.resolve(path)?;
