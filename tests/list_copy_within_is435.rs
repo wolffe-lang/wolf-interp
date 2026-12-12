@@ -15,8 +15,10 @@
 //! `corpus/memory/list_copy_within*.lu`). Each row is judged against its own
 //! header as the corpus run judges a row (`ledger::judge`): the run rows and
 //! the E1017 rows match, and the E1001 and E1013 rows answer with their
-//! `[conf.trap.map]` counterparts. The rows reach the corpus run itself at the
-//! next pin bump.
+//! `[conf.trap.map]` counterparts. One run row, `_struct`, also meets the open
+//! #173 in its checksum loop, which is not this method's; it is run as written
+//! and with that one binding declared. The rows reach the corpus run itself at
+//! the next pin bump.
 
 use std::path::Path;
 
@@ -33,13 +35,35 @@ struct Row {
 }
 
 fn observe(name: &str) -> Row {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+    observe_edited(name, None)
+}
+
+/// The row, with `edit`'s one replacement made in its source first. An
+/// edited row is written to its own directory under the target's scratch
+/// space and run from there, since a program's directory is its module and
+/// is loaded from disk.
+fn observe_edited(name: &str, edit: Option<(&str, &str)>) -> Row {
+    let mut file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("fixtures")
         .join("list_copy_within_is435")
         .join(name)
         .join("main.lu");
-    let source = std::fs::read_to_string(&file).expect("the row carries its main.lu");
+    let mut source = std::fs::read_to_string(&file).expect("the row carries its main.lu");
+    if let Some((from, to)) = edit {
+        assert_eq!(
+            source.matches(from).count(),
+            1,
+            "{name}: one {from:?} to edit"
+        );
+        source = source.replacen(from, to, 1);
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join("list_copy_within_is435")
+            .join(format!("{name}-edited"));
+        std::fs::create_dir_all(&dir).expect("the scratch directory");
+        file = dir.join("main.lu");
+        std::fs::write(&file, &source).expect("the edited row");
+    }
     let directives = parse_header(&source).expect("the row's header parses");
     let check: Check = directives.check.expect("the row states a check");
     let (record, seen) = wolf_interp::observe_record(&file, source.as_bytes(), None);
@@ -189,17 +213,62 @@ fn every_overlap_and_edge_copies_as_through_a_temporary() {
     );
 }
 
+/// The struct row's checksum, `print_of`, starts `var h = 0` and then
+/// assigns `h` an `int` expression. The compiler types `h` `int` from that
+/// later use (`[type.numlit.value]`); this machine keeps the literal's `i32`
+/// (the open #173), so `h * 131` overflows before the first line prints. That
+/// is the row as written, below. Here the row runs with that one binding
+/// declared `int`, which is the type the compiler gives it, so every element
+/// type's copy is still checked against the header's answer.
 #[test]
 fn every_storage_free_element_type_is_copied() {
-    runs(
+    let row = observe_edited(
         "list_copy_within_struct",
+        Some(("var h = 0\n", "var h: int = 0\n")),
+    );
+    assert_eq!(
+        row.record.verdict.to_string(),
+        "exit(0)",
+        "{:?}",
+        row.record
+    );
+    assert_eq!(
+        row.seen.stdout,
         "up print=178575818 first=112 last=51 same=true\n\
          down print=64180574 first=32 last=66 same=true\n\
          enum p 123 p 123 p 456\n\
          tuple 1t 3t 4f 4f\n\
          byte 97 98 99 97 98 99\n\
-         distinct 6 7 7\n",
+         distinct 6 7 7\n"
     );
+    assert!(
+        matches!(row.judgement, Judgement::Match(_)),
+        "{}",
+        row.judgement
+    );
+}
+
+/// The struct row as written: the open #173 traps `overflow` in its
+/// checksum, at `h * 131`, before anything prints. A mismatch by the ledger,
+/// and not this method's: when #173 lands this test turns red and the row
+/// answers its header.
+#[test]
+fn the_struct_row_as_written_meets_the_open_literal_default_divergence() {
+    let row = observe("list_copy_within_struct");
+    assert_eq!(
+        row.record.verdict.to_string(),
+        "trap(overflow)",
+        "{:?}",
+        row.record
+    );
+    assert_eq!(row.seen.stdout, "");
+    assert_eq!(
+        row.record.extensions.get("x-trap-span"),
+        Some(&serde_json::json!(span_of(&row.source, "h * 131"))),
+        "{:?}",
+        row.record
+    );
+    assert!(row.judgement.is_mismatch(), "{}", row.judgement);
 }
 
 #[test]
