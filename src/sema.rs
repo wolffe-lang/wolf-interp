@@ -1770,6 +1770,9 @@ pub fn resolve_refusal(program: &Program) -> Option<Vec<Diag>> {
         // `mut` parameter. Last in the chain: the compiler finds it at its
         // memory rung, after every other refusal here.
         .or_else(|| one(crate::lend::read_param_escape_check(program)))
+        // #435: `[mem.list.copy-within]`'s E1017, a memory-rung code like
+        // E1002, last for the same reason.
+        .or_else(|| one(copy_within_check(program)))
 }
 
 /// `[type.list.lit]` (wolf-lang#357, wolf-lang#154; wolf-interp#106) — the list
@@ -3398,7 +3401,7 @@ fn use_scope_check(program: &Program) -> Option<Diag> {
 /// bindings in `match`/`for`/`else |pat|`/`select` arms are not `let`
 /// bindings either. Only the latest binding of a name in scope speaks.
 fn reassign_check(program: &Program) -> Option<Diag> {
-    body_walk(program, false, false, false).0
+    body_walk(program, false, false, false, false).0
 }
 
 /// The X1 call-site mode law, statically (issue #15, the book's chapter 7 catch —
@@ -3422,7 +3425,7 @@ fn reassign_check(program: &Program) -> Option<Diag> {
 /// function values — is refused at run time (`eval_call`), never executed to
 /// a wrong answer.
 fn mode_check(program: &Program) -> Option<Diag> {
-    body_walk(program, false, true, false).0
+    body_walk(program, false, true, false, false).0
 }
 
 /// The take-mode reuse law, statically (issue #48, wolf-std F-0098): a
@@ -3446,7 +3449,7 @@ fn mode_check(program: &Program) -> Option<Diag> {
 /// signature is never consulted — the MARKER is the spelling, exactly as it
 /// is for the dynamic move.
 fn move_check(program: &Program) -> Option<Diag> {
-    body_walk(program, false, false, true).0
+    body_walk(program, false, false, true, false).0
 }
 
 // ---------------------------------------------------------------------------
@@ -5280,7 +5283,7 @@ fn declare_pattern_classes(pattern: &Pattern, walk: &mut TierWalk<'_>) {
 /// the *program*, not a property of the input. The refusal is `unsupported`
 /// (name resolution beyond the module laws is the checker's), never a guess.
 pub fn raise_check(program: &Program) -> Option<String> {
-    body_walk(program, true, false, false).1
+    body_walk(program, true, false, false, false).1
 }
 
 /// What the root `main` may return, checked as a **declaration** fact
@@ -5348,6 +5351,7 @@ fn body_walk(
     raises: bool,
     modes: bool,
     moves: bool,
+    copies: bool,
 ) -> (Option<Diag>, Option<String>) {
     // The signature map of the mode pass: every function item of every
     // module, keyed `(module, name)`, valued by its parameters' declared
@@ -5389,6 +5393,7 @@ fn body_walk(
                     bound,
                     known: None,
                     ty: binding.ty.clone(),
+                    ctor_elem: None,
                     header_declaration: None,
                 });
             }
@@ -5435,6 +5440,7 @@ fn body_walk(
                     nested: Vec::new(),
                 }),
                 moves: moves.then(MoveCtx::default),
+                copies,
                 tests,
                 tested: Vec::new(),
                 header_names: BTreeSet::new(),
@@ -5463,6 +5469,7 @@ fn body_walk(
                         nested: Vec::new(),
                     }),
                     moves: moves.then(MoveCtx::default),
+                    copies,
                     tests,
                     tested: Vec::new(),
                     header_names: BTreeSet::new(),
@@ -5513,6 +5520,9 @@ struct Scoped {
     /// The type the binding declared, when it declared one: a parameter's,
     /// an annotation's.
     ty: Option<Type>,
+    /// For a binding that declared no type and is initialized by a `List[E]()`
+    /// constructor call, `E` read back as a type ([`copy_within_check`]).
+    ctor_elem: Option<Type>,
     header_declaration: Option<Span>,
 }
 
@@ -5555,6 +5565,9 @@ struct Env<'p> {
     /// the locals whose whole binding a call-site `take` marker consumed,
     /// by name, valued by the move site (the `take` argument's span).
     moves: Option<MoveCtx>,
+    /// Whether the walk is the `copy_within` element check
+    /// ([`copy_within_check`], E1017).
+    copies: bool,
 }
 
 /// The take-mode reuse check's state: which names are moved-from, and where
@@ -5637,6 +5650,7 @@ impl Env<'_> {
                 bound,
                 known,
                 ty,
+                ctor_elem: None,
                 header_declaration: None,
             });
         }
@@ -5957,6 +5971,13 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                 PatKind::Binding(ident) => {
                     let known = env.known_of_binding(binding);
                     env.declare_typed(&ident.name, bound, known, binding.ty.clone());
+                    if binding.ty.is_none()
+                        && let Some(elem) = list_ctor_elem(&binding.value)
+                        && let Some(local) =
+                            env.scopes.last_mut().and_then(|scope| scope.last_mut())
+                    {
+                        local.ctor_elem = Some(elem);
+                    }
                 }
                 _ => declare_pattern(&binding.pattern, bound, env),
             }
@@ -6064,6 +6085,7 @@ fn walk_stmt_assigns(stmt: &Stmt, env: &mut Env) -> Option<Diag> {
                     // line's moves do not apply inside it, and its own moves
                     // never leak out — a fresh map either way.
                     moves: env.moves.is_some().then(MoveCtx::default),
+                    copies: env.copies,
                 };
                 let diag = walk_fn_assigns(decl, &mut nested);
                 env.raise = nested.raise;
@@ -6172,6 +6194,7 @@ fn walk_expr_assigns(expr: &Expr, env: &mut Env) -> Option<Diag> {
                 args.iter()
                     .find_map(|arg| walk_expr_assigns(&arg.expr, env))
             })
+            .or_else(|| check_copy_within(expr.span, callee, env))
             .or_else(|| check_call_lends(args, env))
             .or_else(|| check_call_modes(callee, args, env))
             .or_else(|| check_call_moves(args, env)),
@@ -6489,6 +6512,240 @@ fn mode_disagreement(fn_name: &str, args: &[Arg], sig: &[SigParam]) -> Option<Di
         return Some(Diag::new("E1007", arg.expr.span, anchor, message));
     }
     None
+}
+
+/// `[mem.list.copy-within]` (wolf-lang#1377, #435): `copy_within` copies a
+/// block of a list's elements as their bytes, which is a whole copy only for
+/// an element whose type reaches no storage (`[mem.region.scalar]`). A list of
+/// any other element type, a type parameter included, is E1017 at the call.
+///
+/// The compiler reports it at its memory rung, after every typecheck refusal,
+/// so this runs as its own pass of [`body_walk`], last in the resolve chain.
+///
+/// Scope discipline, `move_check`'s and `lend`'s: a guess never becomes a
+/// verdict. Judged only where the element type is certain:
+///
+/// - the call is spelled `(mut name).copy_within(…)` with `name` a single
+///   name, resolved through the walk's own scopes (the innermost binding);
+/// - that binding declared `List[E]` (a parameter, a `let`/`var` annotation)
+///   or, declaring nothing, is initialized by a `List[E]()` call;
+/// - `E` certainly reaches storage: `str`; a `List`, `Map` or `Pool`; a type
+///   parameter of the enclosing function or impl; a tuple holding one; a
+///   non-generic struct or enum this module declares with a field or payload
+///   that does. An alias, another module's type, a generic struct, a type a
+///   block declares and every scalar are not judged here; the run reads what
+///   is left off the values it meets, and refuses by name.
+///
+/// The span is the call expression.
+fn copy_within_check(program: &Program) -> Option<Diag> {
+    body_walk(program, false, false, false, true).0
+}
+
+/// [`copy_within_check`] at one call: E1017 when the receiver's element type
+/// certainly reaches storage.
+fn check_copy_within(span: Span, callee: &Expr, env: &Env) -> Option<Diag> {
+    if !env.copies {
+        return None;
+    }
+    let ExprKind::Member {
+        base,
+        member: crate::ast::Member::Named(method),
+    } = &*callee.kind
+    else {
+        return None;
+    };
+    if method.name != "copy_within" {
+        return None;
+    }
+    let ExprKind::ModedReceiver {
+        mode: ParamMode::Mut,
+        place,
+    } = &*base.kind
+    else {
+        return None;
+    };
+    let ExprKind::Path(path) = &*place.kind else {
+        return None;
+    };
+    if !path.is_single() {
+        return None;
+    }
+    let local = env.local(&path.segments[0].name)?;
+    let declared = local.ty.as_ref().and_then(list_elem_of_type);
+    let elem = declared.or(local.ctor_elem.as_ref())?;
+    let why = copy_reaches(elem, env, &mut BTreeSet::new())?;
+    Some(Diag::new(
+        "E1017",
+        span,
+        "mem.list.copy-within",
+        format!(
+            "`copy_within` copies only elements that reach no storage \
+             ([mem.list.copy-within], [mem.region.scalar]), and {why}: copying such an element as \
+             its bytes would leave two slots holding one storage, and a whole copy of each is an \
+             allocation per element. Write the loop `xs[to + k] = copy xs[src.start + k]`, in the \
+             order that reads each element before it is overwritten, or keep the elements plain"
+        ),
+    ))
+}
+
+/// `E` of a declared `List[E]`.
+fn list_elem_of_type(ty: &Type) -> Option<&Type> {
+    let TypeKind::Path { path, args } = &*ty.kind else {
+        return None;
+    };
+    let [only] = path.segments.as_slice() else {
+        return None;
+    };
+    match (only.name.as_str(), args.as_slice()) {
+        ("List", [TypeArg::Type(elem)]) => Some(elem),
+        _ => None,
+    }
+}
+
+/// `E` of an initializer spelled `List[E]()`, read back as a type.
+fn list_ctor_elem(value: &Expr) -> Option<Type> {
+    let ExprKind::Call { callee, args } = &*value.kind else {
+        return None;
+    };
+    if !args.is_empty() {
+        return None;
+    }
+    let ExprKind::BracketApply {
+        base, args: targs, ..
+    } = &*callee.kind
+    else {
+        return None;
+    };
+    let ExprKind::Path(path) = &*base.kind else {
+        return None;
+    };
+    if !path.is_single() || path.segments[0].name != "List" {
+        return None;
+    }
+    let [arg] = targs.as_slice() else {
+        return None;
+    };
+    type_of_index_arg(arg)
+}
+
+/// A bracket argument in value position read back as the type it spells:
+/// `[gram.amb.brackets]` makes `List[str]()` one production, so `str`, `List[int]`
+/// and `(int, str)` arrive here as expressions. `None` for anything else.
+fn type_of_index_arg(arg: &IndexArg) -> Option<Type> {
+    match arg {
+        IndexArg::Type(ty) => Some(ty.clone()),
+        IndexArg::Value(arg) if arg.mode.is_none() => type_of_expr(&arg.expr),
+        IndexArg::Value(_) => None,
+    }
+}
+
+fn type_of_expr(expr: &Expr) -> Option<Type> {
+    let kind = match &*expr.kind {
+        ExprKind::Path(path) => TypeKind::Path {
+            path: path.clone(),
+            args: Vec::new(),
+        },
+        ExprKind::BracketApply { base, args, .. } => {
+            let ExprKind::Path(path) = &*base.kind else {
+                return None;
+            };
+            let args = args
+                .iter()
+                .map(|arg| type_of_index_arg(arg).map(TypeArg::Type))
+                .collect::<Option<Vec<_>>>()?;
+            TypeKind::Path {
+                path: path.clone(),
+                args,
+            }
+        }
+        ExprKind::Tuple(items) => {
+            TypeKind::Tuple(items.iter().map(type_of_expr).collect::<Option<Vec<_>>>()?)
+        }
+        _ => return None,
+    };
+    Some(Type {
+        kind: Box::new(kind),
+        span: expr.span,
+        anchor: "mem.list.copy-within",
+    })
+}
+
+/// Why a value of `ty` certainly reaches storage (`[mem.region.scalar]`), as
+/// the diagnostic says it; `None` when it reaches none or this rung cannot
+/// tell.
+fn copy_reaches(ty: &Type, env: &Env, seen: &mut BTreeSet<String>) -> Option<String> {
+    match &*ty.kind {
+        TypeKind::Path { path, args } => {
+            let [only] = path.segments.as_slice() else {
+                return None;
+            };
+            let name = only.name.as_str();
+            if env.header_generics.iter().any(|g| g == name) {
+                return args.is_empty().then(|| {
+                    format!(
+                        "`{name}` may reach storage: a generic body is checked once, for every \
+                         element type a caller may give it"
+                    )
+                });
+            }
+            match name {
+                "str" => {
+                    return Some(
+                        "`str` reaches storage: its bytes live where the string was built"
+                            .to_owned(),
+                    );
+                }
+                "List" | "Map" | "Pool" => {
+                    return Some(format!("a `{name}` reaches storage: it owns a buffer"));
+                }
+                _ => {}
+            }
+            // A type a block declares is not the module's item of that name.
+            if !args.is_empty() || env.header_items.iter().any(|item| item == name) {
+                return None;
+            }
+            if !seen.insert(name.to_owned()) {
+                return None;
+            }
+            let module = env.tests.module;
+            let inner = match module.items.get(name) {
+                Some((Def::Struct(def), _)) if def.generics.is_empty() => def
+                    .fields
+                    .iter()
+                    .find_map(|field| copy_reaches(&field.ty, env, seen)),
+                Some((Def::Opaque("enum"), _)) => {
+                    let def = module_enum(module, name)?;
+                    if !def.generics.is_empty() {
+                        return None;
+                    }
+                    def.variants
+                        .iter()
+                        .flat_map(|variant| &variant.payload)
+                        .find_map(|payload| copy_reaches(payload, env, seen))
+                }
+                _ => None,
+            }?;
+            Some(format!("`{name}` reaches storage, because {inner}"))
+        }
+        TypeKind::Tuple(items) => items.iter().find_map(|item| copy_reaches(item, env, seen)),
+        _ => None,
+    }
+}
+
+/// The one enum named `name` among the module's top-level items.
+fn module_enum<'m>(module: &'m Module, name: &str) -> Option<&'m crate::ast::EnumDef> {
+    let mut found = module
+        .units
+        .iter()
+        .flat_map(|unit| &unit.unit.items)
+        .filter_map(|item| match &item.kind {
+            ItemKind::Enum(def) if def.name.as_ref().is_some_and(|n| n.name == name) => {
+                Some(&**def)
+            }
+            _ => None,
+        });
+    let def = found.next()?;
+    found.next().is_none().then_some(def)
 }
 
 /// wolf-interp#381 (wolf-lang#1173): a `mut` argument lends its place to the
