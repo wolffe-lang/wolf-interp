@@ -11380,6 +11380,134 @@ mod tests {
         );
     }
 
+    // -- E1017: `copy_within` over elements that reach storage (#435) -------
+
+    /// The E1017 the resolve rung reports for `source`, with its span's text.
+    fn e1017_at(source: &str) -> Option<String> {
+        let diag = resolve(source)?;
+        assert_eq!(diag.code, "E1017", "{diag:?}");
+        Some(source[diag.span.start..diag.span.end].to_owned())
+    }
+
+    #[test]
+    fn copy_within_over_elements_that_reach_storage_is_e1017_at_the_call() {
+        // `[mem.list.copy-within]`: a list whose element type reaches storage
+        // (`[mem.region.scalar]`), a type parameter included, is E1017 at the
+        // call. Judged where the element type is certain: a parameter's
+        // declared type, an annotation, an initializer `List[E]()`.
+        let call = "(mut xs).copy_within(1..2, 0)";
+        for (decls, binding) in [
+            ("", "var xs = List[str]()"),
+            ("", "var xs: List[List[int]] = List[List[int]]()"),
+            ("", "var xs = List[Map[str, int]]()"),
+            ("", "var xs: List[(int, str)] = [(1, \"a\"), (2, \"b\")]"),
+            (
+                "struct Named {\n    name: str,\n}\n",
+                "var xs = List[Named]()",
+            ),
+            (
+                "struct Inner {\n    tags: List[int],\n}\nstruct Outer {\n    at: int,\n    inner: Inner,\n}\n",
+                "var xs = List[Outer]()",
+            ),
+            (
+                "enum Tok {\n    Word(str),\n    End,\n}\n",
+                "var xs = List[Tok]()",
+            ),
+        ] {
+            let source =
+                format!("{decls}fn main() -> int {{\n    {binding}\n    {call}\n    0\n}}\n");
+            assert_eq!(e1017_at(&source).as_deref(), Some(call), "{decls}{binding}");
+        }
+        // A type parameter, through the parameter's declared type: the
+        // generic body is judged once, whatever `T` a caller names.
+        let generic = "fn shift_left[T](mut xs: List[T]) {\n    \
+                       (mut xs).copy_within(1..xs.len, 0)\n}\nfn main() -> int {\n    0\n}\n";
+        assert_eq!(
+            e1017_at(generic).as_deref(),
+            Some("(mut xs).copy_within(1..xs.len, 0)")
+        );
+        let diag = resolve(generic).expect("refused");
+        assert_eq!(diag.anchor, "mem.list.copy-within");
+        assert!(
+            diag.message.contains("`T` may reach storage"),
+            "{}",
+            diag.message
+        );
+        let diag = resolve(&format!(
+            "fn main() -> int {{\n    var xs = List[str]()\n    {call}\n    0\n}}\n"
+        ))
+        .expect("refused");
+        assert!(
+            diag.message.contains("`str` reaches storage"),
+            "{}",
+            diag.message
+        );
+    }
+
+    #[test]
+    fn copy_within_is_not_judged_where_the_element_type_is_uncertain_or_plain() {
+        // Scalars reach no storage, and a shape this rung cannot read with
+        // certainty is left to the run (which refuses it by name when a
+        // value in hand reaches storage): never a guess.
+        let call = "(mut xs).copy_within(1..2, 0)";
+        for (decls, binding) in [
+            ("", "var xs = List[int]()"),
+            ("", "var xs = List[byte]()"),
+            (
+                "",
+                "var xs: List[(int, bool, char, f64)] = List[(int, bool, char, f64)]()",
+            ),
+            (
+                "struct P {\n    x: i32,\n    y: u8,\n}\n",
+                "var xs = List[P]()",
+            ),
+            (
+                "enum Shade {\n    Plain,\n    Rgb(u8, u8, u8),\n}\n",
+                "var xs = List[Shade]()",
+            ),
+            // a binding with no declared type: from a call, from a literal
+            (
+                "fn names() -> List[str] {\n    [\"a\", \"b\"]\n}\n",
+                "var xs = names()",
+            ),
+            ("", "var xs = [\"a\", \"b\"]"),
+            // an alias and a generic struct are not judged
+            ("type Word = str\n", "var xs = List[Word]()"),
+            (
+                "struct Boxed[T] {\n    v: T,\n}\n",
+                "var xs = List[Boxed[str]]()",
+            ),
+            // the innermost binding decides
+            (
+                "",
+                "var xs = List[str]()\n    {\n        var xs = List[int]()\n        (mut xs).copy_within(0..1, 1)\n    }\n    var ys = 0",
+            ),
+        ] {
+            let source =
+                format!("{decls}fn main() -> int {{\n    {binding}\n    {call}\n    0\n}}\n");
+            // The last shape's outer call is judged; its inner one is not.
+            let want = binding.contains("var ys").then(|| call.to_owned());
+            assert_eq!(e1017_at(&source), want, "{decls}{binding}");
+        }
+        // A bare `xs.copy_within(…)` is E0804's business, not this rule's.
+        assert_eq!(
+            e1017_at(
+                "fn main() -> int {\n    var xs = List[str]()\n    xs.copy_within(1..2, 0)\n    0\n}\n"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn copy_within_e1017_comes_after_every_earlier_refusal() {
+        // E1017 is a memory-rung code: a program the resolve rung refuses for
+        // an earlier reason keeps that verdict.
+        let source = "fn bump(mut a: int) { a += 1 }\nfn main() -> int {\n    \
+                      var xs = List[str]()\n    (mut xs).copy_within(1..2, 0)\n    \
+                      let x = 1\n    bump(mut x)\n    x\n}\n";
+        assert_eq!(resolve(source).map(|d| d.code), Some("E0410"));
+    }
+
     #[test]
     fn a_let_binding_lent_mut_is_e0410_at_the_argument() {
         // wolf-interp#381 (wolf-lang#1173): a `mut` argument lends its place
