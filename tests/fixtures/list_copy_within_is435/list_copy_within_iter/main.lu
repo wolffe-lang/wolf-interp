@@ -1,0 +1,21 @@
+//! check: fail(E1013)
+//! phase: typecheck
+//! conforms: mem.list.copy-within, mem.iter.excl.1, mem.iter.excl.2
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): the copy writes the list, so
+//! inside a `for` over that list it is a mutating use under the loop's
+//! read claim (`[mem.iter.excl]`): E1013, as a `push` there is.
+
+fn main() -> !int {
+    var xs = List[int]()
+    (mut xs).push(1)
+    (mut xs).push(2)
+    (mut xs).push(3)
+    for x in xs {
+        if x == 2 {
+            (mut xs).copy_within(0..1, 1)   // ERROR E1013
+        }
+    }
+    print("{xs[1]}")
+    0
+}

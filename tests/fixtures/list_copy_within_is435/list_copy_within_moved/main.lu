@@ -1,0 +1,23 @@
+//! check: fail(E1001)
+//! phase: typecheck
+//! conforms: mem.list.copy-within, mem.model.place.elem, mem.tier0.move.2
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): the copy reads the whole
+//! list, not only its header (`[mem.model.place.elem]` 1(c)), so with an
+//! element moved out of it the call is E1001, as a `push` is
+//! (`elem_whole_read_push_after_move.lu`). `P` is a struct of scalars,
+//! which moves (an aggregate is not `Copy`).
+
+struct P {
+    x: int,
+    y: int,
+}
+
+fn main() {
+    var ps = List[P]()
+    (mut ps).push(P { x: 1, y: 2 })
+    (mut ps).push(P { x: 3, y: 4 })
+    let a = move ps[0]
+    (mut ps).copy_within(1..2, 0)   // ERROR E1001: `ps[0]` was moved
+    print("{a.x} {ps[0].x}")
+}

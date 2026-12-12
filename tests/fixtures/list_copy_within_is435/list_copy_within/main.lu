@@ -1,0 +1,97 @@
+//! check: run(exit=0, stdout="down 0 30 40 50 60 70 80 70 80 90 same=true\nup 0 10 20 10 20 30 40 50 60 90 same=true\ndisjoint-down 60 70 80 30 40 50 60 70 80 90 same=true\ndisjoint-up 0 10 20 30 40 50 60 0 10 20 same=true\nempty-at-end 0 10 20 30 40 50 60 70 80 90 same=true\nonto-itself 0 10 20 30 40 50 60 70 80 90 same=true\nwhole 0 10 20 30 40 50 60 70 80 90 same=true\ninclusive 0 10 20 30 40 0 10 20 80 90\nbound 70 80 90 30 40 50 60 70 80 90\nheader-arg 10 20 30 40 50 60 70 80 90 90\nempty-list 0\nread-around 0 20 30 30\n")
+//! phase: run
+//! conforms: mem.list.copy-within, mem.tier0.excl.4, mem.model.order
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): `(mut xs).copy_within(a..b, to)`
+//! copies `xs[a..b]` to the positions from `to` on, inside the same list.
+//! After the call `xs[to + k]` holds what `xs[a + k]` held before it, and
+//! every other element is unchanged. The ranges may overlap either way,
+//! and the answer is a copy through a temporary list. Each `same=` line
+//! compares the call against that copy written out by hand.
+//!
+//!   down / up        overlapping, to the left and to the right
+//!   disjoint-*       no overlap, both directions
+//!   empty-at-end     an empty range with `to == len`: nothing changes
+//!   onto-itself      `to == a`: nothing changes
+//!   whole            the whole list onto itself
+//!   inclusive        `a..=b` is the range `a..b + 1`
+//!   bound            a range value bound before the call
+//!   header-arg       `xs.len` read in the range argument, two-phase
+//!                    (`[mem.tier0.excl.4]`)
+//!   empty-list       an empty list, an empty range at 0
+//!   read-around      an element read before and after the call in one
+//!                    function: the read after sees the copy
+
+fn fill(n: int) -> List[int] {
+    var xs = List[int]()
+    var i = 0
+    while i < n {
+        (mut xs).push(i * 10)
+        i += 1
+    }
+    xs
+}
+
+fn by_hand(mut xs: List[int], a: int, b: int, to: int) {
+    var tmp = List[int]()
+    var k = a
+    while k < b {
+        (mut tmp).push(xs[k])
+        k += 1
+    }
+    k = 0
+    while k < tmp.len {
+        xs[to + k] = tmp[k]
+        k += 1
+    }
+}
+
+fn show(xs: List[int]) -> str {
+    var s = ""
+    for x in xs {
+        s = s + " {x}"
+    }
+    s
+}
+
+fn check(label: str, a: int, b: int, to: int) -> str {
+    var xs = fill(10)
+    var ys = fill(10)
+    (mut xs).copy_within(a..b, to)
+    by_hand(mut ys, a, b, to)
+    let got = show(xs)
+    let want = show(ys)
+    "{label}{got} same={got == want}"
+}
+
+fn read_around() -> str {
+    var zs = fill(4)
+    let before = zs[0]
+    (mut zs).copy_within(2..4, 0)
+    let after = zs[0]
+    "read-around {before} {after} {zs[1]} {zs[3]}"
+}
+
+fn main() {
+    print(check("down", 3, 9, 1))
+    print(check("up", 1, 7, 3))
+    print(check("disjoint-down", 6, 9, 0))
+    print(check("disjoint-up", 0, 3, 7))
+    print(check("empty-at-end", 4, 4, 10))
+    print(check("onto-itself", 2, 8, 2))
+    print(check("whole", 0, 10, 0))
+    var xs = fill(10)
+    (mut xs).copy_within(0..=2, 5)
+    print("inclusive{show(xs)}")
+    var ys = fill(10)
+    let r = 7..10
+    (mut ys).copy_within(r, 0)
+    print("bound{show(ys)}")
+    var zs = fill(10)
+    (mut zs).copy_within(1..zs.len, 0)
+    print("header-arg{show(zs)}")
+    var e = List[int]()
+    (mut e).copy_within(0..0, 0)
+    print("empty-list {e.len}")
+    print(read_around())
+}

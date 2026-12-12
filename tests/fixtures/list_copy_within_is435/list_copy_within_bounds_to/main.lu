@@ -1,0 +1,19 @@
+//! check: run(exit=trap(bounds))
+//! phase: run
+//! conforms: mem.list.copy-within, mem.ub.defined
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): a destination that runs one
+//! element past the list traps `bounds` at the call, before any element
+//! changes. Three elements copied to 8 in a list of 10 would need 11.
+
+fn main() {
+    var xs = List[int]()
+    var i = 0
+    while i < 10 {
+        (mut xs).push(i)
+        i += 1
+    }
+    print("before {xs[0]} {xs[9]}")
+    (mut xs).copy_within(0..3, 8)
+    print("after {xs[0]} {xs[9]}")
+}
