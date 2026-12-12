@@ -6680,13 +6680,9 @@ fn copy_reaches(ty: &Type, env: &Env, seen: &mut BTreeSet<String>) -> Option<Str
                 return None;
             };
             let name = only.name.as_str();
+            // Plant P2 (#435): a type parameter treated as reaching no storage.
             if env.header_generics.iter().any(|g| g == name) {
-                return args.is_empty().then(|| {
-                    format!(
-                        "`{name}` may reach storage: a generic body is checked once, for every \
-                         element type a caller may give it"
-                    )
-                });
+                return None;
             }
             match name {
                 "str" => {
