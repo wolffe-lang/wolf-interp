@@ -5589,3 +5589,324 @@ fn is81_container_values_ignore_homes_and_spare_capacity_in_equality() {
     }
     assert!(value_eq(&small, &reserved));
 }
+
+// -- `[mem.list.copy-within]`: a range copy inside one list (#435) ----------
+
+/// The fixtures' list: `0 10 20 … 10 (n - 1)`, and a printer for it.
+const COPY_WITHIN_HELPERS: &str = "fn fill(n: int) -> List[int] {\n\
+     \x20   var xs = List[int]()\n\
+     \x20   var i = 0\n\
+     \x20   while i < n {\n\
+     \x20       (mut xs).push(i * 10)\n\
+     \x20       i += 1\n\
+     \x20   }\n\
+     \x20   xs\n\
+     }\n\
+     fn show(xs: List[int]) -> str {\n\
+     \x20   var s = \"\"\n\
+     \x20   for x in xs {\n\
+     \x20       s = s + \" {x}\"\n\
+     \x20   }\n\
+     \x20   s\n\
+     }\n";
+
+fn copy_within_program(main_body: &str) -> String {
+    format!("{COPY_WITHIN_HELPERS}fn main() -> int {{\n{main_body}\n    0\n}}\n")
+}
+
+#[test]
+fn copy_within_copies_as_through_a_temporary_either_way() {
+    // `[mem.list.copy-within]`: after the call `xs[to + k]` holds what
+    // `xs[src.start + k]` held before it, for every `0 <= k < n`; every other
+    // element is unchanged, and either overlap answers as a copy through a
+    // temporary list would.
+    let out = stdout(&copy_within_program(
+        "    var a = fill(10)\n\
+         \x20   (mut a).copy_within(3..9, 1)\n\
+         \x20   print(\"down{show(a)}\")\n\
+         \x20   var b = fill(10)\n\
+         \x20   (mut b).copy_within(1..7, 3)\n\
+         \x20   print(\"up{show(b)}\")\n\
+         \x20   var c = fill(10)\n\
+         \x20   (mut c).copy_within(6..9, 0)\n\
+         \x20   print(\"disjoint-down{show(c)}\")\n\
+         \x20   var d = fill(10)\n\
+         \x20   (mut d).copy_within(0..3, 7)\n\
+         \x20   print(\"disjoint-up{show(d)}\")\n\
+         \x20   var e = fill(10)\n\
+         \x20   (mut e).copy_within(2..8, 2)\n\
+         \x20   print(\"onto-itself{show(e)}\")\n\
+         \x20   var f = fill(10)\n\
+         \x20   (mut f).copy_within(0..10, 0)\n\
+         \x20   print(\"whole{show(f)}\")\n\
+         \x20   var g = fill(10)\n\
+         \x20   (mut g).copy_within(10..10, 10)\n\
+         \x20   print(\"empty-at-len{show(g)}\")\n\
+         \x20   var h = fill(10)\n\
+         \x20   (mut h).copy_within(0..=2, 5)\n\
+         \x20   print(\"inclusive{show(h)}\")\n\
+         \x20   var j = fill(10)\n\
+         \x20   let r = 7..10\n\
+         \x20   let at = 0\n\
+         \x20   (mut j).copy_within(r, at)\n\
+         \x20   print(\"bound{show(j)}\")\n\
+         \x20   var k = fill(10)\n\
+         \x20   (mut k).copy_within(1..k.len, 0)\n\
+         \x20   print(\"header-arg{show(k)}\")\n\
+         \x20   var m = List[int]()\n\
+         \x20   (mut m).copy_within(0..0, 0)\n\
+         \x20   print(\"empty-list {m.len}\")\n\
+         \x20   var n = fill(10)\n\
+         \x20   (mut n).copy_within(0..3, 7)\n\
+         \x20   print(\"exact-fit{show(n)}\")",
+    ));
+    assert_eq!(
+        out,
+        "down 0 30 40 50 60 70 80 70 80 90\n\
+         up 0 10 20 10 20 30 40 50 60 90\n\
+         disjoint-down 60 70 80 30 40 50 60 70 80 90\n\
+         disjoint-up 0 10 20 30 40 50 60 0 10 20\n\
+         onto-itself 0 10 20 30 40 50 60 70 80 90\n\
+         whole 0 10 20 30 40 50 60 70 80 90\n\
+         empty-at-len 0 10 20 30 40 50 60 70 80 90\n\
+         inclusive 0 10 20 30 40 0 10 20 80 90\n\
+         bound 70 80 90 30 40 50 60 70 80 90\n\
+         header-arg 10 20 30 40 50 60 70 80 90 90\n\
+         empty-list 0\n\
+         exact-fit 0 10 20 30 40 50 60 0 10 20\n"
+    );
+}
+
+#[test]
+fn copy_within_keeps_the_length_and_each_element_s_width() {
+    // The length is what it was (a reserved capacity too, though no wolf
+    // program can read it), and an element keeps its own type: a
+    // `List[u8]`'s and a `List[byte]`'s elements are copied as themselves.
+    let out = stdout(&copy_within_program(
+        "    var xs = List[u8]()\n\
+         \x20   (mut xs).reserve(64)\n\
+         \x20   (mut xs).push(1)\n\
+         \x20   (mut xs).push(2)\n\
+         \x20   (mut xs).push(255)\n\
+         \x20   (mut xs).copy_within(1..3, 0)\n\
+         \x20   var bs = List[byte]()\n\
+         \x20   for b in \"abc\".bytes() {\n\
+         \x20       (mut bs).push(b)\n\
+         \x20   }\n\
+         \x20   (mut bs).copy_within(0..2, 1)\n\
+         \x20   print(\"{xs.len} {xs[0] as int} {xs[1] as int} {xs[2] as int} {bs[0] as int} {bs[1] as int} {bs[2] as int}\")",
+    ));
+    assert_eq!(out, "3 2 255 255 97 97 98\n");
+}
+
+#[test]
+fn copy_within_writes_back_through_a_mut_parameter_and_a_field() {
+    // The receiver is claimed `mut` for the call (`[mem.tier0.excl]`), and
+    // the change is a write of its place, whatever place that is.
+    let source = format!(
+        "{COPY_WITHIN_HELPERS}struct Screen {{\n\
+         \x20   cells: List[int],\n\
+         }}\n\
+         fn scroll(mut xs: List[int]) {{\n\
+         \x20   (mut xs).copy_within(1..xs.len, 0)\n\
+         }}\n\
+         fn main() -> int {{\n\
+         \x20   var xs = fill(4)\n\
+         \x20   scroll(mut xs)\n\
+         \x20   var s = Screen {{ cells: fill(4) }}\n\
+         \x20   (mut s.cells).copy_within(0..3, 1)\n\
+         \x20   print(\"{{show(xs)}} /{{show(s.cells)}}\")\n\
+         \x20   0\n\
+         }}\n"
+    );
+    assert_eq!(stdout(&source), " 10 20 30 30 / 0 0 10 20\n");
+}
+
+#[test]
+fn copy_within_outside_its_domain_traps_bounds_before_any_change() {
+    // `[mem.list.copy-within]`: the domain is `0 <= src.start <= src.end <=
+    // xs.len` and `0 <= to <= xs.len - n`, compared without overflow; outside
+    // it the call traps `bounds` (`[mem.ub.defined]`) before any element
+    // changes, the reversed range included.
+    for (call, why) in [
+        ("0..11, 0", "a source range past the end"),
+        ("0 - 1..2, 0", "a negative start"),
+        ("3..2, 0", "a reversed range"),
+        ("0..3, 8", "a destination with too little room"),
+        ("0..0, 11", "an empty range past the end"),
+        ("0..2, 0 - 1", "a negative destination"),
+        ("0..2, 9223372036854775807", "the largest destination"),
+        (
+            "0 - 9223372036854775807 - 1..0, 0",
+            "the most negative start",
+        ),
+    ] {
+        let source = copy_within_program(&format!(
+            "    var xs = fill(10)\n\
+             \x20   print(\"before{{show(xs)}}\")\n\
+             \x20   (mut xs).copy_within({call})\n\
+             \x20   print(\"after{{show(xs)}}\")"
+        ));
+        let run = run(&source);
+        let Outcome::Trap(trap) = run.outcome else {
+            panic!("{why}: expected `bounds`, got {:?}", run.outcome);
+        };
+        assert_eq!(trap.kind, TrapKind::Bounds, "{why}");
+        assert_eq!(trap.rule, Rule::Bounds, "{why}");
+        assert!(
+            trap.message.contains("[mem.list.copy-within]"),
+            "{why}: {}",
+            trap.message
+        );
+        assert_eq!(
+            String::from_utf8(run.stdout).expect("utf-8"),
+            "before 0 10 20 30 40 50 60 70 80 90\n",
+            "{why}: nothing after the call ran"
+        );
+    }
+}
+
+#[test]
+fn copy_within_refuses_an_element_that_reaches_storage_by_e1017() {
+    // `[mem.list.copy-within]` and `[mem.region.scalar]`: a list whose
+    // elements reach storage is the compiler's E1017 at the call. The resolve
+    // rung refuses the shapes it can judge; the run refuses the rest by name,
+    // `unsupported`, never a copy of a program the compiler refuses. The
+    // element class is read before the domain, so a call out of its domain is
+    // refused, not trapped.
+    for (elements, call) in [
+        ("var xs = [\"a\", \"b\", \"c\"]", "1..3, 0"),
+        ("var xs = [[1], [2], [3]]", "1..3, 0"),
+        (
+            "var xs = [Named { name: \"a\" }, Named { name: \"b\" }]",
+            "1..2, 0",
+        ),
+        ("var xs = [(1, \"a\"), (2, \"b\")]", "1..2, 0"),
+        ("var xs = [\"a\", \"b\", \"c\"]", "0..9, 0"),
+    ] {
+        let source = format!(
+            "struct Named {{\n\
+             \x20   name: str,\n\
+             }}\n\
+             fn main() -> int {{\n\
+             \x20   {elements}\n\
+             \x20   (mut xs).copy_within({call})\n\
+             \x20   0\n\
+             }}\n"
+        );
+        let Outcome::Unsupported(reason) = outcome(&source) else {
+            panic!("{elements} / {call}: expected the E1017 refusal");
+        };
+        assert!(reason.contains("E1017"), "{elements}: {reason}");
+        assert!(
+            reason.contains("[mem.region.scalar]"),
+            "{elements}: {reason}"
+        );
+    }
+}
+
+#[test]
+fn copy_within_judges_storage_by_the_values_it_holds() {
+    // The run reads the element class off the values in hand: lupin's lists
+    // carry a declared element type only for the integer widths and `byte`,
+    // so a list with nothing in it, or whose values hold no storage, is
+    // copied. The static half is the resolve rung's (`sema`'s E1017 tests).
+    let out = stdout(&copy_within_program(
+        "    var e = List[str]()\n\
+         \x20   (mut e).copy_within(0..0, 0)\n\
+         \x20   print(\"{e.len}\")",
+    ));
+    assert_eq!(out, "0\n");
+}
+
+#[test]
+fn copy_within_refuses_an_argument_outside_its_signature() {
+    // `copy_within(src: range[int], to: int)`: any other shape is the
+    // checker's business, so it is `unsupported` naming the signature, never
+    // a trap and never "has no method".
+    for call in [
+        "",
+        "0..1",
+        "'a'..'c', 0",
+        "0..1, \"x\"",
+        "1, 0",
+        "0..1, 0, 0",
+    ] {
+        let source = copy_within_program(&format!(
+            "    var xs = fill(4)\n\
+             \x20   (mut xs).copy_within({call})"
+        ));
+        let Outcome::Unsupported(reason) = outcome(&source) else {
+            panic!("`copy_within({call})`: expected a refusal by the signature");
+        };
+        assert!(
+            reason.contains("copy_within(src: range[int], to: int)"),
+            "`copy_within({call})`: {reason}"
+        );
+    }
+}
+
+#[test]
+fn copy_within_on_a_frozen_list_faults_before_any_change() {
+    // The receiver's home is consulted as `push` and `reserve` consult it
+    // (`[mem.region.freeze.1]`): frozen data is immutable forever.
+    let trap = trap_of(
+        "fn main() -> !int {\n\
+         \x20   let r = region(rc)\n\
+         \x20   var xs = in r {\n\
+         \x20       var l = List[int]()\n\
+         \x20       (mut l).push(1)\n\
+         \x20       (mut l).push(2)\n\
+         \x20       l\n\
+         \x20   }\n\
+         \x20   let frozen = freeze r\n\
+         \x20   (mut xs).copy_within(1..2, 0)\n\
+         \x20   0\n\
+         }\n",
+    );
+    assert_eq!(trap.kind, TrapKind::RegionFault);
+    assert_eq!(trap.rule, Rule::RegionFreeze);
+}
+
+#[test]
+fn copy_within_charges_no_region() {
+    // `[mem.region.account.1]` and `[mem.list.copy-within]`: no allocation
+    // and no ledger charge, neither to the list's birth region nor to the
+    // region ambient at the call, nor to the live total.
+    let out = stdout(&main_of(
+        "    let home = region()\n\
+         \x20   var xs = in home {\n\
+         \x20       var l = List[int]()\n\
+         \x20       for i in 0..100 { (mut l).push(i) }\n\
+         \x20       l\n\
+         \x20   }\n\
+         \x20   var moved = 0 - 1\n\
+         \x20   var ambient = 0 - 1\n\
+         \x20   var live = 0 - 1\n\
+         \x20   region turn {\n\
+         \x20       let h0 = region_bytes(home)\n\
+         \x20       let t0 = region_bytes(turn)\n\
+         \x20       let l0 = live_region_bytes()\n\
+         \x20       (mut xs).copy_within(50..100, 0)\n\
+         \x20       moved = region_bytes(home) - h0\n\
+         \x20       ambient = region_bytes(turn) - t0\n\
+         \x20       live = live_region_bytes() - l0\n\
+         \x20   }\n\
+         \x20   print(\"{xs[0]} {xs[99]} {moved} {ambient} {live}\")\n\
+         \x20   0",
+    ));
+    assert_eq!(out, "50 99 0 0 0\n");
+}
+
+#[test]
+fn copy_within_spelled_without_mut_is_e0804s_counterpart() {
+    // X1: a builtin whose receiver is `mut` demands the call-site marker; the
+    // bare spelling is the compiler's E0804, this machine's `exclusivity`
+    // trap, as for every other builtin `mut` receiver.
+    let trap = trap_of(&copy_within_program(
+        "    var xs = fill(4)\n\
+         \x20   xs.copy_within(1..2, 0)",
+    ));
+    assert_eq!(trap.kind, TrapKind::Exclusivity);
+    assert_eq!(trap.rule, Rule::ModeMut);
+}
