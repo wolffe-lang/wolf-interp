@@ -4434,21 +4434,11 @@ fn copy_within(
     }
     machine.check_home_write(home, "this `copy_within`", span)?;
     let len = items.len() as i128;
-    let n = end.checked_sub(start);
-    let inside =
-        0 <= start && start <= end && end <= len && n.is_some_and(|n| 0 <= to && to <= len - n);
-    if !inside {
-        return machine.fault(
-            TrapKind::Bounds,
-            Rule::Bounds,
-            span,
-            format!(
-                "`copy_within({start}..{end}, {to})` is outside a list of {len} element(s): the \
-                 domain is `0 <= src.start <= src.end <= xs.len` and `0 <= to <= xs.len - n` \
-                 ([mem.list.copy-within]), checked before any element changes"
-            ),
-        );
-    }
+    // Plant P1 (#435): the domain clamped to the list, copying what fits.
+    let start = start.clamp(0, len);
+    let end = end.clamp(start, len);
+    let to = to.clamp(0, len);
+    let end = end.min(start + (len - to));
     // Inside the domain every number is in `0..=len`.
     let (start, to, n) = (start as usize, to as usize, (end - start) as usize);
     if n == 0 || start == to {
