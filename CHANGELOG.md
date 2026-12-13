@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.64 — 2026-12-14
+
+`(mut xs).copy_within(src: range[int], to: int)` copies a range within a list,
+even when the source and destination overlap. It copies as though through a
+temporary, without allocating or charging either region. An out-of-bounds
+source or destination traps before changing the list. Element types that reach
+storage, including `str`, containers and type parameters, are refused with
+E1017 when the declaration makes that clear (#436, `[mem.list.copy-within]`).
+
+For comparison with the compiler, E1001 (a moved-out element) corresponds to
+`trap(use-after-move)` and E1013 (mutation during iteration) to
+`trap(exclusivity)`. The struct-copy witness as written still traps with
+`overflow` in its checksum, not in `copy_within`: lupin keeps the unannotated
+accumulator at `i32` (#173). Declaring the accumulator `int` makes the witness
+produce its expected output.
+
+This release also adds scoped `if`/`while` binding headers and targeted
+bool-operand refusals for `&&` and `||` (#422), guarded Pool places and accessors
+(#390), and `os_hostname` (#406). It fixes byte-stride accounting for List
+copies (#393), several declaration-based refusals, and filesystem error
+reporting for writes to closed standard streams.
+
+The wolf-lang spec and corpus pin remains `5f1f1c94` (724 anchor keys).
+The `copy_within` witnesses are tested separately from that pinned corpus.
+Only a build at the release tag prints the bare version; branch builds print
+`0.1.64+dev.<commit>`.
+
 ## 0.1.63 — 2026-11-24
 
 This release carries the 21 commits after 0.1.62: six programs that
