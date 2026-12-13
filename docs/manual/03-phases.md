@@ -20,9 +20,8 @@ other static properties can remain conservative or unsupported. The obligations
 this split places on both sides are written down in
 [../approximation-contract.md](../approximation-contract.md).
 
-The scoped headers and logical-operand mirrors described here are source-build
-features, not features of the published 0.1.63 release. The targeted refusals
-do not constitute a type checker. In particular,
+The scoped headers and logical-operand checks described here are available
+starting in 0.1.64. The targeted refusals do not constitute a type checker. In particular,
 `&&` and `||` reject a known unit-returning call or a known error row with
 E0409 before execution, even when short-circuiting would skip that operand.
 Direct declared calls (including generic calls), declared row locals,
@@ -65,7 +64,7 @@ between implementations:
 
 ```console
 $ lupin conform-run examples/squares.lu --json
-{"protocol":1,"impl":"lupin","impl_version":"0.1.63","commit":"…","file":"examples/squares.lu","phase_reached":"run","seeded":false,"diagnostics":[],"warnings":[],"verdict":"exit(0)","stdout_sha256":"42857004c6eb56e7ff16c5e877d9f83f2f8a280e2ae98ae6e13c20174c303ddb","stdout_inline":"sum of squares: 30\n"}
+{"protocol":1,"impl":"lupin","impl_version":"0.1.64","commit":"…","file":"examples/squares.lu","phase_reached":"run","seeded":false,"diagnostics":[],"warnings":[],"verdict":"exit(0)","stdout_sha256":"42857004c6eb56e7ff16c5e877d9f83f2f8a280e2ae98ae6e13c20174c303ddb","stdout_inline":"sum of squares: 30\n"}
 ```
 
 Field by field:
