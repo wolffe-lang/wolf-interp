@@ -3411,6 +3411,11 @@ pub fn method(
             if let Some(SlotState::Moved(at)) = items.last().map(|slot| slot.state) {
                 return machine.moved_element("the last element", at, span);
             }
+            // The element it answers is read (#232), asked before the list
+            // shrinks, so a faulting `pop` takes nothing.
+            if let Some(slot) = items.last() {
+                machine.check_home_read(&slot.value, || "the last element".to_owned(), span)?;
+            }
             match std::sync::Arc::make_mut(items).pop() {
                 Some(slot) => Ok(slot.value),
                 // `[mem.list.pop]` (wolf-lang#274, wolf-lang#277): `pop` on an empty
@@ -4317,7 +4322,9 @@ pub fn method(
 }
 
 /// An element's value, read out of its slot — or `[mem.tier0.move.2]`'s
-/// `use-after-move` when the slot was moved out (wolffe-lang/wolf-interp#141).
+/// `use-after-move` when the slot was moved out (wolffe-lang/wolf-interp#141),
+/// or `[mem.region.intra.2]`'s `region-fault` when the value's own home was
+/// freed (wolffe-lang/wolf-interp#232).
 ///
 /// `Slot::take_value` marks a moved element and leaves its bytes behind; every
 /// read that picks an element out of a container VALUE comes through here, so
@@ -4330,7 +4337,12 @@ fn element_value(
     span: Span,
 ) -> BResult {
     match slot.state {
-        SlotState::Live => Ok(slot.value.clone()),
+        // An element whose own home died with its region is a read of freed
+        // bytes, as a path read of the same element is (#232).
+        SlotState::Live => {
+            machine.check_home_read(&slot.value, what, span)?;
+            Ok(slot.value.clone())
+        }
         SlotState::Moved(at) => machine.moved_element(&what(), at, span),
     }
 }
