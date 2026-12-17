@@ -262,11 +262,6 @@ pub struct ErrorValue {
     /// representation. Pattern matching, equality and rendering ignore it —
     /// only [`Value::is_error`] reads it.
     pub enum_variant: bool,
-    /// Module that resolved a declared constructor. An imported pattern
-    /// checks the actual declaration behind its module binding, so two
-    /// aliases can agree without unrelated modules' variants colliding.
-    /// This is not part of the printed tag or its structural equality.
-    pub enum_module: Option<String>,
     /// The **row this tag was raised through**: every tag the raising
     /// function's declared return row names, recorded at the raise site and
     /// carried by the value from there on.

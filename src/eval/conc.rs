@@ -773,7 +773,6 @@ impl Machine {
             tag: reason.tag.clone(),
             payload: Vec::new(),
             enum_variant: false,
-            enum_module: None,
             row: Vec::new(),
         })))
     }

@@ -345,7 +345,6 @@ impl ExitReason {
             tag: tag.to_owned(),
             payload,
             enum_variant: false,
-            enum_module: None,
             row: Vec::new(),
         }))
     }
@@ -1267,7 +1266,6 @@ impl State {
             tag: "exit".to_owned(),
             payload: vec![reason.to_value()],
             enum_variant: false,
-            enum_module: None,
             row: Vec::new(),
         }));
         // Step 4 is PARKED here, not taken: the regions this call returns are
@@ -1433,7 +1431,6 @@ fn closed_error() -> Value {
         tag: "closed".to_owned(),
         payload: Vec::new(),
         enum_variant: false,
-        enum_module: None,
         row: Vec::new(),
     }))
 }
@@ -1447,7 +1444,6 @@ pub(crate) fn cancelled_error() -> Value {
         tag: "cancelled".to_owned(),
         payload: Vec::new(),
         enum_variant: false,
-        enum_module: None,
         row: Vec::new(),
     }))
 }
@@ -2506,7 +2502,6 @@ impl Sched {
                 tag: "exit".to_owned(),
                 payload: vec![reason.to_value()],
                 enum_variant: false,
-                enum_module: None,
                 row: Vec::new(),
             }));
             let root = state.procs[proc].root;

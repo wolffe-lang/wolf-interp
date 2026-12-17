@@ -4112,7 +4112,6 @@ impl Machine {
             // A name reached through a checked position's declared row is a
             // raise by construction, whatever else it spells.
             enum_variant: false,
-            enum_module: None,
             // The row rides with the value (wolf-interp#29): handler arm
             // resolution asks the VALUE which row it came through.
             row: row.to_vec(),
@@ -6915,7 +6914,6 @@ impl Machine {
                     tag: name.clone(),
                     payload: Vec::new(),
                     enum_variant: variant,
-                    enum_module: variant.then_some(module),
                     row: Vec::new(),
                 })));
             }
@@ -6953,7 +6951,6 @@ impl Machine {
                     // A name reached through the enclosing function's declared
                     // ROW is a raise by construction, whatever else it spells.
                     enum_variant: false,
-                    enum_module: None,
                     // The row rides with the value (wolf-interp#29): the
                     // handler's arm resolution asks the VALUE what row it came
                     // through, not the matching module's own signatures, so a
@@ -7053,11 +7050,6 @@ impl Machine {
                 tag,
                 payload: Vec::new(),
                 enum_variant: variant,
-                enum_module: self
-                    .frames
-                    .last()
-                    .filter(|_| variant)
-                    .map(|frame| frame.module.clone()),
                 row: Vec::new(),
             })));
         }
@@ -7075,29 +7067,6 @@ impl Machine {
     /// (`[gram.pat.nullary]`), which differ only in what they ask of the
     /// payload.
     fn constructor_path_matches(&self, path: &crate::ast::Path, err: &ErrorValue) -> bool {
-        if let [module, owner, case] = path.segments.as_slice()
-            && let Some(origin) = &err.enum_module
-        {
-            // The loader indexes modules by their bound names, including
-            // aliases. Compare the defining files, not those local names.
-            let program = &self.shared.program;
-            let imported = self
-                .frames
-                .last()
-                .and_then(|frame| program.modules.get(&frame.module))
-                .is_some_and(|m| m.use_paths.iter().any(|(bound, _)| bound == &module.name));
-            if !imported
-                || !matches!(
-                    program.lookup(&module.name, &owner.name, true),
-                    Some(Def::Opaque("enum"))
-                )
-            {
-                return false;
-            }
-            let declaration = |key: &str| program.modules.get(key)?.item_files.get(&owner.name);
-            return err.tag.split_once('.') == Some((owner.name.as_str(), case.name.as_str()))
-                && declaration(origin).is_some_and(|file| declaration(&module.name) == Some(file));
-        }
         let tag = path
             .segments
             .iter()
@@ -9584,7 +9553,6 @@ impl Machine {
                     tag: tag.tag,
                     payload: args,
                     enum_variant: tag.enum_variant,
-                    enum_module: tag.enum_module,
                     // The declared row survives the payload for the same
                     // reason the flag does: applying a payload says nothing
                     // about which row the tag was reached through.
