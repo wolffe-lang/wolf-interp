@@ -10057,7 +10057,15 @@ impl Machine {
                 self.call_fn(&decl, &module, call_args, span)
                     .map(|applied| {
                         let mut params = applied.params.into_iter();
-                        if let Some(next_self) = params.next() {
+                        // A match may move a field of read self inside the
+                        // callee. The caller keeps the whole receiver
+                        // ([mem.tier0.mode.read]); only mut is inout.
+                        if let Some(next_self) = params.next()
+                            && decl
+                                .params
+                                .first()
+                                .is_some_and(|p| p.mode == Some(ParamMode::Mut))
+                        {
                             receiver_value = next_self;
                         }
                         final_args = params.collect();
