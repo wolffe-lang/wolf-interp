@@ -1155,7 +1155,7 @@ impl State {
                 // channel — record that footprint before deregistering.
                 self.op_select_consume(task);
             }
-            let (value, sender_vc) = self.take_message(chan, task);
+            let (value, sender_vc) = self.take_message(chan);
             self.chans[chan].recvs += 1;
             let k = self.chans[chan].recvs;
             self.hb_edge(&sender_vc, task);
@@ -1182,7 +1182,7 @@ impl State {
 
     /// Takes the next deliverable message: buffer first, else a blocked
     /// sender's rendezvous value (which also completes that send).
-    fn take_message(&mut self, chan: ChanId, receiver: TaskId) -> (Value, Vec<u64>) {
+    fn take_message(&mut self, chan: ChanId) -> (Value, Vec<u64>) {
         if let Some(message) = self.chans[chan].buf.pop_front() {
             return message;
         }
@@ -1191,14 +1191,8 @@ impl State {
             .pop_front()
             .expect("caller checked a sender exists");
         let vc = self.task_vc(sender);
-        // [conc.mm.hb.chan]: at a rendezvous the receive also precedes
-        // the send's return. Exchange pre-completion clocks: the caller
-        // acquires `vc` for the receiver, and neither task publishes any
-        // of its later work to the other. A buffered message returned above.
-        if self.chans[chan].cap == 0 {
-            let received = self.task_vc(receiver);
-            State::merge_vc(&mut self.tasks[sender].vc, &received);
-        }
+        // Release discipline, as at the buffered path: the published
+        // snapshot must not cover the sender's later ops.
         self.tick(sender);
         self.chans[chan].sends += 1;
         let k = self.chans[chan].sends;
@@ -2326,7 +2320,7 @@ impl Sched {
                     );
                     return Ok((arm, Some(closed_error())));
                 }
-                let (value, vc) = state.take_message(chan, me);
+                let (value, vc) = state.take_message(chan);
                 state.chans[chan].recvs += 1;
                 let k = state.chans[chan].recvs;
                 state.hb_edge(&vc, me);
