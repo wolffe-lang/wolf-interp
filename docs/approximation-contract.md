@@ -693,6 +693,22 @@ pass already moved the pin and rewrote the method-call path for
 wolf-interp#24. Landing all three together would make any resulting
 divergence un-bisectable.
 
+*(Update, wolf-interp#232.)* The read half landed with #25, and the fault
+is at a read: a read of a place (`got`, `l.last`, `xs[i]`, `m[k]`)
+consults every home on its path and the value's own. Binding, passing,
+sending and receiving a `str` copy its view and none of its bytes
+(`[mem.region.escape]`, `[conc.chan.payload]`), so they consult nothing,
+and a payload received and never read runs. Two reads that leave no place
+consult the same home. The element `get`, `first`, `last` and `pop`
+answer is read as `xs[i]` reads it, because `[mem.list.pop]` names the four
+reads, the subscript's twins. That rests on this machine's reading of a
+place read as the access. On a compiled tier the view moves and only a
+later read of the bytes touches them. An interpolation reads every byte its
+operand reaches (`[mem.region.escape]`: "the operands' bytes are copied"),
+so a received payload or `remove`'s answer faults where it is rendered.
+The other reads of such a value's bytes (`==`, `+`, a `str` method, `print`
+without a hole) do not consult yet.
+
 ### 6.15 The byte ledger's units are a model, and the model is written down (lupin 0.1.21)
 
 `[mem.region.account.1]`/`[mem.region.account.2]` (wolf-lang#202, wolf-lang#187) give
