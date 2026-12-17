@@ -1,15 +1,43 @@
-//! `[type.numlit.value]`: infer an unannotated integer binding from
-//! later uses before the evaluator defaults it to `i32`. A declared `int`
-//! can decide an accumulator, just as a `wrapping[T]` can decide the
-//! count of a shift (`[type.int.shift]`). Do not widen the initial literal:
-//! it must fit `i32` before the binding can carry another type.
+//! #276 (wolf-interp#273; wolf-lang#824, #822's fifth finding, yew's
+//! `wrapping-infer`) — the one case of `[type.numlit.value]`'s "a later use
+//! in the same body types the binding" this machine reads statically: an
+//! unannotated counter whose every deciding use is a `wrapping[T]`.
 //!
-//! This is not a type checker. Follow uniquely bound names in one body,
-//! including arithmetic derived from those names. Link counters that must
-//! share a type. Read concrete expectations from declarations and casts,
-//! not from the observed magnitude or the branch taken at runtime. Do not
-//! pick between conflicting declarations or guess an unknown signature.
-//! The evaluator annotates only its private program copy, after resolution.
+//! `var i = 15` takes its type from its first deciding use — "defaulting is
+//! applied once at the end of the enclosing body and a reachable expectation
+//! gets there first" — and a shift's count has the operand's type
+//! (`[type.int.shift]` (5)). So in wolf-lang#824's countdown row `h >> i * 4` with
+//! `h: wrapping[u64]` makes `i` a `wrapping[u64]`, `i >= 0` never fails and
+//! `i -= 1` wraps: forty turns on every compiling machine, where this
+//! machine — which types an unannotated literal binding `i32` at the binding
+//! (`[arith.literal.default]`) and reads mixed integer operands loosely —
+//! ran sixteen.
+//!
+//! This machine has no checker and does not grow one here. The pass names a
+//! binding's type only where the answer is CERTAIN, and only where the
+//! answer changes what the program does — a `wrapping` type, whose
+//! arithmetic wraps where `i32`'s traps and whose unsigned comparisons never
+//! go negative. Everything else keeps the machine's `i32` reading, as it
+//! always had. Certain means:
+//!
+//! - the binding is a single name, unannotated, initialized by a bare
+//!   integer literal from 0 to `i32::MAX` (so the literal fits `i32` as the
+//!   clause requires and the wrapping type alike), and it is the body's only
+//!   binder of that name;
+//! - every use of it is one this pass can read: an operand of an arithmetic,
+//!   bitwise, shift or comparison operator, either side of an assignment, an
+//!   interpolation hole, or a cast's operand (a cast decides nothing about
+//!   its source); a use anywhere else — an argument, an index, a field, a
+//!   return, a range — could be a deciding one the pass cannot type, and
+//!   leaves the binding alone;
+//! - the operands it meets (through literals and other such counters) are
+//!   all of ONE declared type — a parameter the body never rebinds, a local
+//!   annotated once, a module item's annotation, or a cast — and that type is
+//!   `wrapping[T]`.
+//!
+//! The answer is written as the binding's annotation on the machine's own
+//! copy of the program (`Machine::with_sched`), after every static check and
+//! lint has read the program as written.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,30 +47,17 @@ use crate::ast::{
 };
 use crate::sema::{Def, Program};
 
-type Integer = (String, Type);
-
 /// Every function body's counters typed where the rule above is certain.
 pub(crate) fn type_counters(program: &mut Program) {
     for module in program.modules.values_mut() {
-        let items: BTreeMap<String, Name> = module
+        let items: BTreeMap<String, (String, Type)> = module
             .items
             .iter()
             .filter_map(|(name, (def, _))| match def {
                 Def::Binding(binding) => {
                     let ty = binding.ty.as_ref()?;
                     let spelling = crate::lint::int_spelling(ty)?;
-                    Some((name.clone(), Name::Known(spelling, ty.clone())))
-                }
-                Def::Fn(decl) if decl.generics.is_empty() && decl.variadic.is_none() => {
-                    let args = decl
-                        .params
-                        .iter()
-                        .map(|param| match &param.kind {
-                            ParamKind::Named { ty, .. } => integer(ty),
-                            _ => None,
-                        })
-                        .collect();
-                    Some((name.clone(), Name::Function(args)))
+                    Some((name.clone(), (spelling, ty.clone())))
                 }
                 _ => None,
             })
@@ -69,7 +84,7 @@ pub(crate) fn type_counters(program: &mut Program) {
 
 /// One body: decide, then write each decided counter's annotation (and the
 /// nested `fn` items' bodies, each its own).
-fn type_fn(decl: &mut FnDecl, items: &BTreeMap<String, Name>) {
+fn type_fn(decl: &mut FnDecl, items: &BTreeMap<String, (String, Type)>) {
     let Some(body) = decl.body.as_ref() else {
         return;
     };
@@ -82,7 +97,7 @@ fn type_fn(decl: &mut FnDecl, items: &BTreeMap<String, Name>) {
 fn write_block(
     block: &mut Block,
     decided: &BTreeMap<(usize, usize), Type>,
-    items: &BTreeMap<String, Name>,
+    items: &BTreeMap<String, (String, Type)>,
 ) {
     for stmt in &mut block.stmts {
         match &mut stmt.kind {
@@ -122,7 +137,7 @@ fn write_block(
 fn write_expr(
     expr: &mut Expr,
     decided: &BTreeMap<(usize, usize), Type>,
-    items: &BTreeMap<String, Name>,
+    items: &BTreeMap<String, (String, Type)>,
 ) {
     match &mut *expr.kind {
         ExprKind::Block(block)
@@ -168,78 +183,34 @@ enum Info {
 enum Name {
     Counter(usize),
     Known(String, Type),
-    List(Type),
-    Function(std::sync::Arc<[Option<Integer>]>),
     Opaque,
-}
-
-fn integer(ty: &Type) -> Option<Integer> {
-    Some((crate::lint::int_spelling(ty)?, ty.clone()))
-}
-
-fn list_element(ty: &Type) -> Option<Type> {
-    let crate::ast::TypeKind::Path { path, args } = &*ty.kind else {
-        return None;
-    };
-    let [crate::ast::TypeArg::Type(elem)] = args.as_slice() else {
-        return None;
-    };
-    (path.is_single()
-        && path.segments[0].name == "List"
-        && crate::lint::int_spelling(elem).as_deref() == Some("int"))
-    .then(|| elem.clone())
-}
-
-// In particular, `let w = if flag { 1 } else { 0 }` can itself meet an
-// int expectation later. An expression with arithmetic at the binding
-// must still do that arithmetic in its own context, not the later one.
-fn small_literal(expr: &Expr) -> bool {
-    match &*expr.kind {
-        ExprKind::Int(text) => crate::lint::parse_int_literal(text)
-            .is_some_and(|v| (0..=i128::from(i32::MAX)).contains(&v)),
-        ExprKind::Block(block) => {
-            block.stmts.is_empty() && block.tail.as_deref().is_some_and(small_literal)
-        }
-        ExprKind::If {
-            then,
-            otherwise: Some(other),
-            ..
-        } => {
-            then.stmts.is_empty()
-                && then.tail.as_deref().is_some_and(small_literal)
-                && small_literal(other)
-        }
-        _ => false,
-    }
 }
 
 struct Counter {
     key: (usize, usize),
     parent: usize,
-    decided: Option<Integer>,
+    decided: Option<(String, Type)>,
     conflict: bool,
     left_alone: bool,
 }
 
 struct Decide<'a> {
     counters: Vec<Counter>,
-    result: Option<Integer>,
     scopes: Vec<Vec<(String, Name)>>,
     /// How many binders each name has in the body (any pattern, any depth).
     binders: BTreeMap<String, usize>,
     params: BTreeSet<String>,
-    items: &'a BTreeMap<String, Name>,
+    items: &'a BTreeMap<String, (String, Type)>,
 }
 
 fn decide(
     decl: &FnDecl,
     body: &Block,
-    items: &BTreeMap<String, Name>,
+    items: &BTreeMap<String, (String, Type)>,
 ) -> BTreeMap<(usize, usize), Type> {
     let binders = crate::lint::bound_name_counts(body);
     let mut walk = Decide {
         counters: Vec::new(),
-        result: decl.ret.as_ref().and_then(|ret| integer(&ret.ty)),
         scopes: vec![Vec::new()],
         binders,
         params: BTreeSet::new(),
@@ -252,20 +223,12 @@ fn decide(
                 Some(spelling) if !walk.binders.contains_key(&name.name) => {
                     Name::Known(spelling, ty.clone())
                 }
-                _ if !walk.binders.contains_key(&name.name) => {
-                    list_element(ty).map_or(Name::Opaque, Name::List)
-                }
                 _ => Name::Opaque,
             };
             walk.declare(&name.name, named);
         }
     }
-    let tail = walk.block(body);
-    if let Some((spelling, ty)) = walk.result.take()
-        && let Info::Open(ids) = tail
-    {
-        walk.settle(&ids, &spelling, &ty);
-    }
+    walk.block(body);
     let mut out = BTreeMap::new();
     for id in 0..walk.counters.len() {
         let root = walk.root(id);
@@ -273,7 +236,7 @@ fn decide(
         if let Some((spelling, ty)) = &group.decided
             && !group.conflict
             && !group.left_alone
-            && (spelling == "int" || spelling.starts_with("wrapping["))
+            && spelling.starts_with("wrapping[")
         {
             out.insert(walk.counters[id].key, ty.clone());
         }
@@ -304,8 +267,10 @@ impl Decide<'_> {
             }
         }
         match self.items.get(name) {
-            Some(named) if !self.binders.contains_key(name) && !self.params.contains(name) => {
-                named.clone()
+            Some((spelling, ty))
+                if !self.binders.contains_key(name) && !self.params.contains(name) =>
+            {
+                Name::Known(spelling.clone(), ty.clone())
             }
             _ => Name::Opaque,
         }
@@ -384,14 +349,6 @@ impl Decide<'_> {
 
     fn block(&mut self, block: &Block) -> Info {
         self.scopes.push(Vec::new());
-        // A local function can hide an item with a different signature.
-        for stmt in &block.stmts {
-            if let StmtKind::Item(item) = &stmt.kind
-                && let ItemKind::Fn(decl) = &item.kind
-            {
-                self.declare(&decl.name.name, Name::Opaque);
-            }
-        }
         for stmt in &block.stmts {
             match &stmt.kind {
                 StmtKind::Binding(binding) => {
@@ -423,16 +380,16 @@ impl Decide<'_> {
                             }
                             None => {
                                 self.leave_alone(&value);
-                                if once {
-                                    list_element(ty).map_or(Name::Opaque, Name::List)
-                                } else {
-                                    Name::Opaque
-                                }
+                                Name::Opaque
                             }
                         },
                         None => match (&*binding.value.kind, &value) {
-                            (_, Info::Open(ids))
-                                if ids.is_empty() && once && small_literal(&binding.value) =>
+                            (ExprKind::Int(text), Info::Open(ids))
+                                if ids.is_empty()
+                                    && once
+                                    && crate::lint::parse_int_literal(text).is_some_and(|v| {
+                                        (0..=i128::from(i32::MAX)).contains(&v)
+                                    }) =>
                             {
                                 let id = self.counters.len();
                                 self.counters.push(Counter {
@@ -443,12 +400,6 @@ impl Decide<'_> {
                                     left_alone: false,
                                 });
                                 Name::Counter(id)
-                            }
-                            // The operands of a derived arithmetic expression
-                            // are linked already. Typing the first one types
-                            // the expression; don't annotate the expression.
-                            (_, Info::Open(ids)) if once && !ids.is_empty() => {
-                                Name::Counter(ids[0])
                             }
                             (_, Info::Known(spelling, ty)) if once => {
                                 Name::Known(spelling.clone(), ty.clone())
@@ -494,7 +445,7 @@ impl Decide<'_> {
             ExprKind::Path(path) if path.is_single() => match self.lookup(&path.segments[0].name) {
                 Name::Counter(id) => Info::Open(vec![id]),
                 Name::Known(spelling, ty) => Info::Known(spelling, ty),
-                Name::Opaque | Name::Function(_) | Name::List(_) => Info::Other,
+                Name::Opaque => Info::Other,
             },
             ExprKind::Unary {
                 op: UnOp::Neg | UnOp::Not,
@@ -541,80 +492,6 @@ impl Decide<'_> {
                 Info::Other
             }
             ExprKind::Block(block) => self.block(block),
-            ExprKind::If {
-                cond,
-                then,
-                otherwise: Some(other),
-            } if small_literal(expr) => {
-                self.expr(cond);
-                let yes = self.block(then);
-                let no = self.expr(other);
-                self.meet(yes, no)
-            }
-            ExprKind::Return(Some(value)) => {
-                let info = self.expr(value);
-                if let (Info::Open(ids), Some((spelling, ty))) = (&info, self.result.clone()) {
-                    self.settle(ids, &spelling, &ty);
-                } else {
-                    self.leave_alone(&info);
-                }
-                Info::Other
-            }
-            ExprKind::Closure { body, .. } => {
-                // `return` inside the closure does not return from this fn.
-                let result = self.result.take();
-                let value = self.expr(body);
-                self.leave_alone(&value);
-                self.result = result;
-                Info::Other
-            }
-            ExprKind::Call { callee, args } => {
-                let params = match &*callee.kind {
-                    ExprKind::Path(path) if path.is_single() => {
-                        match self.lookup(&path.segments[0].name) {
-                            Name::Function(params) if params.len() == args.len() => Some(params),
-                            _ => None,
-                        }
-                    }
-                    _ => None,
-                };
-                if params.is_none() {
-                    let target = self.expr(callee);
-                    self.leave_alone(&target);
-                }
-                for (i, arg) in args.iter().enumerate() {
-                    let value = self.expr(&arg.expr);
-                    let param = params.as_ref().and_then(|p| p[i].as_ref());
-                    if let (Info::Open(ids), Some((spelling, ty))) = (&value, param) {
-                        self.settle(ids, spelling, ty);
-                    } else {
-                        self.leave_alone(&value);
-                    }
-                }
-                Info::Other
-            }
-            ExprKind::For {
-                pattern,
-                iter,
-                body,
-            } => {
-                let source = self.expr(iter);
-                self.leave_alone(&source);
-                self.scopes.push(Vec::new());
-                if let PatKind::Binding(ident) = &*pattern.kind
-                    && let ExprKind::Path(path) = &*iter.kind
-                    && path.is_single()
-                    && let Name::List(elem) = self.lookup(&path.segments[0].name)
-                    && self.binders.get(&ident.name) == Some(&1)
-                    && !self.params.contains(&ident.name)
-                {
-                    self.declare(&ident.name, Name::Known("int".to_owned(), elem));
-                }
-                let tail = self.block(body);
-                self.leave_alone(&tail);
-                self.scopes.pop();
-                Info::Other
-            }
             // Every other shape: its children are read, and an open value
             // reaching one of them is a use this pass cannot type.
             _ => {
