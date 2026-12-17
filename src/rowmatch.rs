@@ -265,6 +265,54 @@ fn scalar_shape(entry: &crate::ast::RowEntry) -> Option<String> {
     Some(crate::sema::tag_spelling(entry))
 }
 
+/// `[gram.type.row.flatten]`: read nested result rows from the inside
+/// out, blaming the outer entry that disagrees. The tags have already
+/// gone through the alias check. Never attribute a rewritten entry's
+/// span to the signature if it comes from another declaration.
+fn nested_result_conflict(ret: &RetType) -> Option<Diag> {
+    let mut rows = Vec::new();
+    rows.extend(ret.row.as_ref());
+    let mut ty = &ret.ty;
+    loop {
+        match &*ty.kind {
+            TypeKind::Fallible { ty: inner, row } => {
+                rows.push(row);
+                ty = inner;
+            }
+            TypeKind::ErrorUnion(inner) => ty = inner,
+            _ => break,
+        }
+    }
+    if rows.len() < 2 {
+        return None;
+    }
+    let mut shapes = BTreeMap::new();
+    for row in rows.into_iter().rev() {
+        for entry in &row.entries {
+            if entry.span.start < row.span.start || entry.span.end > row.span.end {
+                continue;
+            }
+            let Some(shape) = scalar_shape(entry) else {
+                continue;
+            };
+            let tag = entry.path.spelling();
+            if let Some(earlier) = shapes.insert(tag.clone(), shape.clone())
+                && earlier != shape
+            {
+                return Some(Diag::new(
+                    "E0609",
+                    entry.span,
+                    "gram.type.row.flatten",
+                    format!(
+                        "the tag `{tag}` has different payloads in this nested row: `{earlier}` and `{shape}`; use distinct tags or a nominal wrapper"
+                    ),
+                ));
+            }
+        }
+    }
+    None
+}
+
 /// The row a declared type spells for `?`'s width check, through every
 /// layer (`[gram.type.row.flatten]`: `T ! {a} ! {b}` is `T ! {a ∪ b}`, and
 /// `!T ! {row}` is `T ! {row}`), with a `ret_type`'s own `! row` beside it.
@@ -1399,6 +1447,10 @@ impl Scope<'_> {
     }
 
     fn fn_decl(&mut self, decl: &FnDecl) {
+        if let Some(diag) = decl.ret.as_ref().and_then(nested_result_conflict) {
+            self.findings
+                .push(Finding::Diag(diag.in_file(self.file.to_owned())));
+        }
         self.names(|_, file, out| crate::patnames::params(&decl.params, file, out));
         let Some(body) = &decl.body else {
             return;

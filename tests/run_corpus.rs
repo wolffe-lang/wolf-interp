@@ -888,18 +888,8 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // layers were indistinguishable, which the nested-row rule ratified as THE semantics),
     // so the file ran at first sight: both raise paths and the ok path.
     //
-    // `rows/negative/nested_row_conflict.lu` — the nested-row recorded cost, priced
-    // with eyes open: `Bad(int)` and `Bad(str)` across the two layers is one
-    // structural tag that cannot carry both shapes, and the compiler refuses
-    // E0609 at resolve. This machine performs no row-payload conflict check
-    // and runs the program; the run is SPEC-CLEAN — `poke(3)` never raises,
-    // no conflicted tag ever materializes, main answers 3 — so the verdict
-    // lands in the census's conservatism class, honestly: a static
-    // rejection this machine does not perform, never a wrong answer. E0609
-    // deliberately does NOT join `ledger::dynamic_meaning` — no document
-    // states a runtime meaning for a payload-shape conflict, and the one
-    // execution that could exhibit it (raising the tag) is exactly what
-    // the nested-row union semantics already defines. See the note there.
+    // The conflicting-payload twin is E0609 at resolve (#410) even if
+    // the function never raises the conflicted tag.
     //
     // `rows/tag_shadow_local.lu` — the declared-row priced hazard, and the baseline
     // AGREEMENT: locals shadow a declared tag in this machine exactly as the
@@ -932,7 +922,6 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // (unsupported at resolve — E0301's fact stated by this machine's
     // honest class). The rule is exactly as wide as the declared row.
     ("rows/nested_row_merge_payload.lu", "exit(0)"),
-    ("rows/negative/nested_row_conflict.lu", "exit(3)"),
     ("rows/tag_arg_position.lu", "exit(0)"),
     ("rows/tag_let_position.lu", "exit(0)"),
     ("rows/tag_shadow_local.lu", "exit(0)"),
