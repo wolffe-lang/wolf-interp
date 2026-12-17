@@ -221,7 +221,6 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // E0602). wolf-interp#400 refuses a `?` whose operand can raise a tag
     // the enclosing function's declared row lacks, E0602 at the `?`, as the
     // corpus pins, so it LEFT this ledger: a static refusal, not a lost run.
-    ("rows/negative/payload_mismatch.lu", "exit(0)"),
     ("rows/propagate/main.lu", "exit(0)"),
     // lupin 0.1.13's witness: three arms over an IMPORTED module's row, in both
     // orders. lupin used to answer the FIRST arm for every tag here,

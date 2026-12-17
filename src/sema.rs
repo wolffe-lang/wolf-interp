@@ -2546,7 +2546,7 @@ fn payload_conflict(tag: &str, at: Span, shapes: &str) -> Diag {
 }
 
 /// A tag as a diagnostic spells it: `Bad(int)`, or a bare `x`.
-fn tag_spelling(entry: &crate::ast::RowEntry) -> String {
+pub(crate) fn tag_spelling(entry: &crate::ast::RowEntry) -> String {
     let payload: Vec<String> = entry.payload.iter().map(Type::spelling).collect();
     if payload.is_empty() {
         entry.path.spelling()

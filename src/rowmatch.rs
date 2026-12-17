@@ -221,8 +221,48 @@ struct WidthRow {
     /// alias is one tag (`[gram.item.error]`'s bare spelling), a qualified
     /// one (`disk.Nope`) by its whole spelling.
     tags: Vec<String>,
+    /// Only entries whose payloads have concrete, comparable spellings.
+    shapes: BTreeMap<String, String>,
     /// A layer spells `..`.
     open: bool,
+}
+
+/// A shared structural tag has one payload. Do not compare unresolved
+/// names, aliases, type parameters or computed types by source spelling.
+fn scalar_shape(entry: &crate::ast::RowEntry) -> Option<String> {
+    if !entry.path.is_single() {
+        return None;
+    }
+    for ty in &entry.payload {
+        let TypeKind::Path { path, args } = &*ty.kind else {
+            return None;
+        };
+        if !path.is_single()
+            || !args.is_empty()
+            || !matches!(
+                path.segments[0].name.as_str(),
+                "bool"
+                    | "byte"
+                    | "char"
+                    | "str"
+                    | "int"
+                    | "uint"
+                    | "i8"
+                    | "i16"
+                    | "i32"
+                    | "i64"
+                    | "u8"
+                    | "u16"
+                    | "u32"
+                    | "u64"
+                    | "f32"
+                    | "f64"
+            )
+        {
+            return None;
+        }
+    }
+    Some(crate::sema::tag_spelling(entry))
 }
 
 /// The row a declared type spells for `?`'s width check, through every
@@ -241,13 +281,20 @@ fn width_row_of(ty: &Type, own: Option<&crate::ast::ErrorRow>) -> Option<WidthRo
                 .map(|segment| segment.name.as_str())
                 .collect::<Vec<_>>()
                 .join(".");
-            if !out.tags.contains(&tag) {
+            if out.tags.contains(&tag) {
+                // Multiple layers are checked at the declaration, not at `?`.
+                out.shapes.remove(&tag);
+            } else {
+                if let Some(shape) = scalar_shape(entry) {
+                    out.shapes.insert(tag.clone(), shape);
+                }
                 out.tags.push(tag);
             }
         }
     }
     let mut out = WidthRow {
         tags: Vec::new(),
+        shapes: BTreeMap::new(),
         open: false,
     };
     let mut spelled = false;
@@ -1498,7 +1545,17 @@ impl Scope<'_> {
                 .filter(|tag| !receiving.tags.contains(tag))
                 .collect();
             if missing.is_empty() {
-                return None;
+                // Width is necessary, not sufficient: a matching name does
+                // not permit `?` to change the payload's type. Both shapes
+                // must be explicit. Inferred rows carry only tag names.
+                return raised.tags.iter().find_map(|tag| {
+                    let from = raised.shapes.get(tag)?;
+                    let to = receiving.shapes.get(tag)?;
+                    (from != to).then(|| Diag::new(
+                        "E0606", expr.span, "err.rows",
+                        format!("the tag `{tag}` carries `{from}` here, but the receiving row declares `{to}`; a shared tag must have one payload shape"),
+                    ).in_file(self.file.to_owned()))
+                });
             }
             missing.sort();
             let names = missing
@@ -1547,7 +1604,11 @@ impl Scope<'_> {
                 // `rowinfer`); a body that reader cannot read is not judged.
                 crate::rowinfer::inferred_ok(ret)?;
                 let tags = crate::rowinfer::row_of(self.program, &home, &decl.name.name)?;
-                Some(WidthRow { tags, open: false })
+                Some(WidthRow {
+                    tags,
+                    shapes: BTreeMap::new(),
+                    open: false,
+                })
             }
             _ => None,
         }
