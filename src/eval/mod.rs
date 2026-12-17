@@ -6792,8 +6792,49 @@ impl Machine {
         }
     }
 
+    /// The first `Freed` home rendering `value` reads (#232). An
+    /// interpolation copies every byte of its operand (`[mem.region.escape]`:
+    /// "the operands' bytes are copied, not shared"), so it reads the
+    /// operand's own home and, through a list, a map, a struct, a tuple or an
+    /// error payload, every part's. The walk costs what the rendering costs,
+    /// and nothing until a region has been freed or frozen.
+    fn freed_home_rendered(&self, value: &Value) -> Option<RegionId> {
+        fn walk(store: &Store, value: &Value) -> Option<RegionId> {
+            if let Some(id) = value.home()
+                && store.state(id) == Some(RegionState::Freed)
+            {
+                return Some(id);
+            }
+            match value {
+                Value::List(items, _, _) => items.iter().find_map(|slot| walk(store, &slot.value)),
+                Value::Map(pairs, _) => pairs
+                    .iter()
+                    .find_map(|(key, slot)| walk(store, key).or_else(|| walk(store, &slot.value))),
+                Value::Struct { fields, .. } => {
+                    fields.iter().find_map(|(_, slot)| walk(store, &slot.value))
+                }
+                Value::Tuple(slots) => slots.iter().find_map(|slot| walk(store, &slot.value)),
+                Value::Error(error) => error.payload.iter().find_map(|part| walk(store, part)),
+                _ => None,
+            }
+        }
+        if !self.region_teeth() {
+            return None;
+        }
+        walk(&self.store(), value)
+    }
+
     fn eval_interp(&mut self, interp: &Interpolation) -> EResult<String> {
         let value = self.eval(&interp.expr)?;
+        // A value that sits in no place — a received payload, `remove`'s
+        // answer — is first read here, where its bytes are copied (#232).
+        if let Some(id) = self.freed_home_rendered(&value) {
+            return self.region_freed_fault(
+                "the operand this interpolation copies",
+                id,
+                interp.expr.span,
+            );
+        }
         let Some(parts) = &interp.format else {
             return Ok(value.to_string());
         };
