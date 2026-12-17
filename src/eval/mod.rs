@@ -4728,12 +4728,16 @@ impl Machine {
         let escapes = Machine::escaping_regions(&result);
         self.pop_scope_escaping(&escapes);
         match (result, defers) {
-            // A trap in cleanup terminates an already-unwinding break,
-            // continue or return: returning the older control exit swallowed
-            // it. An earlier refusal or UB finding keeps its own outcome.
+            // A pending control transfer cannot mask a terminal outcome in
+            // cleanup. An earlier refusal or UB finding keeps its own verdict.
             (
                 Err(Signal::Return(_) | Signal::Break(_) | Signal::Continue),
-                Err(signal @ Signal::Trap(_)),
+                Err(
+                    signal @ (Signal::Trap(_)
+                    | Signal::Ub(_)
+                    | Signal::Unsupported(_)
+                    | Signal::Exit(_)),
+                ),
             ) => Err(signal),
             (Ok(value), Ok(())) => Ok(value),
             (Err(signal), _) => Err(signal),
