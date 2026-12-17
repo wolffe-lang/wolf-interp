@@ -243,6 +243,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // `err.propagate`; `rows/negative/open_into_closed.lu`, tagged
         // `err.rows.open`).
         "E0602" => ["err.propagate", "err.rows.open"].as_slice(),
+        "E0605" => ["err.rows.inferred"].as_slice(),
         // #189 (wolf-interp#179's errdefer half): `errdefer` in a function
         // whose declared result carries no row is decided from the
         // signature at resolve, E0607 at the keyword

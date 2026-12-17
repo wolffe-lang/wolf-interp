@@ -145,7 +145,7 @@ fn a_mut_argument_inside_an_interpolation_leaves_no_stale_tag() {
          \x20   n\n\
          }\n\
          \n\
-         pub fn nth[T](xs: List[T], i: int) -> !T {\n\
+         pub fn nth[T](xs: List[T], i: int) -> T ! {OutOfBounds} {\n\
          \x20   var n = 0\n\
          \x20   for x in xs {\n\
          \x20       if n == i { return x }\n\
@@ -154,7 +154,7 @@ fn a_mut_argument_inside_an_interpolation_leaves_no_stale_tag() {
          \x20   OutOfBounds\n\
          }\n\
          \n\
-         pub fn pop[T](mut xs: List[T]) -> !T {\n\
+         pub fn pop[T](mut xs: List[T]) -> T ! {Empty, OutOfBounds} {\n\
          \x20   let count = len(xs)\n\
          \x20   if count == 0 { return Empty }\n\
          \x20   let last = nth(xs, count - 1)?\n\
@@ -178,7 +178,7 @@ fn a_mut_argument_inside_an_interpolation_leaves_no_stale_tag() {
          \x20   items = rebuilt\n\
          }\n\
          \n\
-         pub fn last[T](xs: List[T]) -> !T {\n\
+         pub fn last[T](xs: List[T]) -> T ! {OutOfBounds} {\n\
          \x20   nth(xs, len(xs) - 1)\n\
          }\n",
     );
