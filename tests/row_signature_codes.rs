@@ -83,3 +83,40 @@ fn matching_nested_payloads_merge() {
     let result = frontend::observe(&corpus("nested_row_merge_payload"), None);
     assert_eq!(result.verdict, Verdict::Exit(0));
 }
+
+/// The exported `open` delegates to `secret`, whose row is empty. As a
+/// member file it must resolve on its own, and cannot complete typecheck
+/// on this machine. Neither observation is a public-row diagnostic.
+#[test]
+fn a_public_forwarder_with_no_inferred_tags_still_resolves() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(wolf_interp::upstream_root())
+        .join("corpus/resolve/private/vault/keys.lu");
+    let source = std::fs::read(path).unwrap();
+    for (phase, verdict) in [
+        (Phase::Resolve, Verdict::Pass),
+        (Phase::Typecheck, Verdict::Unsupported),
+        (Phase::Mem, Verdict::Unsupported),
+        (Phase::Wir, Verdict::Unsupported),
+    ] {
+        let result = frontend::observe(&source, Some(phase));
+        assert_eq!(result.verdict, verdict);
+        assert_eq!(result.phase_reached, Phase::Resolve);
+    }
+}
+
+#[test]
+fn a_public_forwarder_with_a_known_failure_is_e0605() {
+    let source = b"fn secret(flag: bool) -> !int { if flag { return Bad }; 41 }\npub fn open(flag: bool) -> !int { secret(flag) }\n";
+    let result = frontend::observe(source, Some(Phase::Resolve));
+    assert_eq!(result.verdict, Verdict::Fail("E0605".into()));
+    let [start, end] = result.diagnostics[0].span;
+    assert_eq!(&source[start as usize..end as usize], b"open");
+}
+
+#[test]
+fn a_public_forwarder_with_an_unknown_row_is_not_guessed() {
+    let source = b"pub fn apply(f: fn() -> !int) -> !int { f() }\n";
+    let result = frontend::observe(source, Some(Phase::Resolve));
+    assert_eq!(result.verdict, Verdict::Pass);
+}
