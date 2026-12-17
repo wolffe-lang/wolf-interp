@@ -2126,16 +2126,13 @@ fn findings(program: &Program) -> Vec<Finding> {
                 generic_names: Vec::new(),
             };
             for item in &unit.unit.items {
-                // [gram.item.fn]: an exported failure set must be declared.
-                // A `!T` signature alone is not proof: the body may infer
-                // an empty set, or reach a call this reader cannot type.
+                // [gram.item.fn]: only private functions infer their error
+                // row. An explicit layer on `!T` still states a row.
                 if let ItemKind::Fn(decl) = &item.kind
                     && item.visibility.as_ref().is_some_and(|v| !v.package_only)
                     && let Some(ret) = &decl.ret
                     && crate::rowinfer::inferred_ok(ret).is_some()
                     && width_row_of(&ret.ty, ret.row.as_ref()).is_none()
-                    && crate::rowinfer::row_of(program, &module.name, &decl.name.name)
-                        .is_some_and(|tags| !tags.is_empty())
                 {
                     scope.findings.push(Finding::Diag(Diag::new(
                         "E0605", decl.name.span, "gram.item.fn",
