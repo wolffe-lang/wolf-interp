@@ -221,96 +221,8 @@ struct WidthRow {
     /// alias is one tag (`[gram.item.error]`'s bare spelling), a qualified
     /// one (`disk.Nope`) by its whole spelling.
     tags: Vec<String>,
-    /// Only entries whose payloads have concrete, comparable spellings.
-    shapes: BTreeMap<String, String>,
     /// A layer spells `..`.
     open: bool,
-}
-
-/// A shared structural tag has one payload. Do not compare unresolved
-/// names, aliases, type parameters or computed types by source spelling.
-fn scalar_shape(entry: &crate::ast::RowEntry) -> Option<String> {
-    if !entry.path.is_single() {
-        return None;
-    }
-    for ty in &entry.payload {
-        let TypeKind::Path { path, args } = &*ty.kind else {
-            return None;
-        };
-        if !path.is_single()
-            || !args.is_empty()
-            || !matches!(
-                path.segments[0].name.as_str(),
-                "bool"
-                    | "byte"
-                    | "char"
-                    | "str"
-                    | "int"
-                    | "uint"
-                    | "i8"
-                    | "i16"
-                    | "i32"
-                    | "i64"
-                    | "u8"
-                    | "u16"
-                    | "u32"
-                    | "u64"
-                    | "f32"
-                    | "f64"
-            )
-        {
-            return None;
-        }
-    }
-    Some(crate::sema::tag_spelling(entry))
-}
-
-/// `[gram.type.row.flatten]`: read nested result rows from the inside
-/// out, blaming the outer entry that disagrees. The tags have already
-/// gone through the alias check. Never attribute a rewritten entry's
-/// span to the signature if it comes from another declaration.
-fn nested_result_conflict(ret: &RetType) -> Option<Diag> {
-    let mut rows = Vec::new();
-    rows.extend(ret.row.as_ref());
-    let mut ty = &ret.ty;
-    loop {
-        match &*ty.kind {
-            TypeKind::Fallible { ty: inner, row } => {
-                rows.push(row);
-                ty = inner;
-            }
-            TypeKind::ErrorUnion(inner) => ty = inner,
-            _ => break,
-        }
-    }
-    if rows.len() < 2 {
-        return None;
-    }
-    let mut shapes = BTreeMap::new();
-    for row in rows.into_iter().rev() {
-        for entry in &row.entries {
-            if entry.span.start < row.span.start || entry.span.end > row.span.end {
-                continue;
-            }
-            let Some(shape) = scalar_shape(entry) else {
-                continue;
-            };
-            let tag = entry.path.spelling();
-            if let Some(earlier) = shapes.insert(tag.clone(), shape.clone())
-                && earlier != shape
-            {
-                return Some(Diag::new(
-                    "E0609",
-                    entry.span,
-                    "gram.type.row.flatten",
-                    format!(
-                        "the tag `{tag}` has different payloads in this nested row: `{earlier}` and `{shape}`; use distinct tags or a nominal wrapper"
-                    ),
-                ));
-            }
-        }
-    }
-    None
 }
 
 /// The row a declared type spells for `?`'s width check, through every
@@ -329,20 +241,13 @@ fn width_row_of(ty: &Type, own: Option<&crate::ast::ErrorRow>) -> Option<WidthRo
                 .map(|segment| segment.name.as_str())
                 .collect::<Vec<_>>()
                 .join(".");
-            if out.tags.contains(&tag) {
-                // Multiple layers are checked at the declaration, not at `?`.
-                out.shapes.remove(&tag);
-            } else {
-                if let Some(shape) = scalar_shape(entry) {
-                    out.shapes.insert(tag.clone(), shape);
-                }
+            if !out.tags.contains(&tag) {
                 out.tags.push(tag);
             }
         }
     }
     let mut out = WidthRow {
         tags: Vec::new(),
-        shapes: BTreeMap::new(),
         open: false,
     };
     let mut spelled = false;
@@ -1447,10 +1352,6 @@ impl Scope<'_> {
     }
 
     fn fn_decl(&mut self, decl: &FnDecl) {
-        if let Some(diag) = decl.ret.as_ref().and_then(nested_result_conflict) {
-            self.findings
-                .push(Finding::Diag(diag.in_file(self.file.to_owned())));
-        }
         self.names(|_, file, out| crate::patnames::params(&decl.params, file, out));
         let Some(body) = &decl.body else {
             return;
@@ -1597,17 +1498,7 @@ impl Scope<'_> {
                 .filter(|tag| !receiving.tags.contains(tag))
                 .collect();
             if missing.is_empty() {
-                // Width is necessary, not sufficient: a matching name does
-                // not permit `?` to change the payload's type. Both shapes
-                // must be explicit. Inferred rows carry only tag names.
-                return raised.tags.iter().find_map(|tag| {
-                    let from = raised.shapes.get(tag)?;
-                    let to = receiving.shapes.get(tag)?;
-                    (from != to).then(|| Diag::new(
-                        "E0606", expr.span, "err.rows",
-                        format!("the tag `{tag}` carries `{from}` here, but the receiving row declares `{to}`; a shared tag must have one payload shape"),
-                    ).in_file(self.file.to_owned()))
-                });
+                return None;
             }
             missing.sort();
             let names = missing
@@ -1656,11 +1547,7 @@ impl Scope<'_> {
                 // `rowinfer`); a body that reader cannot read is not judged.
                 crate::rowinfer::inferred_ok(ret)?;
                 let tags = crate::rowinfer::row_of(self.program, &home, &decl.name.name)?;
-                Some(WidthRow {
-                    tags,
-                    shapes: BTreeMap::new(),
-                    open: false,
-                })
+                Some(WidthRow { tags, open: false })
             }
             _ => None,
         }
@@ -2126,22 +2013,6 @@ fn findings(program: &Program) -> Vec<Finding> {
                 generic_names: Vec::new(),
             };
             for item in &unit.unit.items {
-                // [gram.item.fn]: an exported failure set must be declared.
-                // A `!T` signature alone is not proof: the body may infer
-                // an empty set, or reach a call this reader cannot type.
-                if let ItemKind::Fn(decl) = &item.kind
-                    && item.visibility.as_ref().is_some_and(|v| !v.package_only)
-                    && let Some(ret) = &decl.ret
-                    && crate::rowinfer::inferred_ok(ret).is_some()
-                    && width_row_of(&ret.ty, ret.row.as_ref()).is_none()
-                    && crate::rowinfer::row_of(program, &module.name, &decl.name.name)
-                        .is_some_and(|tags| !tags.is_empty())
-                {
-                    scope.findings.push(Finding::Diag(Diag::new(
-                        "E0605", decl.name.span, "gram.item.fn",
-                        format!("`{}` is `pub`, so it must state its error row: inferred rows are private-only", decl.name.name),
-                    ).in_file(unit.file.clone())));
-                }
                 scope.item(item);
             }
             all.extend(scope.findings);

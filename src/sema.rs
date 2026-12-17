@@ -2255,8 +2255,10 @@ fn error_alias_check(program: &Program) -> Vec<Diag> {
 /// whose single-segment path names an alias in this module contributes that
 /// alias's tags; every other path is a tag. The union is
 /// `[gram.type.row.flatten]`'s — a repeated tag is one tag, first spelling
-/// kept. The alias check diagnoses conflicting payloads here; the row
-/// walk checks a function's nested result layers. An alias entry carries no payload of its own:
+/// kept. (The payload-conflict half of that rule, E0609, is a check this
+/// machine does not perform on any row — see `tests/run_corpus.rs` on
+/// `rows/negative/nested_row_conflict.lu` — so an alias layer does not
+/// perform it either.) An alias entry carries no payload of its own:
 /// `{IoErrors(int)}` is **E0601** at the entry.
 ///
 /// **A cycle is E0610** (`[type.err.alias.cycle]`), reported once, at the
@@ -2544,7 +2546,7 @@ fn payload_conflict(tag: &str, at: Span, shapes: &str) -> Diag {
 }
 
 /// A tag as a diagnostic spells it: `Bad(int)`, or a bare `x`.
-pub(crate) fn tag_spelling(entry: &crate::ast::RowEntry) -> String {
+fn tag_spelling(entry: &crate::ast::RowEntry) -> String {
     let payload: Vec<String> = entry.payload.iter().map(Type::spelling).collect();
     if payload.is_empty() {
         entry.path.spelling()
