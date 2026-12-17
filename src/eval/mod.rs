@@ -2705,6 +2705,33 @@ impl Machine {
         }
     }
 
+    /// The read half's consult at an element read that walks no path (#232):
+    /// the element an index read picks out of a container value (`xs[i]`,
+    /// `m[k]`) and the one `get`, `first`, `last` and `pop` answer —
+    /// `[mem.list.pop]`'s reads, the subscript's twins. A path read consults
+    /// its target's own home ([`Machine::freed_region_on_read`]); this is the
+    /// same consult for the element in hand, and only its own home: a `Freed`
+    /// one is the `[mem.region.intra.2]` access fault, the dynamic
+    /// counterpart of the compiler's E1010. Frozen data reads clean forever
+    /// (`[mem.region.edge.imm]`), and the consult is free until a region has
+    /// been freed or frozen. Handing a value over without reading it — a
+    /// binding, `Map.remove`, a receive — consults nothing: the read that
+    /// follows does.
+    pub(crate) fn check_home_read(
+        &mut self,
+        value: &Value,
+        what: impl FnOnce() -> String,
+        span: Span,
+    ) -> EResult<()> {
+        let Some(id) = value.home() else {
+            return Ok(());
+        };
+        if !self.region_teeth() || self.store().state(id) != Some(RegionState::Freed) {
+            return Ok(());
+        }
+        self.region_freed_fault(&what(), id, span)
+    }
+
     /// the callee-side write barrier (`[mem.tier0.mode.read]`): the span of
     /// the read-mode parameter `path` writes through, when it writes through
     /// one. The `take` barrier asks the same question (wolf-lang#358: a `read`
