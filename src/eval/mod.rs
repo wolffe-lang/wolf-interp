@@ -5347,59 +5347,6 @@ impl Machine {
         self.consume_place(&path, inner.span)
     }
 
-    /// A field initializer has a numeric context before the field is ever
-    /// read ([type.numlit]). Look up the declaration at the construction
-    /// site, not in the module of a later reader of the value.
-    fn integer_field(&self, path: &crate::ast::Path, field: &str) -> Option<IntTy> {
-        let program = &self.shared.program;
-        let current = &self.frames.last()?.module;
-        let def = match path.segments.as_slice() {
-            [name] => program.lookup(current, &name.name, false)?,
-            [module, name] if program.modules.get(current)?.uses.contains(&module.name) => {
-                program.lookup(&module.name, &name.name, true)?
-            }
-            _ => return None,
-        };
-        let Def::Struct(def) = def else { return None };
-        let ty = &def.fields.iter().find(|f| f.name.name == field)?.ty;
-        // An unresolved type parameter is not the default integer type.
-        crate::lint::int_spelling(ty)?;
-        int_of_type(ty)
-    }
-
-    fn field_initializer(
-        &mut self,
-        path: &crate::ast::Path,
-        field: &crate::ast::FieldInit,
-    ) -> EResult<Value> {
-        let expr = &field.value;
-        if is_int_term(expr)
-            && let Some(ty) = self.integer_field(path, &field.name.name)
-        {
-            return self.eval_int_expected(expr, ty);
-        }
-        // Preserve the ordinary consume path for places and shorthand.
-        let value = self.eval_for_init(expr)?;
-        if let Value::Int(v, at) = value
-            && at.literal
-            && let Some(ty) = self.integer_field(path, &field.name.name)
-        {
-            if !ty.holds(v) {
-                return self.fault(
-                    TrapKind::Overflow,
-                    Rule::ArithChecked,
-                    expr.span,
-                    format!(
-                        "the literal {v} is outside `{}`, the field's type",
-                        ty.name()
-                    ),
-                );
-            }
-            return Ok(Value::Int(v, ty));
-        }
-        Ok(value)
-    }
-
     /// Evaluates an initializer: a bare place expression *moves*.
     fn eval_for_init(&mut self, expr: &Expr) -> EResult<Value> {
         match self.live_place(expr)? {
@@ -6349,7 +6296,7 @@ impl Machine {
                     // `Point { x }` is `Point { x: x }` (wolf-interp#159): a
                     // bare place initializes the field by moving, or copying
                     // a `Copy` value, either way it is spelled.
-                    let value = self.field_initializer(path, field)?;
+                    let value = self.eval_for_init(&field.value)?;
                     built.push((field.name.name.clone(), Slot::live(value)));
                 }
                 // `[mem.model.order]`: struct-literal fields evaluate in
