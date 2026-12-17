@@ -15,10 +15,8 @@
 //! `corpus/memory/list_copy_within*.lu`). Each row is judged against its own
 //! header as the corpus run judges a row (`ledger::judge`): the run rows and
 //! the E1017 rows match, and the E1001 and E1013 rows answer with their
-//! `[conf.trap.map]` counterparts. One run row, `_struct`, also meets the open
-//! #173 in its checksum loop, which is not this method's; it is run as written
-//! and with that one binding declared. The rows reach the corpus run itself at
-//! the next pin bump.
+//! `[conf.trap.map]` counterparts. The struct row runs both as written and
+//! with an explicit type on its checksum accumulator (#173).
 
 use std::path::Path;
 
@@ -213,13 +211,7 @@ fn every_overlap_and_edge_copies_as_through_a_temporary() {
     );
 }
 
-/// The struct row's checksum, `print_of`, starts `var h = 0` and then
-/// assigns `h` an `int` expression. The compiler types `h` `int` from that
-/// later use (`[type.numlit.value]`); this machine keeps the literal's `i32`
-/// (the open #173), so `h * 131` overflows before the first line prints. That
-/// is the row as written, below. Here the row runs with that one binding
-/// declared `int`, which is the type the compiler gives it, so every element
-/// type's copy is still checked against the header's answer.
+/// The explicitly typed control for the unannotated checksum below.
 #[test]
 fn every_storage_free_element_type_is_copied() {
     let row = observe_edited(
@@ -248,27 +240,22 @@ fn every_storage_free_element_type_is_copied() {
     );
 }
 
-/// The struct row as written: the open #173 traps `overflow` in its
-/// checksum, at `h * 131`, before anything prints. A mismatch by the ledger,
-/// and not this method's: when #173 lands this test turns red and the row
-/// answers its header.
+/// The unedited accumulator is typed by its later uses, not by the
+/// literal alone. Check all six lines against the independent header.
 #[test]
-fn the_struct_row_as_written_meets_the_open_literal_default_divergence() {
+fn the_struct_checksum_as_written_matches_the_header() {
     let row = observe("list_copy_within_struct");
     assert_eq!(
         row.record.verdict.to_string(),
-        "trap(overflow)",
+        "exit(0)",
         "{:?}",
         row.record
     );
-    assert_eq!(row.seen.stdout, "");
-    assert_eq!(
-        row.record.extensions.get("x-trap-span"),
-        Some(&serde_json::json!(span_of(&row.source, "h * 131"))),
-        "{:?}",
-        row.record
+    assert!(
+        matches!(row.judgement, Judgement::Match(_)),
+        "{}",
+        row.judgement
     );
-    assert!(row.judgement.is_mismatch(), "{}", row.judgement);
 }
 
 #[test]
