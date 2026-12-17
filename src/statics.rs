@@ -24,7 +24,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::ast::{BindingKind, Block, Expr, ExprKind, Item, ItemKind, PatKind, StmtKind, TypeKind};
+use crate::ast::{BindingKind, Block, Expr, ExprKind, Item, ItemKind, StmtKind, TypeKind};
 use crate::diag::{Diag, Span};
 use crate::rowmatch::{Child, each_child_with_blocks};
 use crate::sema::{Def, Module, Program};
@@ -390,31 +390,6 @@ pub fn not_static_data(program: &Program) -> Option<String> {
                      module state holds the integers (and `wrapping[T]` of one), `byte`, `bool` \
                      and the floats (and `str` in a `const` or `let`) at this cut"
                 ));
-            }
-        }
-        // Only single names enter `module.bindings`. Check destructuring
-        // items at their declaration too, before an unregistered name can
-        // resolve as an error tag or a variant in a running program.
-        for unit in &module.units {
-            for item in &unit.unit.items {
-                if let ItemKind::Binding(binding) = &item.kind
-                    && matches!(
-                        &*binding.pattern.kind,
-                        PatKind::Tuple(_) | PatKind::Struct { .. } | PatKind::At { .. }
-                    )
-                    && let Some(ty) = &binding.ty
-                    && !static_data(binding.kind, ty)
-                {
-                    let span = binding.pattern.span;
-                    let pattern = unit
-                        .source
-                        .get(span.start..span.end)
-                        .unwrap_or("destructuring pattern");
-                    return Some(format!(
-                        "module binding `{pattern}` is not static data ([mem.static.3]): \
-                         module items may only be scalars; destructure the aggregate inside a function"
-                    ));
-                }
             }
         }
     }
