@@ -117,3 +117,12 @@ fn main() { let text = "word"; let s = S { text }; print("{s.text}") }"#,
         "word\n",
     );
 }
+
+#[test]
+fn a_field_literal_must_fit_its_width_before_wrapping_arithmetic() {
+    let result = frontend::observe(
+        b"struct S { n: wrapping[u8] }\nfn main() { let s = S { n: 256 } }",
+        None,
+    );
+    assert_eq!(result.verdict, Verdict::Trap(TrapKind::Overflow));
+}
