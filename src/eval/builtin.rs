@@ -5055,6 +5055,7 @@ pub(crate) fn error_value(name: &str, tag: &str) -> Value {
         tag: tag.to_owned(),
         payload: Vec::new(),
         enum_variant: false,
+        enum_module: None,
         row: declared_row(name)
             .iter()
             .map(|tag| (*tag).to_owned())
@@ -5080,6 +5081,7 @@ fn error(tag: &str) -> Value {
         tag: tag.to_owned(),
         payload: Vec::new(),
         enum_variant: false,
+        enum_module: None,
         row: Vec::new(),
     }))
 }
