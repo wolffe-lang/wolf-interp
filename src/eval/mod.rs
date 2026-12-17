@@ -856,7 +856,7 @@ impl Machine {
         let store = Store::new();
         let region_teeth = store.teeth();
         // #276 (wolf-interp#273): the machine runs its own copy of the
-        // program, whose certain `wrapping` counters are annotated
+        // program, whose inferred integer counters are annotated
         // (`crate::numinfer`) — after every static check read the program as
         // written.
         let mut owned = program.clone();
