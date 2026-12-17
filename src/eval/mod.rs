@@ -2705,33 +2705,6 @@ impl Machine {
         }
     }
 
-    /// The read half's consult at an element read that walks no path (#232):
-    /// the element an index read picks out of a container value (`xs[i]`,
-    /// `m[k]`) and the one `get`, `first`, `last` and `pop` answer —
-    /// `[mem.list.pop]`'s reads, the subscript's twins. A path read consults
-    /// its target's own home ([`Machine::freed_region_on_read`]); this is the
-    /// same consult for the element in hand, and only its own home: a `Freed`
-    /// one is the `[mem.region.intra.2]` access fault, the dynamic
-    /// counterpart of the compiler's E1010. Frozen data reads clean forever
-    /// (`[mem.region.edge.imm]`), and the consult is free until a region has
-    /// been freed or frozen. Handing a value over without reading it — a
-    /// binding, `Map.remove`, a receive — consults nothing: the read that
-    /// follows does.
-    pub(crate) fn check_home_read(
-        &mut self,
-        value: &Value,
-        what: impl FnOnce() -> String,
-        span: Span,
-    ) -> EResult<()> {
-        let Some(id) = value.home() else {
-            return Ok(());
-        };
-        if !self.region_teeth() || self.store().state(id) != Some(RegionState::Freed) {
-            return Ok(());
-        }
-        self.region_freed_fault(&what(), id, span)
-    }
-
     /// the callee-side write barrier (`[mem.tier0.mode.read]`): the span of
     /// the read-mode parameter `path` writes through, when it writes through
     /// one. The `take` barrier asks the same question (wolf-lang#358: a `read`
@@ -6792,49 +6765,8 @@ impl Machine {
         }
     }
 
-    /// The first `Freed` home rendering `value` reads (#232). An
-    /// interpolation copies every byte of its operand (`[mem.region.escape]`:
-    /// "the operands' bytes are copied, not shared"), so it reads the
-    /// operand's own home and, through a list, a map, a struct, a tuple or an
-    /// error payload, every part's. The walk costs what the rendering costs,
-    /// and nothing until a region has been freed or frozen.
-    fn freed_home_rendered(&self, value: &Value) -> Option<RegionId> {
-        fn walk(store: &Store, value: &Value) -> Option<RegionId> {
-            if let Some(id) = value.home()
-                && store.state(id) == Some(RegionState::Freed)
-            {
-                return Some(id);
-            }
-            match value {
-                Value::List(items, _, _) => items.iter().find_map(|slot| walk(store, &slot.value)),
-                Value::Map(pairs, _) => pairs
-                    .iter()
-                    .find_map(|(key, slot)| walk(store, key).or_else(|| walk(store, &slot.value))),
-                Value::Struct { fields, .. } => {
-                    fields.iter().find_map(|(_, slot)| walk(store, &slot.value))
-                }
-                Value::Tuple(slots) => slots.iter().find_map(|slot| walk(store, &slot.value)),
-                Value::Error(error) => error.payload.iter().find_map(|part| walk(store, part)),
-                _ => None,
-            }
-        }
-        if !self.region_teeth() {
-            return None;
-        }
-        walk(&self.store(), value)
-    }
-
     fn eval_interp(&mut self, interp: &Interpolation) -> EResult<String> {
         let value = self.eval(&interp.expr)?;
-        // A value that sits in no place — a received payload, `remove`'s
-        // answer — is first read here, where its bytes are copied (#232).
-        if let Some(id) = self.freed_home_rendered(&value) {
-            return self.region_freed_fault(
-                "the operand this interpolation copies",
-                id,
-                interp.expr.span,
-            );
-        }
         let Some(parts) = &interp.format else {
             return Ok(value.to_string());
         };
