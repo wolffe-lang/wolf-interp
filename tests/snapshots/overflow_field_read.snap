@@ -5,6 +5,6 @@ program: overflow_field_read.lu
 trap:    overflow
 clause:  [arith.checked]
 rule:    ArithChecked
-message: the literal 4294967294 is outside `i32`, the binding's type — checked arithmetic traps in every profile (X3)
+message: `*` produced 4294967294, outside `i32` — checked arithmetic traps in every profile (X3); spell intended overflow `wrapping[i32]`
 at:      15:13 `g.level * 2`
 because: (single-span fault)

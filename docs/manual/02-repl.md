@@ -23,7 +23,7 @@ regions:
   #0 `program` arena state=open objects=0
   #1 `-` rc state=suspended objects=1
 wolf> cfg.limit
-42 : i32
+42 : i64
 wolf> :type cfg
 Config
 wolf> let s = "wolf"
@@ -45,6 +45,8 @@ Worth noticing in that transcript:
 
 - Creating a region does not open it. `region(rc)` shows up in `:regions`
   as `suspended`, and the `in r { … }` window allocated one object into it.
+- The prompt prints the declared `int` field as `i64`, its signed 64-bit
+  representation. With no declared type, `2 + 3` still defaults to `i32`.
 - Reading `s` after the move traps, with both spans: the read, and the
   move it conflicts with. The value lives on in `t`.
 - A trap does not end the session (`[repl.trap.alive]`). The world is
