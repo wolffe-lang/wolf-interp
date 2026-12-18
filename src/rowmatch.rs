@@ -1304,15 +1304,6 @@ pub(crate) fn each_child_with_blocks<'a>(expr: &'a Expr, v: &mut dyn FnMut(Child
 /// declared, when it declared one (#356).
 type LocalEntry = (String, Option<Known>, Option<Type>);
 
-/// The innermost named function, only when its declared result is plain.
-/// `else` and ordinary blocks never change this target. A closure does.
-struct PlainTarget {
-    name: String,
-    signature: Span,
-    nested: bool,
-    omitted: bool,
-}
-
 /// The walk's view of one module: what resolves a callee and names an enum.
 struct Scope<'a> {
     program: &'a Program,
@@ -1332,7 +1323,6 @@ struct Scope<'a> {
     /// where this reader does not judge one (an inferred or open row, a
     /// closure, an `else`, a `scope`, `when` or `spawn` body).
     receiving: Vec<Option<(String, WidthRow)>>,
-    plain_target: Option<PlainTarget>,
     /// The generic parameters in scope here — the enclosing `impl`'s and
     /// `fn`s' — innermost last. A row entry that names one is a polymorphic
     /// tail (`-> int ! {TooBig(int), E}`, `generics/two_level_raise.lu`), not
@@ -1483,39 +1473,9 @@ impl Scope<'_> {
             .and_then(|ret| width_row_of(&ret.ty, ret.row.as_ref()))
             .filter(|row| !row.open && !self.names_a_generic(row))
             .map(|row| (decl.name.name.clone(), row));
-        let outer = self.plain_target.take();
-        // An opaque alias may stand for an error union. Do not diagnose
-        // it as plain solely because no `!` occurs at the use site.
-        let may_alias_row = decl.ret.as_ref().is_some_and(|ret| {
-            let TypeKind::Path { path, .. } = &*ret.ty.kind else {
-                return false;
-            };
-            match path.segments.as_slice() {
-                [item] => {
-                    matches!(
-                        self.module.items.get(&item.name),
-                        Some((Def::Opaque("type"), _))
-                    ) || self.module.uses.contains(&item.name)
-                }
-                [module, item] => !matches!(
-                    self.program.lookup(&module.name, &item.name, true),
-                    Some(Def::Struct(_) | Def::Opaque("enum"))
-                ),
-                _ => true,
-            }
-        });
-        if !can_fail(decl) && !may_alias_row {
-            self.plain_target = Some(PlainTarget {
-                name: decl.name.name.clone(),
-                signature: decl.ret.as_ref().map_or(decl.name.span, |ret| ret.span),
-                nested: !self.receiving.is_empty(),
-                omitted: decl.ret.is_none(),
-            });
-        }
         self.receiving.push(receiving);
         self.block(body);
         self.receiving.pop();
-        self.plain_target = outer;
         self.generic_names.truncate(mark);
         self.locals.pop();
     }
@@ -1619,36 +1579,6 @@ impl Scope<'_> {
     /// builtin's row, a method call, anything else is never judged, and
     /// neither is a row that still spells an alias by name.
     fn try_row_check(&self, expr: &Expr, operand: &Expr) -> Option<Diag> {
-        if self.plain_operand(operand) {
-            return Some(
-                Diag::new(
-                    "E0603",
-                    expr.span,
-                    "err.propagate",
-                    "`?` needs a fallible operand; this value has no error row. Remove the `?`.",
-                )
-                .in_file(self.file.to_owned()),
-            );
-        }
-        if let Some(target) = &self.plain_target {
-            let row = self.fallible_of_expr(operand)?;
-            let name = &target.name;
-            let note = if target.nested {
-                format!("handle the error inside `{name}` with `else`")
-            } else if row.open || row.tags.is_empty() {
-                format!("make `{name}` fallible or handle the operation with `else`")
-            } else {
-                let result = if target.omitted { "-> () " } else { "" };
-                format!(
-                    "make `{name}` fallible: `{result}! {}` or handle the operation with `else`",
-                    row.render()
-                )
-            };
-            return Some(Diag::new("E0604", expr.span, "err.propagate",
-                format!("`?` propagates an error, but `{name}` cannot fail: its signature declares no error row"))
-                .with_help(crate::diag::Help { span: target.signature, note })
-                .in_file(self.file.to_owned()));
-        }
         let (function, receiving) = self.receiving.last()?.as_ref()?;
         let raised = self.operand_width_row(operand)?;
         if self.spells_an_alias(receiving) || self.spells_an_alias(&raised) {
@@ -1692,41 +1622,6 @@ impl Scope<'_> {
             )
         };
         Some(Diag::new("E0602", expr.span, "err.rows", message).in_file(self.file.to_owned()))
-    }
-
-    /// Absence of row information is not proof of a plain operand. In
-    /// particular, an unknown call or an alias might carry an error row.
-    fn plain_operand(&self, operand: &Expr) -> bool {
-        fn plain(ty: &Type) -> bool {
-            match &*ty.kind {
-                TypeKind::Path { path, .. } => {
-                    path.is_single() && VALUE_TYPES.contains(&path.segments[0].name.as_str())
-                }
-                TypeKind::Fallible { .. } | TypeKind::ErrorUnion(_) => false,
-                _ => true,
-            }
-        }
-        match &*operand.kind {
-            ExprKind::Int(_)
-            | ExprKind::Float(_)
-            | ExprKind::Bool(_)
-            | ExprKind::Str(_)
-            | ExprKind::Char(_) => true,
-            ExprKind::Group(inner) => self.plain_operand(inner),
-            ExprKind::Path(_) => self.declared(operand).as_ref().is_some_and(plain),
-            ExprKind::Call { callee, .. } => {
-                let ExprKind::Path(path) = &*callee.kind else {
-                    return false;
-                };
-                !self.shadowed(&path.segments[0].name)
-                    && callee_decl(self.program, &self.module.name, path).is_some_and(
-                        |(_, decl)| {
-                            !can_fail(decl) && decl.ret.as_ref().is_none_or(|ret| plain(&ret.ty))
-                        },
-                    )
-            }
-            _ => false,
-        }
     }
 
     /// The row `?`'s operand can raise, when this reader knows it
@@ -1891,11 +1786,9 @@ impl Scope<'_> {
                     let known = param.ty.as_ref().and_then(known_of_type);
                     self.declare_typed(&param.name.name, known, param.ty.clone());
                 }
-                let outer = self.plain_target.take();
                 self.receiving.push(None);
                 self.expr(body);
                 self.receiving.pop();
-                self.plain_target = outer;
                 self.locals.pop();
             }
             ExprKind::For {
@@ -2230,7 +2123,6 @@ fn findings(program: &Program) -> Vec<Finding> {
                 findings: Vec::new(),
                 index: &index,
                 receiving: Vec::new(),
-                plain_target: None,
                 generic_names: Vec::new(),
             };
             for item in &unit.unit.items {
