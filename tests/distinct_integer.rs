@@ -141,3 +141,36 @@ fn an_ordinary_wrapping_field_still_wraps() {
         Verdict::Exit(0)
     );
 }
+
+#[test]
+fn a_fitting_pattern_still_needs_a_base_scrutinee() {
+    refused(
+        "fn main() -> int { let x = 1 as Col; match x { 7 => 2, _ => 0 } }",
+        "E0401",
+        "7",
+    );
+}
+
+#[test]
+fn an_explicit_return_needs_the_cast() {
+    refused("fn make() -> Col { return 7 }\nfn main() {}", "E0401", "7");
+}
+
+#[test]
+fn out_of_range_precedes_the_next_conversion() {
+    refused("fn main() -> int { (300 as Col) as int }", "E0415", "300");
+}
+
+#[test]
+fn a_grouped_hex_literal_is_checked_at_its_digits() {
+    refused("fn main() { let x = (0x1_00) as Col }", "E0415", "0x1_00");
+}
+
+#[test]
+fn a_signed_minimum_fits() {
+    let source =
+        b"type Small = distinct i8\nfn main() { let x = -128 as Small; print(\"{x as i8}\") }";
+    let result = frontend::observe(source, None);
+    assert_eq!(result.verdict, Verdict::Exit(0));
+    assert_eq!(result.stdout, b"-128\n");
+}
