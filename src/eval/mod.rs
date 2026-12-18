@@ -11422,6 +11422,26 @@ impl Machine {
                 }
             }
             Value::Int(v, from) => {
+                // `[type.numlit.adopt]`: an explicit adapter cast supplies
+                // the base width; a valid u32 need not fit the i32 default.
+                if from.literal
+                    && let Some(frame) = self.frames.last()
+                    && let Some(base) = crate::rowmatch::adapter::literal_base(
+                        &self.shared.program,
+                        &frame.module,
+                        ty,
+                    )
+                {
+                    if !base.holds(v) {
+                        return self.fault(
+                            TrapKind::Overflow,
+                            Rule::ArithChecked,
+                            span,
+                            format!("{v} is outside `{}`, the base of `{target}`", base.name()),
+                        );
+                    }
+                    return Ok(Value::Int(v, base));
+                }
                 if target == "str" {
                     return unsupported(
                         "`as` does not bridge numbers and `str` (the compiler's E0805); \
