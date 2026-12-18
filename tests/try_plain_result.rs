@@ -24,7 +24,15 @@ fn refused(source: &str, target: &str, site: &str) {
         let diag = result.detail.expect("a refusal carries a human diagnostic");
         assert!(diag.message.contains(target), "{}", diag.message);
         let help = diag.help.expect("the signature or handler fix");
-        assert!(help.note.contains("fallible"), "{}", help.note);
+        if target == "inner" {
+            assert!(help.note.contains("else"), "{}", help.note);
+            assert!(!diag.message.contains("main"));
+        } else {
+            assert!(help.note.contains("fallible"), "{}", help.note);
+        }
+        if target == "render" {
+            assert!(help.note.contains("! {io, not_found}"), "{}", help.note);
+        }
         assert!(result.stdout.is_empty());
     }
 }
@@ -157,5 +165,44 @@ fn the_defer_diagnostic_still_wins() {
     checked(
         r#"fn main() { defer { let v = read("cfg")? } }"#,
         Verdict::Fail("E0611".into()),
+    );
+}
+
+#[test]
+fn nested_omitted_result_owns_its_try() {
+    refused(
+        &format!("{DISK}fn main() {{ fn inner() {{ let n = read(\"x\")? }}; inner() }}"),
+        "inner",
+        "read(\"x\")?",
+    );
+}
+
+#[test]
+fn an_explicit_empty_row_is_checked_for_width() {
+    checked(
+        r#"fn render() -> int ! {} { read("cfg")? }
+fn main() -> int { render() else 0 }"#,
+        Verdict::Fail("E0602".into()),
+    );
+}
+
+#[test]
+fn a_plain_operand_is_not_a_missing_receiver() {
+    checked("fn main() -> int { 7? }", Verdict::Fail("E0603".into()));
+}
+
+#[test]
+fn a_known_plain_call_is_not_fallible() {
+    checked(
+        "fn answer() -> int { 7 }\nfn main() -> !int { answer()? }",
+        Verdict::Fail("E0603".into()),
+    );
+}
+
+#[test]
+fn a_local_closure_hides_a_fallible_item() {
+    checked(
+        "fn main() -> int { let read = fn() { 9 }; read() }",
+        Verdict::Exit(9),
     );
 }
