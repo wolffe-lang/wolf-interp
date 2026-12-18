@@ -71,13 +71,39 @@ fn an_omitted_result_has_no_row() {
     );
 }
 
+const NESTED_RESULT: &str = r#"fn main() -> !int {
+    fn inner() -> int { read("cfg")? }
+    inner()
+}"#;
+const NESTED_UNIT: &str = r#"fn main() {
+    fn inner() { let n = read("x")? }
+    inner()
+}"#;
+
+#[test]
+fn both_nested_functions_reach_the_resolver() {
+    for body in [NESTED_RESULT, NESTED_UNIT] {
+        let source = format!("{DISK}{body}");
+        let result = frontend::observe(source.as_bytes(), Some(Phase::Parse));
+        assert_eq!(result.verdict, Verdict::Pass, "{source}");
+        assert_eq!(result.phase_reached, Phase::Parse);
+    }
+}
+
+#[test]
+fn a_nested_plain_function_can_handle_the_error_locally() {
+    checked(
+        r#"fn main() -> int {
+    fn inner() -> int { read("cfg") else 0 }
+    inner()
+}"#,
+        Verdict::Exit(3),
+    );
+}
+
 #[test]
 fn a_nested_plain_function_does_not_borrow_the_outer_row() {
-    refused(
-        &format!("{DISK}fn main() -> !int {{ fn inner() -> int {{ read(\"cfg\")? }}; inner() }}"),
-        "inner",
-        "read(\"cfg\")?",
-    );
+    refused(&format!("{DISK}{NESTED_RESULT}"), "inner", "read(\"cfg\")?");
 }
 
 #[test]
@@ -170,11 +196,7 @@ fn the_defer_diagnostic_still_wins() {
 
 #[test]
 fn nested_omitted_result_owns_its_try() {
-    refused(
-        &format!("{DISK}fn main() {{ fn inner() {{ let n = read(\"x\")? }}; inner() }}"),
-        "inner",
-        "read(\"x\")?",
-    );
+    refused(&format!("{DISK}{NESTED_UNIT}"), "inner", "read(\"x\")?");
 }
 
 #[test]
