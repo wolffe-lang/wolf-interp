@@ -131,7 +131,7 @@ fn std_option_expect_traps_on_the_miss() {
 fn expect[T](v: T ! {none}, msg: str) -> T {
     v else |_| {
         assert(false, msg)
-        v?
+        loop {}
     }
 }
 
