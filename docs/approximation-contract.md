@@ -1678,3 +1678,17 @@ read as windows by the windows target, every one of its lines is `true`.
 `tests/ready_s290.rs` carries it byte for byte (wolf-lang `ead70b82`) beside
 rows for each step above, `busy` and `closed` on a loopback TCP stream and a
 Unix-domain stream included.
+
+### 6.25 An infallible function cannot propagate an error
+
+`e?` needs a function that can fail. A plain result, including an omitted
+result (`()`, `[type.fn.ret]`), has no row to receive the error. At resolve,
+report E0604 on the whole `e?` and name the function, even if this call
+would succeed. Do not return a tag as a successful value. Handle the row
+with `else` on the operation itself or give the function an error row.
+
+A declared row and an inferred `-> !T` row can receive errors. Their
+existing width and payload checks are unchanged. A nested function or
+closure owns its own propagation; an `else` does not intercept a `?`
+inside its operand (`[type.row.else]`). A `?` in deferred code retains
+E0611 (`[type.row.defer]`).
