@@ -16,7 +16,7 @@ regions:
   #0 `program` arena state=open objects=0
   #1 `-` rc state=frozen objects=1
 wolf> cfg.limit
-42 : i32
+42 : i64
 wolf> let q = region()
 wolf> let cell = in q { Config { limit: 7 } }
 wolf> :regions

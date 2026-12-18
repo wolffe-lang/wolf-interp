@@ -3,7 +3,7 @@ defined type `Packet`
 wolf> let a = Packet { size: 512 }
 wolf> let b = a
 wolf> b.size
-512 : i32
+512 : i64
 wolf> a.size
 trap(use-after-move): `a.size` was moved out and is uninitialized here [mem.tier0.move.2] at 0..6
   `a` moved here at 8..9
