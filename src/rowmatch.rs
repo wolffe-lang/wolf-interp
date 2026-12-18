@@ -43,8 +43,6 @@
 //! (wolf-interp#400), [`by_name_refusal`] for the shapes the clause refuses by
 //! name, [`defer_try_check`] for E0611).
 
-pub(crate) mod adapter;
-
 use std::collections::BTreeMap;
 
 use crate::ast::{
@@ -1335,8 +1333,6 @@ struct Scope<'a> {
     /// closure, an `else`, a `scope`, `when` or `spawn` body).
     receiving: Vec<Option<(String, WidthRow)>>,
     plain_target: Option<PlainTarget>,
-    check_adapters: bool,
-    adapter_result: Option<adapter::Adapter>,
     /// The generic parameters in scope here — the enclosing `impl`'s and
     /// `fn`s' — innermost last. A row entry that names one is a polymorphic
     /// tail (`-> int ! {TooBig(int), E}`, `generics/two_level_raise.lu`), not
@@ -1516,19 +1512,8 @@ impl Scope<'_> {
                 omitted: decl.ret.is_none(),
             });
         }
-        let outer_result = self.adapter_result.take();
-        if self.check_adapters {
-            self.adapter_result = decl.ret.as_ref().and_then(|ret| self.adapter_type(&ret.ty));
-        }
         self.receiving.push(receiving);
         self.block(body);
-        if let (Some(result), Some(tail)) = (&self.adapter_result, &body.tail)
-            && let Some(diag) = result.implicit(tail)
-        {
-            self.findings
-                .push(Finding::Diag(diag.in_file(self.file.to_owned())));
-        }
-        self.adapter_result = outer_result;
         self.receiving.pop();
         self.plain_target = outer;
         self.generic_names.truncate(mark);
@@ -1822,13 +1807,6 @@ impl Scope<'_> {
         match &stmt.kind {
             StmtKind::Binding(binding) => {
                 self.expr(&binding.value);
-                if self.check_adapters
-                    && let Some(target) = binding.ty.as_ref().and_then(|ty| self.adapter_type(ty))
-                    && let Some(diag) = target.implicit(&binding.value)
-                {
-                    self.findings
-                        .push(Finding::Diag(diag.in_file(self.file.to_owned())));
-                }
                 if let Some(diag) = self.binding_row_check(binding) {
                     self.findings.push(Finding::Diag(diag));
                 }
@@ -1851,32 +1829,14 @@ impl Scope<'_> {
                 match &*binding.pattern.kind {
                     PatKind::Binding(ident) => {
                         let name = ident.name.clone();
-                        let ty = binding.ty.clone().or_else(|| match &*binding.value.kind {
-                            ExprKind::Cast { ty, .. }
-                                if self.check_adapters && self.adapter_type(ty).is_some() =>
-                            {
-                                Some(ty.clone())
-                            }
-                            _ => None,
-                        });
-                        self.declare_typed(&name, known, ty);
+                        self.declare_typed(&name, known, binding.ty.clone());
                     }
                     _ => self.declare_pattern(&binding.pattern),
                 }
             }
-            StmtKind::Assign {
-                place, value, op, ..
-            } => {
+            StmtKind::Assign { place, value, .. } => {
                 self.expr(place);
                 self.expr(value);
-                if self.check_adapters
-                    && *op == crate::ast::AssignOp::Assign
-                    && let Some(target) = self.adapter_of(place)
-                    && let Some(diag) = target.implicit(value)
-                {
-                    self.findings
-                        .push(Finding::Diag(diag.in_file(self.file.to_owned())));
-                }
             }
             StmtKind::Defer { expr, .. } | StmtKind::Expr(expr) => self.expr(expr),
             StmtKind::AssumeNoalias(operands) => {
@@ -1932,12 +1892,10 @@ impl Scope<'_> {
                     self.declare_typed(&param.name.name, known, param.ty.clone());
                 }
                 let outer = self.plain_target.take();
-                let outer_result = self.adapter_result.take();
                 self.receiving.push(None);
                 self.expr(body);
                 self.receiving.pop();
                 self.plain_target = outer;
-                self.adapter_result = outer_result;
                 self.locals.pop();
             }
             ExprKind::For {
@@ -2018,13 +1976,6 @@ impl Scope<'_> {
                     }
                 }
             }
-        }
-        // Diagnose an invalid inner cast before checking the result of that cast.
-        if self.check_adapters
-            && let Some(diag) = self.adapter_check(expr)
-        {
-            self.findings
-                .push(Finding::Diag(diag.in_file(self.file.to_owned())));
         }
     }
 
@@ -2257,7 +2208,6 @@ fn covers_variant(
 /// Every finding of the row-match walk over the whole program, in source
 /// order within each file.
 fn findings(program: &Program) -> Vec<Finding> {
-    let check_adapters = program.modules.values().any(|m| !m.distincts.is_empty());
     let mut all = Vec::new();
     for module in program.modules.values() {
         let mut enums: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -2281,8 +2231,6 @@ fn findings(program: &Program) -> Vec<Finding> {
                 index: &index,
                 receiving: Vec::new(),
                 plain_target: None,
-                check_adapters,
-                adapter_result: None,
                 generic_names: Vec::new(),
             };
             for item in &unit.unit.items {
