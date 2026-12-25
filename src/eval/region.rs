@@ -441,6 +441,10 @@ pub struct Store {
     /// consult, so the machine skips the path walk entirely; the handle is
     /// shared ([`Store::teeth`]) precisely so the check needs no store lock.
     teeth: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Regions looked at by the walks over the graph, for the rows about long
+    /// runs.
+    #[cfg(test)]
+    walked: std::cell::Cell<usize>,
 }
 
 impl Store {
@@ -866,6 +870,8 @@ impl Store {
         let mut at = 0usize;
         while at < out.len() {
             let parent = out[at];
+            #[cfg(test)]
+            self.walked.set(self.walked.get() + self.regions.len());
             for region in &self.regions {
                 if region.parent == Some(parent) && !out.contains(&region.id) {
                     out.push(region.id);
@@ -943,6 +949,8 @@ impl Store {
     ///
     /// The broken invariant, rendered.
     pub fn assert_forest(&self) -> Result<(), String> {
+        #[cfg(test)]
+        self.walked.set(self.walked.get() + self.regions.len());
         for region in &self.regions {
             let Some(parent) = region.parent else {
                 continue;
@@ -1343,6 +1351,59 @@ mod tests {
         store.leave(a);
         assert_eq!(store.current(), Store::root());
         assert_eq!(store.state(a), Some(RegionState::Suspended));
+    }
+
+    /// One region as an event makes it: created, entered, charged, left and
+    /// freed, with the forest checked as the machine checks it.
+    fn event(store: &mut Store) -> RegionId {
+        let id = store.create(
+            Some("ev".to_owned()),
+            Strategy::Arena,
+            None,
+            Span::new(0, 1),
+        );
+        store.enter(id).expect("a new region opens");
+        store
+            .charge(ledger::container_bytes(1))
+            .expect("no cap to reach");
+        store.leave(id);
+        assert_eq!(store.free(id), vec![id]);
+        assert_eq!(store.assert_forest(), Ok(()));
+        id
+    }
+
+    #[test]
+    fn leaving_a_region_does_not_walk_the_dead_ones() {
+        // wolf-interp#459: the thousandth event costs what the first did.
+        let mut store = store();
+        event(&mut store);
+        let first = store.walked.replace(0);
+        for _ in 0..1000 {
+            event(&mut store);
+        }
+        store.walked.set(0);
+        event(&mut store);
+        let last = store.walked.get();
+        assert!(last <= first + 2, "{first} regions walked, then {last}");
+    }
+
+    #[test]
+    fn a_freed_region_is_still_known_by_number() {
+        // A value can name a region long after its death, and the fault that
+        // follows says which one it was.
+        let mut store = store();
+        let first = event(&mut store);
+        let kept = store.create(None, Strategy::Arena, None, Span::new(2, 3));
+        for _ in 0..1000 {
+            event(&mut store);
+        }
+        assert_eq!(store.state(first), Some(RegionState::Freed));
+        assert_eq!(store.generation(first), 1);
+        assert_eq!(store.label(first), format!("`ev` (region #{first})"));
+        assert!(store.enter(first).is_err());
+        assert_eq!(store.state(kept), Some(RegionState::Suspended));
+        assert_eq!(event(&mut store), first + 1002, "numbers are not reused");
+        assert_eq!(store.leaks(), vec![Store::root(), kept]);
     }
 
     #[test]

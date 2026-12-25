@@ -715,6 +715,13 @@ impl Provenance {
     /// Queues an allocation for the next [`Provenance::prune`]. Consecutive
     /// duplicates (the common shape: one place retagged and released per
     /// call) collapse at the push; the prune sorts and dedups the rest.
+    /// How much this machine is holding: allocations, tags, and entries of the
+    /// dead-region set. For the rows about long runs.
+    #[cfg(test)]
+    fn held(&self) -> [usize; 3] {
+        [self.allocs.len(), self.tags.len(), self.region_dead.len()]
+    }
+
     fn mark_dirty(&mut self, alloc: AllocId) {
         if self.dirty.last() != Some(&alloc) {
             self.dirty.push(alloc);
@@ -2100,6 +2107,100 @@ mod tests {
         prov.prune();
         assert!(!prov.allocs[0].tags.contains(&bound_tag));
         assert_eq!(prov.allocs[0].tags, vec![root_tag]);
+    }
+
+    /// One call that lends a caller's local and one of its own, as the
+    /// evaluator makes it: the numbers of the callee's own allocation and tag.
+    fn call(prov: &mut Provenance) -> (AllocId, TagId) {
+        let (alloc, lent) = prov.retag_place("t0:0:xs", RetagKind::Mutable, true, span());
+        prov.bind_place("t0:1:xs", alloc, lent);
+        let own = prov.retag_place("t0:1:tmp", RetagKind::Shared, true, span());
+        prov.bind_place("t0:2:n", own.0, own.1);
+        prov.unprotect(own.1, span());
+        prov.unprotect(lent, span());
+        prov.drop_frame(0, 1);
+        prov.prune();
+        prov.take_notes();
+        own
+    }
+
+    #[test]
+    fn a_long_run_holds_only_what_can_still_be_reached() {
+        // wolf-interp#458: ten thousand calls, and one local alive.
+        let mut prov = Provenance::new();
+        for _ in 0..10_000 {
+            call(&mut prov);
+        }
+        let [allocs, tags, _] = prov.held();
+        assert!(allocs <= 8, "{allocs} allocations held for one live local");
+        assert!(tags <= 16, "{tags} tags held for one live local");
+        assert!(prov.place("t0:0:xs").is_some());
+    }
+
+    #[test]
+    fn numbers_keep_counting_whatever_was_freed() {
+        // A number names one allocation or tag for the whole run: traces and
+        // findings print it.
+        let mut prov = Provenance::new();
+        let first = call(&mut prov);
+        for turn in 1..100 {
+            let own = call(&mut prov);
+            // Each call mints one allocation (its root) and two borrows.
+            assert_eq!(own, (first.0 + turn, first.1 + 3 * turn));
+        }
+    }
+
+    #[test]
+    fn a_raw_pointers_tag_outlives_every_prune() {
+        // A tag a pointer value carries is reachable, although no place names
+        // it and the prune has taken it out of its tree.
+        let (mut prov, root) = machine();
+        let Prov::Tag(root_tag) = root.prov else {
+            unreachable!()
+        };
+        let borrow = child(&mut prov, root_tag, RetagKind::Mutable, false);
+        for _ in 0..100 {
+            call(&mut prov);
+        }
+        assert_eq!(prov.access(borrow, 1, AccessKind::Read, span()), Ok(()));
+        // Nor does freeing its owner forget which allocation it was.
+        prov.region_freed(&[0], span());
+        let found = prov
+            .access(borrow, 1, AccessKind::Read, span())
+            .expect_err("its region is gone");
+        assert_eq!(found.row, UbRow::P4);
+    }
+
+    #[test]
+    fn a_protected_or_named_place_is_held_through_other_calls() {
+        let mut prov = Provenance::new();
+        let (alloc, lent) = prov.retag_place("t0:0:held", RetagKind::Mutable, true, span());
+        let (bound, tag) = prov.retag_place("t0:0:named", RetagKind::Mutable, false, span());
+        prov.bind_place("t0:0:alias", bound, tag);
+        prov.restore_place("t0:0:held", None);
+        prov.restore_place("t0:0:named", None);
+        for _ in 0..100 {
+            call(&mut prov);
+        }
+        assert!(prov.tag(lent).is_some_and(|tag| tag.protected));
+        assert!(prov.alloc(alloc).is_some());
+        assert_eq!(prov.place("t0:0:alias"), Some((bound, tag)));
+        assert_eq!(
+            prov.access_place("t0:0:alias", AccessKind::Read, span()),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn the_dead_region_set_does_not_grow_with_every_region() {
+        // wolf-interp#459: one region an event, each freed before the next.
+        let mut prov = Provenance::new();
+        for region in 1..=10_000 {
+            prov.region_freed(&[region], span());
+            prov.take_notes();
+        }
+        let [_, _, dead] = prov.held();
+        assert!(dead <= 8, "{dead} entries for one run of dead regions");
     }
 
     #[test]
