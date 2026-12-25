@@ -147,7 +147,7 @@ jobs:
           else
             cp target/${TARGET}/release/lupin "target/dist/${stem}/"
           fi
-          cp README.md LICENSE CHANGELOG.md ci/notices/THIRD-PARTY-NOTICES "target/dist/${stem}/"
+          cp README.md LICENSE CHANGELOG.md "target/dist/${stem}/"
           # A dynamic Linux build holds start files of this image's glibc and gcc.
           case "$target" in
             *-linux-gnu) python3 -I ci/start-file-notices.py > "target/dist/${stem}/START-FILE-NOTICES" ;;
