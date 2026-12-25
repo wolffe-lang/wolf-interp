@@ -186,6 +186,7 @@ wolf> :quit
 | `eval` | Evaluate a snippet in a fresh session and print its value as the REPL would |
 | `check` | Check files through the frontend only (lex, parse, resolve) and report diagnostics |
 | `repl` | Interactive session; `--script` replays a recorded transcript |
+| `script-host` | Run one long-lived script: real waits, limits per turn, and a record of how it ended |
 | `conform-run` | Observe one program and emit a spec/06 observation record |
 | `corpus` | Walk the pinned corpus and check every directive against this implementation |
 | `lex`, `parse` | Run one frontend phase and dump its evidence |
