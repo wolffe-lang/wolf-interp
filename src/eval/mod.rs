@@ -36,6 +36,7 @@ mod host;
 /// arms decline there, like the time tier).
 #[cfg(not(target_family = "wasm"))]
 mod net;
+mod numbered;
 /// The wolf-lang `73ea338` process trio's child table (no `std::process` on wasm — the
 /// builtin arms decline there, like the time tier).
 #[cfg(not(target_family = "wasm"))]
