@@ -1,3 +1,5 @@
 # Byte-exact spans are the protocol's currency: sources check out
 # byte-identical on every platform (compiler-track lesson #1).
 * text=auto eol=lf
+# Licence texts are reproduced byte for byte.
+ci/notices/THIRD-PARTY-NOTICES -text
