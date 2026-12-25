@@ -147,14 +147,20 @@ jobs:
           else
             cp target/${TARGET}/release/lupin "target/dist/${stem}/"
           fi
-          cp README.md LICENSE CHANGELOG.md "target/dist/${stem}/"
+          cp README.md LICENSE CHANGELOG.md ci/notices/THIRD-PARTY-NOTICES "target/dist/${stem}/"
+          # A dynamic Linux build holds start files of this image's glibc and gcc.
+          case "$target" in
+            *-linux-gnu) python3 -I ci/start-file-notices.py > "target/dist/${stem}/START-FILE-NOTICES" ;;
+          esac
           cd target/dist
           if [ "${RUNNER_OS}" = "Windows" ]; then
             7z a -tzip "${stem}.zip" "${stem}" >/dev/null
             echo "archive=target/dist/${stem}.zip" >> "$GITHUB_OUTPUT"
+            python -I ../../ci/notices.py archive "${stem}.zip"
           else
             tar -czf "${stem}.tar.gz" "${stem}"
             echo "archive=target/dist/${stem}.tar.gz" >> "$GITHUB_OUTPUT"
+            python3 -I ../../ci/notices.py archive "${stem}.tar.gz"
           fi
           echo "stem=${stem}" >> "$GITHUB_OUTPUT"
 
@@ -188,7 +194,9 @@ jobs:
       # the archive, so a page can point at one URL and get a runnable file.
       - name: the bare windows executable
         if: runner.os == 'Windows'
-        run: cp target/${TARGET}/release/lupin.exe "target/dist/lupin.exe"
+        run: |
+          cp target/${TARGET}/release/lupin.exe "target/dist/lupin.exe"
+          cp ci/notices/THIRD-PARTY-NOTICES "target/dist/lupin.exe-THIRD-PARTY-NOTICES.txt"
 
       # Five jobs upload to one release, so creation is a RACE: the
       # `upload-or-else-create` shape the upstream stub uses lets the loser of
@@ -205,7 +213,7 @@ jobs:
           set -euxo pipefail
           assets=("${{ steps.archive.outputs.archive }}")
           if [ "${RUNNER_OS}" = "Windows" ]; then
-            assets+=("target/dist/lupin.exe")
+            assets+=("target/dist/lupin.exe" "target/dist/lupin.exe-THIRD-PARTY-NOTICES.txt")
           fi
           if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release create "${GITHUB_REF_NAME}" \
