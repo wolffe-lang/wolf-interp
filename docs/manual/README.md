@@ -25,6 +25,8 @@ clause and defines nothing.
    problems, platform notes.
 6. [The place trace](06-place-trace.md): `--trace-places`, one JSON line
    per statement naming every place's state; the schema.
+7. [Long-lived scripts](07-script-host.md): `script-host`, its limits per
+   turn, and the record of how a script ended.
 
 ## Commands
 
@@ -45,6 +47,7 @@ One line per command, kept identical to `lupin --help`
 | `diff-run` | Compare this implementation against the pinned compiler, corpus-wide |
 | `fuzz` | Differential testing over generated programs, with reduction of anything divergent |
 | `repl` | Interactive session; `--script` replays a recorded transcript |
+| `script-host` | Run one long-lived script: real waits, limits per turn, and a record of how it ended |
 
 `lupin FILE.lu` with no subcommand is `run`'s short spelling. Bare `lupin`
 opens the REPL. `-e CODE` is `eval`'s. A subcommand name wins over a file
