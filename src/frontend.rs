@@ -301,6 +301,7 @@ pub fn observe(source: &[u8], requested: Option<Phase>) -> Observation {
         false,
         None,
         None,
+        None,
     )
 }
 
@@ -323,6 +324,7 @@ pub fn observe_file(
         request,
         false,
         std_root,
+        None,
         None,
     )
 }
@@ -362,6 +364,30 @@ pub fn observe_live_traced(
         true,
         std_root,
         places,
+        None,
+    )
+}
+
+/// The script host mode's door (`lupin script-host`): [`observe_live`] under
+/// `host`'s limits, with no copy of the output kept. The observation is the
+/// run's; when the host ended it, the reason is the host's to say.
+#[must_use]
+pub fn observe_script(
+    file: &Path,
+    source: &[u8],
+    std_root: Option<&Path>,
+    host: std::sync::Arc<crate::eval::script::ScriptHost>,
+) -> Observation {
+    observe_with(
+        Some(file),
+        source,
+        None,
+        crate::eval::Trace::Off,
+        &SchedRequest::Default,
+        true,
+        std_root,
+        None,
+        Some(host),
     )
 }
 
@@ -380,6 +406,7 @@ pub fn observe_buffer(
         crate::eval::Trace::Off,
         request,
         false,
+        None,
         None,
         None,
     )
@@ -403,6 +430,7 @@ pub fn observe_file_traced(
         false,
         None,
         Some(places),
+        None,
     )
 }
 
@@ -418,9 +446,10 @@ fn observe_with(
     live: bool,
     std_root: Option<&Path>,
     places: Option<crate::eval::PlaceTrace>,
+    script: Option<std::sync::Arc<crate::eval::script::ScriptHost>>,
 ) -> Observation {
     let mut observation = observe_with_spans(
-        file, source, requested, trace, request, live, std_root, places,
+        file, source, requested, trace, request, live, std_root, places, script,
     );
     if let Some(entry) = file {
         attribute_files(&mut observation, entry, std_root);
@@ -517,6 +546,7 @@ fn observe_with_spans(
     live: bool,
     std_root: Option<&Path>,
     places: Option<crate::eval::PlaceTrace>,
+    script: Option<std::sync::Arc<crate::eval::script::ScriptHost>>,
 ) -> Observation {
     if requested == Some(Phase::None) {
         return Observation::clean(Phase::None, Verdict::Pass);
@@ -642,6 +672,10 @@ fn observe_with_spans(
         {
             machine = machine.user_cwd();
         }
+    }
+    if let Some(host) = script {
+        host.loaded(&program);
+        machine = machine.script_host(host);
     }
     let run = machine.run();
     let mut observation = match run.outcome {

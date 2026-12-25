@@ -1043,6 +1043,17 @@ impl Machine {
                             ));
                         }
                     };
+                    if self.shared.script.is_some() {
+                        // The scheduler's clock is virtual: it jumps to the
+                        // deadline as soon as nothing else can run.
+                        return Err(self.script_stop(
+                            "unsupported",
+                            "a `select` timer is not served in the script host mode: this \
+                             machine's scheduler has no real clock ([conc.select.timeout]); wait \
+                             on the socket with a deadline instead",
+                            span,
+                        ));
+                    }
                     let deadline = self.shared.sched.now().saturating_add(nanos);
                     // Several timeout arms: the earliest is the one that can
                     // fire; later ones are dead arms.

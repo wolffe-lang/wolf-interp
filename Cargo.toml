@@ -47,8 +47,10 @@ unsafe_code = "forbid"
 # #307: signal-hook's safe flag action (MIT OR Apache-2.0)
 # catches SIGPIPE just before that execve, so the new image starts with
 # it at the default: execve resets a caught signal, never an ignored one.
+# `poll` is the script host mode's wait: the safe `poll(2)` of the same
+# crate, a feature that adds no package.
 [target.'cfg(all(unix, not(target_family = "wasm")))'.dependencies]
-nix = { version = "=0.31.3", default-features = false, features = ["process", "fs", "feature", "resource"] }
+nix = { version = "=0.31.3", default-features = false, features = ["process", "fs", "feature", "resource", "poll"] }
 signal-hook = { version = "=0.3.18", default-features = false }
 
 [target."cfg(unix)".dev-dependencies]
