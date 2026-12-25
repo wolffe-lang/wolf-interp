@@ -27,6 +27,14 @@ is limited between one input and the next instead of over its whole life. A
 JSON record says how it ended. Every other command behaves as before
 ([manual](docs/manual/07-script-host.md)).
 
+A program that runs for a long time no longer grows by the borrows and the
+regions it is done with. The machine forgets the record of a place's borrow
+once nothing can reach it, and keeps four bytes of a freed region (#458).
+Leaving a region costs by the regions alive, not by every region there has
+been (#459). Numbers in traces and findings are what they were. One detail is
+lost: a finding for an integer cast to a pointer that lands on a place already
+gone has no borrow tree to print.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
