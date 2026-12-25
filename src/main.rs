@@ -30,6 +30,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use wolf_interp::corpus::{self, Outcome};
 use wolf_interp::differ::{self, Counterparty, DeepClass, DeepDivergence, LedgerEntry};
 use wolf_interp::eval::Trace;
+use wolf_interp::eval::script::Limits;
 use wolf_interp::fuzz::{self, Mode};
 use wolf_interp::ledger::{self, Judgement};
 use wolf_interp::phase::Phase;
@@ -170,6 +171,8 @@ enum Command {
     Fuzz(FuzzArgs),
     /// Interactive session; `--script` replays a recorded transcript.
     Repl(ReplArgs),
+    /// Run one long-lived script: real waits, limits per turn, and a record of how it ended
+    ScriptHost(ScriptHostArgs),
 }
 
 #[derive(Debug, Args)]
@@ -215,6 +218,35 @@ struct RunArgs {
     /// (`[exec.checked.argv]`). Otherwise argv is FILE followed by program words.
     #[arg(long = "argv-hex", value_name = "HEX", value_parser = parse_argv_hex)]
     argv_hex: Vec<ArgvHex>,
+}
+
+/// `lupin script-host` (`docs/manual/07-script-host.md`). A limit of 0 is
+/// off.
+#[derive(Debug, Args)]
+#[cfg_attr(not(unix), allow(dead_code, reason = "the mode is served on unix"))]
+struct ScriptHostArgs {
+    /// FILE, then all program arguments unparsed.
+    #[arg(value_name = "FILE/ARGS", required = true, num_args = 1.., trailing_var_arg = true)]
+    file: Vec<OsString>,
+    /// Append the records to PATH; without it they go to stderr.
+    #[arg(long, value_name = "PATH")]
+    report: Option<PathBuf>,
+    /// Evaluation steps between two inputs.
+    #[arg(long, value_name = "N", default_value_t = Limits::default().turn_steps)]
+    turn_steps: u64,
+    /// Milliseconds of work between two inputs; time spent waiting is not work.
+    #[arg(long, value_name = "MS", default_value_t = Limits::default().turn_ms)]
+    turn_ms: u64,
+    /// Evaluation steps before the first input.
+    #[arg(long, value_name = "N", default_value_t = Limits::default().start_steps)]
+    start_steps: u64,
+    /// Milliseconds of work before the first input.
+    #[arg(long, value_name = "MS", default_value_t = Limits::default().start_ms)]
+    start_ms: u64,
+    /// Resolve `use std.X[.Y]` against `<DIR>/X[/Y]/` — the std tree's root.
+    /// Falls back to the `LUPIN_STD` environment variable.
+    #[arg(long, value_name = "DIR")]
+    std_root: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]
@@ -594,6 +626,7 @@ fn run_command(command: Command) -> u8 {
         Command::DiffRun(args) => run_diff_run(&args),
         Command::Fuzz(args) => run_fuzz(&args),
         Command::Repl(args) => run_repl(&args),
+        Command::ScriptHost(args) => run_script_host(&args),
     }
 }
 
@@ -786,6 +819,165 @@ fn run_run(args: &RunArgs) -> u8 {
         // Unreachable without a `--phase` cap, which `run` does not take.
         Verdict::Pass => EXIT_OK,
     }
+}
+
+/// `lupin script-host FILE`: a script that lives as long as its supervisor
+/// wants it. The exit status is the front door's; the end record on
+/// `--report` says which of the ways to end it was, since a script's own
+/// `exit(4)` and a refusal share a number (`[conf.exit.collide]`).
+#[cfg(unix)]
+fn run_script_host(args: &ScriptHostArgs) -> u8 {
+    use std::sync::Arc;
+    use wolf_interp::eval::script::ScriptHost;
+
+    let report: Box<dyn std::io::Write + Send> = match &args.report {
+        None => Box::new(std::io::stderr()),
+        Some(path) => match std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(path)
+        {
+            Ok(file) => Box::new(file),
+            Err(e) => {
+                return tool_error(&format!(
+                    "could not open the report `{}`: {e}",
+                    path.display()
+                ));
+            }
+        },
+    };
+    let limits = Limits {
+        turn_steps: args.turn_steps,
+        turn_ms: args.turn_ms,
+        start_steps: args.start_steps,
+        start_ms: args.start_ms,
+        ..Limits::default()
+    };
+    let host = Arc::new(ScriptHost::new(limits, report));
+    wolf_interp::eval::Machine::observe_with_argv(
+        args.file
+            .iter()
+            .map(|arg| arg.as_encoded_bytes().to_vec())
+            .collect(),
+    );
+    let entry = Path::new(&args.file[0]); // required by clap
+    // Never from standard input, which may be the script's own connection.
+    let source = if entry.as_os_str() == "-" {
+        Err(tool_error(
+            "`script-host` takes the script from a path, never from standard input",
+        ))
+    } else {
+        read_program(entry)
+    };
+    let source = match source {
+        Ok(source) => source,
+        Err(code) => {
+            let mut end = serde_json::Map::new();
+            end.insert("reason".to_owned(), "rejected".into());
+            end.insert("status".to_owned(), code.into());
+            end.insert("detail".to_owned(), "the script could not be read".into());
+            host.record("end", end);
+            return code;
+        }
+    };
+    let observation = wolf_interp::frontend::observe_script(
+        entry,
+        &source,
+        args.std_root.as_deref(),
+        Arc::clone(&host),
+    );
+    script_end(
+        &host,
+        &observation,
+        entry,
+        &String::from_utf8_lossy(&source),
+    )
+}
+
+#[cfg(not(unix))]
+fn run_script_host(_args: &ScriptHostArgs) -> u8 {
+    tool_error("`script-host` is not served on this host: it waits on Unix sockets")
+}
+
+/// How a script ended: one line for a person when it did not simply exit,
+/// then the end record, last.
+#[cfg(unix)]
+fn script_end(
+    host: &wolf_interp::eval::script::ScriptHost,
+    observation: &wolf_interp::frontend::Observation,
+    entry: &Path,
+    text: &str,
+) -> u8 {
+    use wolf_interp::eval::script::{Site, peak_kib};
+
+    let display = wolf_interp::slash_path(entry);
+    let mut end = serde_json::Map::new();
+    let mut site = None;
+    // The host's own stop first: the evaluator may have carried on for a
+    // moment after it, so the verdict does not always show it.
+    let (reason, status, detail) = if let Some(stop) = host.stopped() {
+        site = stop.site;
+        (stop.reason, EXIT_UNSUPPORTED, Some(stop.detail))
+    } else {
+        match &observation.verdict {
+            Verdict::Exit(status) => ("exit", *status, None),
+            Verdict::Pass => ("exit", EXIT_OK, None),
+            Verdict::Trap(kind) => {
+                end.insert("kind".to_owned(), kind.as_str().into());
+                site = host.fault();
+                (
+                    "trap",
+                    EXIT_FAULT,
+                    observation.trap.as_ref().map(|trap| trap.message.clone()),
+                )
+            }
+            Verdict::Ub(_) => (
+                "ub",
+                EXIT_FAULT,
+                observation.ub.as_ref().map(|finding| finding.render(text)),
+            ),
+            Verdict::Fail(code) => {
+                end.insert("code".to_owned(), code.as_str().into());
+                let diag = observation.detail.as_ref();
+                site = diag.and_then(|diag| {
+                    let (file, source) = match diag.file.as_deref() {
+                        None => (display.clone(), text.to_owned()),
+                        Some(file) => (file.clone(), std::fs::read_to_string(file).ok()?),
+                    };
+                    let (line, col) = wolf_interp::diag::line_col(&source, diag.span.start);
+                    Some(Site { file, line, col })
+                });
+                (
+                    "rejected",
+                    EXIT_STATIC,
+                    diag.map(|diag| diag.message.clone()),
+                )
+            }
+            Verdict::Unsupported => ("unsupported", EXIT_UNSUPPORTED, observation.reason.clone()),
+        }
+    };
+    end.insert("reason".to_owned(), reason.into());
+    end.insert("status".to_owned(), status.into());
+    let at = site.as_ref().map_or_else(
+        || display.clone(),
+        |site| format!("{}:{}:{}", site.file, site.line, site.col),
+    );
+    if let Some(site) = site {
+        end.insert("file".to_owned(), site.file.into());
+        end.insert("line".to_owned(), site.line.into());
+        end.insert("col".to_owned(), site.col.into());
+    }
+    if let Some(detail) = detail {
+        eprintln!("{at}: {reason}: {detail}");
+        end.insert("detail".to_owned(), detail.into());
+    }
+    end.insert("turns".to_owned(), host.turns().into());
+    end.insert("wakes".to_owned(), host.wakes().into());
+    if let Some(peak) = peak_kib() {
+        end.insert("peak_kib".to_owned(), peak.into());
+    }
+    host.record("end", end);
+    status
 }
 
 /// The place trace's sink (#195): `-` is stderr, anything else a file
