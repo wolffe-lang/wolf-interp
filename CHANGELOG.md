@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Release archives carry third-party notices. lupin contains Rust's standard
+library and the crates in its lockfile, and the static musl archive contains
+musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
+glibc archives add `START-FILE-NOTICES` for the C start files they hold, and
+the notices also sit beside the bare `lupin.exe`. A change of a dependency or
+of the Rust version fails until the file is regenerated.
+
 ## 0.1.64 — 2026-12-14
 
 `(mut xs).copy_within(src: range[int], to: int)` copies a range within a list,
