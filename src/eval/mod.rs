@@ -7462,7 +7462,7 @@ impl Machine {
                     self.checked(IntTy::LITERAL_WIDE, v.checked_neg(), span, "negation")
                 }
                 Value::Int(v, ty) => self.checked(ty, v.checked_neg(), span, "negation"),
-                Value::Float(v) => Ok(Value::Float(-v)),
+                Value::Float(v) => Ok(Value::Float(0.0 - v)),
                 // `[type.byte.op]` names `-b` among the operators that widen:
                 // the operand is read through `[type.byte.cast]`'s widening
                 // and the negation is `int`'s, so `-(200 as byte)` is `-200`.
