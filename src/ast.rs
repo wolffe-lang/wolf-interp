@@ -206,7 +206,9 @@ pub enum FnQual {
     Export(Span),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A test build counts its copies, in `copies`.
+#[derive(Debug, PartialEq, Eq)]
+#[cfg_attr(not(test), derive(Clone))]
 pub struct FnDecl {
     pub quals: Vec<FnQual>,
     pub name: Ident,
@@ -1109,4 +1111,41 @@ pub enum ExprKind {
         place: Expr,
         from: Expr,
     },
+}
+
+#[cfg(test)]
+impl Clone for FnDecl {
+    fn clone(&self) -> FnDecl {
+        copies::count();
+        FnDecl {
+            quals: self.quals.clone(),
+            name: self.name.clone(),
+            generics: self.generics.clone(),
+            params: self.params.clone(),
+            variadic: self.variadic,
+            ret: self.ret.clone(),
+            body: self.body.clone(),
+            span: self.span,
+        }
+    }
+}
+
+/// How often a function's body was copied on this thread: a declaration, or
+/// a closure's own (wolf-interp#466).
+#[cfg(test)]
+pub(crate) mod copies {
+    use std::cell::Cell;
+
+    thread_local! {
+        static BODIES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub fn count() {
+        BODIES.set(BODIES.get() + 1);
+    }
+
+    /// The count so far, which starts again from nothing.
+    pub fn take() -> usize {
+        BODIES.replace(0)
+    }
 }

@@ -13089,6 +13089,8 @@ pub fn run_source_seeded(
 }
 
 #[cfg(test)]
+mod shared_definitions;
+#[cfg(test)]
 mod shared_lists;
 #[cfg(test)]
 mod tests;
