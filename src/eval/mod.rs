@@ -9380,8 +9380,8 @@ impl Machine {
         // program, so a literal term's context is stated here.
         if let Value::Builtin(name) = &target
             && let Some(context) = match *name {
-                "f64_bits" => Some(ArgContext::Float),
-                "f64_from_bits" => Some(ArgContext::Int(builtin::F64_BITS_TY)),
+                "f64_bits" => None,
+                "f64_from_bits" => None,
                 _ => None,
             }
         {
