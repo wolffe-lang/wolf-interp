@@ -1,0 +1,28 @@
+//! check: run(exit=trap(ub))
+//! phase: resolve
+//! conforms: mem.prov.state, mem.prov.tag, mem.unsafe.door, mem.ub
+//! §7/P2 across a block that has nothing to do with it (wolf-interp#462). The
+//! read through `p` is foreign to the borrow `q`, which was written and is
+//! Active, and freezes it, so the next write through `q` has no defined
+//! behavior. The end of the block between the two changes nothing.
+
+import c "stdlib.h"
+
+fn main() -> !int {
+    var out = 0
+    region r {
+        unsafe {
+            let p = c.malloc(8) as *u8
+            p[0] = 1
+            let q = borrow r from p
+            q[0] = 5
+            if out == 0 {
+                let _m = 1
+            }
+            out = p[0] as int
+            q[0] = 3
+            c.free(p)
+        }
+    }
+    out
+}

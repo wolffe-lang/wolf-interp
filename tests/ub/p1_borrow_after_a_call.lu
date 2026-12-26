@@ -1,0 +1,28 @@
+//! check: run(exit=trap(ub))
+//! phase: resolve
+//! conforms: mem.prov.state, mem.prov.tag, mem.unsafe.door, mem.ub
+//! §7/P1 across a call that has nothing to do with it (wolf-interp#462). The
+//! write through `p` is foreign to the borrow `q` and disables it, so the
+//! read through `q` has no defined behavior. `nop` neither takes nor makes a
+//! pointer, and a machine that forgets `q`'s tag when it returns calls this
+//! program clean.
+
+import c "stdlib.h"
+
+fn nop(n: int) -> int { n }
+
+fn main() -> !int {
+    var out = 0
+    region r {
+        unsafe {
+            let p = c.malloc(8) as *u8
+            p[0] = 1
+            let q = borrow r from p
+            let _n = nop(1)
+            p[0] = 2
+            out = q[0] as int
+            c.free(p)
+        }
+    }
+    out
+}

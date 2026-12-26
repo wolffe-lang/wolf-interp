@@ -2246,6 +2246,87 @@ mod tests {
     }
 
     #[test]
+    fn a_borrow_set_aside_answers_as_one_never_dropped() {
+        // wolf-interp#462: the same borrows, accesses, exposures and freeze on
+        // two machines. One prunes after every step, the other never does.
+        // Each step must have the same answer on both.
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut below = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            usize::try_from(seed >> 33).expect("31 bits") % n
+        };
+        let answer = |got: Result<(), UbFinding>| got.map_err(|f| (f.row, f.message));
+        let mut refused = 0;
+        for run in 0..400 {
+            let (mut pruned, root) = machine();
+            let (mut kept, _) = machine();
+            let mut pointers = vec![root];
+            let freeze_at = 100 + below(300);
+            for step in 0..300 {
+                let mut ptr = pointers[below(pointers.len())];
+                let Prov::Tag(tag) = ptr.prov else {
+                    unreachable!()
+                };
+                if step == freeze_at {
+                    pruned.region_frozen(&[0], span());
+                    kept.region_frozen(&[0], span());
+                }
+                match below(20) {
+                    0..=6 => {
+                        let kind = [RetagKind::Mutable, RetagKind::Shared][below(2)];
+                        let borrow = child(&mut pruned, tag, kind, false);
+                        assert_eq!(borrow, child(&mut kept, tag, kind, false));
+                        pointers.push(borrow);
+                    }
+                    7 if below(8) == 0 => {
+                        pruned.expose(ptr, span());
+                        kept.expose(ptr, span());
+                    }
+                    what => {
+                        if what == 8 {
+                            ptr.prov = Prov::Wildcard;
+                        }
+                        ptr.offset = below(4) as i128;
+                        let kind = [AccessKind::Read, AccessKind::Write][below(2)];
+                        let got = answer(pruned.access(ptr, 1, kind, span()));
+                        let want = answer(kept.access(ptr, 1, kind, span()));
+                        assert_eq!(got, want, "run {run}, step {step}");
+                        // The used tag's state is compared as well: a freeze
+                        // shows there only, since the root answers for it
+                        // first.
+                        if ptr.prov != Prov::Wildcard {
+                            let state = |prov: &Provenance| prov.tag(tag).map(|t| t.perms.clone());
+                            assert_eq!(state(&pruned), state(&kept), "run {run}, step {step}");
+                        }
+                        refused += usize::from(want.is_err());
+                    }
+                }
+                pruned.prune();
+            }
+        }
+        assert!(refused > 10_000, "{refused} accesses refused");
+    }
+
+    #[test]
+    fn a_loop_of_borrows_keeps_a_short_list() {
+        // Every access walks its allocation's list, so the list must not grow
+        // with every borrow there has been.
+        let (mut prov, root) = machine();
+        let Prov::Tag(root_tag) = root.prov else {
+            unreachable!()
+        };
+        for _ in 0..10_000 {
+            let borrow = child(&mut prov, root_tag, RetagKind::Mutable, false);
+            assert_eq!(prov.access(borrow, 1, AccessKind::Read, span()), Ok(()));
+            prov.prune();
+            let walked = prov.alloc(0).expect("an allocation").tags.len();
+            assert!(walked <= 64, "{walked} tags on the list");
+        }
+    }
+
+    #[test]
     fn a_protected_or_named_place_is_held_through_other_calls() {
         let mut prov = Provenance::new();
         let (alloc, lent) = prov.retag_place("t0:0:held", RetagKind::Mutable, true, span());

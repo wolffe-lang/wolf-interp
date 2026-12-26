@@ -141,3 +141,22 @@ fn a_call_costs_the_same_whatever_its_function_holds() {
     let (_, long) = run("calls-long", &calls(400));
     assert!(long < short * 2, "{short:?}, then {long:?}");
 }
+
+/// wolf-interp#462: a borrow keeps its history, and four times the borrows of
+/// one allocation still take about four times as long.
+#[test]
+#[ignore = "a release build's row"]
+fn borrows_cost_the_same_late_as_early() {
+    let borrows = |turns: u32| {
+        format!(
+            "import c \"stdlib.h\"\nfn main() -> !int {{\n    var sum = 0\n    region r {{\n        \
+             unsafe {{\n            let p = c.malloc(8) as *u8\n            p[0] = 1\n            \
+             for _ in 0..{turns} {{\n                let q = borrow r from p\n                \
+             sum += q[0] as int\n            }}\n            c.free(p)\n        }}\n    }}\n    \
+             print(\"{{sum}}\")\n    0\n}}\n"
+        )
+    };
+    let (_, short) = run("borrows-short", &borrows(20_000));
+    let (_, long) = run("borrows-long", &borrows(80_000));
+    assert!(long < short * 6, "{short:?}, then {long:?}");
+}
