@@ -36,6 +36,7 @@ mod host;
 /// arms decline there, like the time tier).
 #[cfg(not(target_family = "wasm"))]
 mod net;
+mod numbered;
 /// The wolf-lang `73ea338` process trio's child table (no `std::process` on wasm — the
 /// builtin arms decline there, like the time tier).
 #[cfg(not(target_family = "wasm"))]
@@ -1235,7 +1236,7 @@ impl Machine {
             Span::new(0, 0),
             &format!(
                 "program exit: {} region(s) created, {} leaked, {} live `shared` cell(s)",
-                self.store().regions().len(),
+                self.store().created(),
                 leaks.len(),
                 live_cells.len()
             ),
@@ -2777,8 +2778,8 @@ impl Machine {
         let label = self.store().label(id);
         let created = self
             .store()
-            .region(id)
-            .map(|region| (region.span, "the region was created here".to_owned()));
+            .created_at(id)
+            .map(|at| (at, "the region was created here".to_owned()));
         self.region_fault(
             Rule::RegionFree,
             span,
@@ -3768,8 +3769,8 @@ impl Machine {
         let label = self.store().label(handle.id);
         let created = self
             .store()
-            .region(handle.id)
-            .map(|region| (region.span, "the region was created here".to_owned()));
+            .created_at(handle.id)
+            .map(|at| (at, "the region was created here".to_owned()));
         self.region_fault(
             Rule::RegionFree,
             span,
@@ -3906,8 +3907,8 @@ impl Machine {
                 // where it was created (`[mem.region.intra.2]`).
                 let created = self
                     .store()
-                    .region(id)
-                    .map(|region| (region.span, "the region was created here".to_owned()));
+                    .created_at(id)
+                    .map(|at| (at, "the region was created here".to_owned()));
                 self.region_fault(
                     Rule::RegionFree,
                     span,

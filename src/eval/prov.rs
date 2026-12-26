@@ -63,6 +63,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use super::numbered::{Numbered, Runs};
 use super::region::RegionId;
 use super::rules::Rule;
 use crate::diag::Span;
@@ -583,6 +584,9 @@ pub enum Origin {
     Place,
 }
 
+/// The size of an [`Origin::Place`] allocation.
+const PLACE_SIZE: usize = 1;
+
 /// One allocation and its tag tree.
 #[derive(Debug, Clone)]
 pub struct Alloc {
@@ -666,8 +670,11 @@ impl RetagKind {
 /// The provenance forest: component 2 of `[mem.model.machine]`.
 #[derive(Debug, Default)]
 pub struct Provenance {
-    allocs: Vec<Alloc>,
-    tags: Vec<Tag>,
+    /// The allocations something can still reach. A place's allocation goes,
+    /// with its tags, when no place names it any more ([`Provenance::prune`]);
+    /// a C allocation stays, because pointer values carry its number.
+    allocs: Numbered<Alloc>,
+    tags: Numbered<Tag>,
     /// Place key (`"<frame>:<path>"`) → the tag reads and writes of that place
     /// go through. A parameter's key maps to the *retagged child*, which is how
     /// a callee's access is a child access and the caller's is foreign.
@@ -679,7 +686,7 @@ pub struct Provenance {
     /// provenance machine must stay usable on its own in tests — and because a
     /// region id is never reused (`Store::create` only appends), so a set of
     /// ids is exact.
-    region_dead: Vec<RegionId>,
+    region_dead: Runs,
     /// Allocations whose tag set or bindings changed since the last
     /// [`Provenance::prune`] — the only ones a prune must revisit. An
     /// allocation not in this set has exactly the prunable-set it had after
@@ -712,6 +719,13 @@ impl Provenance {
         self.notes.push((rule, span, detail));
     }
 
+    /// How much this machine is holding: allocations, tags, and entries of the
+    /// dead-region set. For the rows about long runs.
+    #[cfg(test)]
+    fn held(&self) -> [usize; 3] {
+        [self.allocs.len(), self.tags.len(), self.region_dead.len()]
+    }
+
     /// Queues an allocation for the next [`Provenance::prune`]. Consecutive
     /// duplicates (the common shape: one place retagged and released per
     /// call) collapse at the push; the prune sorts and dedups the rest.
@@ -729,12 +743,6 @@ impl Provenance {
     #[must_use]
     pub fn tag(&self, id: TagId) -> Option<&Tag> {
         self.tags.get(id)
-    }
-
-    /// Every allocation, for the leak/liveness reports.
-    #[must_use]
-    pub fn allocs(&self) -> &[Alloc] {
-        &self.allocs
     }
 
     /// Host allocations that were never freed at program exit — the C-side
@@ -760,8 +768,8 @@ impl Provenance {
         span: Span,
         root_perm: Perm,
     ) -> AllocId {
-        let id = self.allocs.len();
-        let root = self.tags.len();
+        let id = self.allocs.next_number();
+        let root = self.tags.next_number();
         self.tags.push(Tag {
             id: root,
             alloc: id,
@@ -867,7 +875,7 @@ impl Provenance {
             return *found;
         }
         let id = self.new_alloc(
-            1,
+            PLACE_SIZE,
             Origin::Place,
             owner,
             format!("place `{key}`"),
@@ -966,6 +974,11 @@ impl Provenance {
     /// is per-access. A tag is prunable when it is not a root, not protected,
     /// has no children, is not bound to any place, and is not exposed: nothing
     /// can ever observe it again, so removing it changes no verdict.
+    ///
+    /// A place's tags are then forgotten, and its allocation too once only an
+    /// unnamed root is left: nothing outside the place table ever holds their
+    /// numbers. A C allocation's tags only leave its tree. A pointer value may
+    /// carry such a tag, and an access through it still has to find it.
     pub fn prune(&mut self) {
         if self.dirty.is_empty() {
             return;
@@ -978,8 +991,8 @@ impl Provenance {
             // Repeat per allocation until nothing more falls off: pruning a
             // leaf can make its parent a leaf. Depth is the bound, and borrow
             // trees are shallow.
-            loop {
-                let root = self.allocs[index].root;
+            while let Some(entry) = self.allocs.get(index) {
+                let root = entry.root;
                 let has_child: Vec<TagId> = self.allocs[index]
                     .tags
                     .iter()
@@ -997,10 +1010,22 @@ impl Provenance {
                             || self.allocs[index].exposed.contains(tag)
                     })
                     .collect();
+                let place = self.allocs[index].origin == Origin::Place;
                 if keep.len() == self.allocs[index].tags.len() {
+                    if place && keep == [root] && !bound.contains(&root) {
+                        self.tags.remove(root);
+                        self.allocs.remove(index);
+                    }
                     break;
                 }
-                self.allocs[index].tags = keep;
+                let before = std::mem::replace(&mut self.allocs[index].tags, keep);
+                if place {
+                    for tag in before {
+                        if !self.allocs[index].tags.contains(&tag) {
+                            self.tags.remove(tag);
+                        }
+                    }
+                }
             }
         }
         // Hand the emptied buffer back so the hot path keeps its capacity.
@@ -1047,7 +1072,7 @@ impl Provenance {
         span: Span,
     ) -> TagId {
         let size = self.allocs[alloc].size;
-        let id = self.tags.len();
+        let id = self.tags.next_number();
         self.tags.push(Tag {
             id,
             alloc,
@@ -1149,16 +1174,14 @@ impl Provenance {
     /// owns."
     pub fn region_freed(&mut self, regions: &[RegionId], span: Span) {
         for region in regions {
-            if !self.region_dead.contains(region) {
-                self.region_dead.push(*region);
-            }
+            self.region_dead.insert(*region);
         }
         // `live` is about the *allocation*: whether `c.free` released it. A
         // region's death Disables the tags that reach it and makes further
         // access §7/P4, but the block itself is still allocated — which is why
         // the host-leak report is a report about `free`, not about scopes.
         let mut hit = Vec::new();
-        for alloc in &self.allocs {
+        for alloc in self.allocs.iter() {
             if alloc.owner.is_some_and(|owner| regions.contains(&owner)) {
                 hit.push((alloc.id, alloc.tags.clone()));
             }
@@ -1180,7 +1203,7 @@ impl Provenance {
     /// "`freeze` transitions all its tags to Frozen."
     pub fn region_frozen(&mut self, regions: &[RegionId], span: Span) {
         let mut hit = Vec::new();
-        for alloc in &self.allocs {
+        for alloc in self.allocs.iter() {
             if alloc.owner.is_some_and(|owner| regions.contains(&owner)) {
                 hit.push((alloc.id, alloc.tags.clone()));
             }
@@ -1269,7 +1292,7 @@ impl Provenance {
             if guard > self.tags.len() {
                 return false;
             }
-            at = self.tags[current].parent;
+            at = self.tags.get(current).and_then(|tag| tag.parent);
         }
         false
     }
@@ -1407,6 +1430,9 @@ impl Provenance {
             });
         };
         let Some(entry) = self.allocs.get(alloc) else {
+            if self.allocs.is_spent(alloc) {
+                return Err(self.dead_place(ptr, alloc, len, kind, span));
+            }
             return Err(UbFinding {
                 row: UbRow::L2,
                 span,
@@ -1441,7 +1467,7 @@ impl Provenance {
         // and P4's licensed optimization (O3b/O4, per-region alias domains) is
         // the more specific fact.
         if let Some(owner) = owner
-            && self.region_dead.contains(&owner)
+            && self.region_dead.contains(owner)
         {
             return Err(UbFinding {
                 row: UbRow::P4,
@@ -1548,6 +1574,39 @@ impl Provenance {
         Ok(())
     }
 
+    /// An access through an address some integer named, landing on a place
+    /// that is gone. It was never defined: a place is one byte wide and its
+    /// tags are never exposed, so the answer is the one the place gave while
+    /// it lived, without its tree.
+    fn dead_place(
+        &self,
+        ptr: RawPtr,
+        alloc: AllocId,
+        len: usize,
+        kind: AccessKind,
+        span: Span,
+    ) -> UbFinding {
+        let outside = ptr.offset < 0 || ptr.offset + (len as i128) > PLACE_SIZE as i128;
+        UbFinding {
+            row: if outside { UbRow::P3 } else { UbRow::P1 },
+            span,
+            tag_span: None,
+            message: if outside {
+                format!(
+                    "{kind} of {len} byte(s) at alloc#{alloc}[{}], which holds {PLACE_SIZE}",
+                    ptr.offset
+                )
+            } else {
+                format!(
+                    "{kind} at alloc#{alloc}[{}] through a wildcard, and the allocation has no \
+                     exposed tag for it to resolve to",
+                    ptr.offset
+                )
+            },
+            tree: Vec::new(),
+        }
+    }
+
     fn commit(&mut self, plan: Vec<(TagId, usize, Perm)>) {
         for (tag, off, perm) in plan {
             self.tags[tag].perms[off] = perm;
@@ -1640,7 +1699,12 @@ impl Provenance {
         let offset = address % Provenance::STRIDE;
         // Off the end of every allocation is still "no allocation", which is
         // what makes §7/L2 reachable from a stale integer.
-        let size = self.allocs.get(alloc)?.size as i128;
+        let size = match self.allocs.get(alloc) {
+            Some(entry) => entry.size,
+            // Only places are ever forgotten.
+            None if self.allocs.is_spent(alloc) => PLACE_SIZE,
+            None => return None,
+        } as i128;
         if offset > size {
             return None;
         }
@@ -2102,6 +2166,100 @@ mod tests {
         assert_eq!(prov.allocs[0].tags, vec![root_tag]);
     }
 
+    /// One call that lends a caller's local and one of its own, as the
+    /// evaluator makes it: the numbers of the callee's own allocation and tag.
+    fn call(prov: &mut Provenance) -> (AllocId, TagId) {
+        let (alloc, lent) = prov.retag_place("t0:0:xs", RetagKind::Mutable, true, span());
+        prov.bind_place("t0:1:xs", alloc, lent);
+        let own = prov.retag_place("t0:1:tmp", RetagKind::Shared, true, span());
+        prov.bind_place("t0:2:n", own.0, own.1);
+        prov.unprotect(own.1, span());
+        prov.unprotect(lent, span());
+        prov.drop_frame(0, 1);
+        prov.prune();
+        prov.take_notes();
+        own
+    }
+
+    #[test]
+    fn a_long_run_holds_only_what_can_still_be_reached() {
+        // wolf-interp#458: ten thousand calls, and one local alive.
+        let mut prov = Provenance::new();
+        for _ in 0..10_000 {
+            call(&mut prov);
+        }
+        let [allocs, tags, _] = prov.held();
+        assert!(allocs <= 8, "{allocs} allocations held for one live local");
+        assert!(tags <= 16, "{tags} tags held for one live local");
+        assert!(prov.place("t0:0:xs").is_some());
+    }
+
+    #[test]
+    fn numbers_keep_counting_whatever_was_freed() {
+        // A number names one allocation or tag for the whole run: traces and
+        // findings print it.
+        let mut prov = Provenance::new();
+        let first = call(&mut prov);
+        for turn in 1..100 {
+            let own = call(&mut prov);
+            // Each call mints one allocation (its root) and two borrows.
+            assert_eq!(own, (first.0 + turn, first.1 + 3 * turn));
+        }
+    }
+
+    #[test]
+    fn a_raw_pointers_tag_outlives_every_prune() {
+        // A tag a pointer value carries is reachable, although no place names
+        // it and the prune has taken it out of its tree.
+        let (mut prov, root) = machine();
+        let Prov::Tag(root_tag) = root.prov else {
+            unreachable!()
+        };
+        let borrow = child(&mut prov, root_tag, RetagKind::Mutable, false);
+        for _ in 0..100 {
+            call(&mut prov);
+        }
+        assert_eq!(prov.access(borrow, 1, AccessKind::Read, span()), Ok(()));
+        // Nor does freeing its owner forget which allocation it was.
+        prov.region_freed(&[0], span());
+        let found = prov
+            .access(borrow, 1, AccessKind::Read, span())
+            .expect_err("its region is gone");
+        assert_eq!(found.row, UbRow::P4);
+    }
+
+    #[test]
+    fn a_protected_or_named_place_is_held_through_other_calls() {
+        let mut prov = Provenance::new();
+        let (alloc, lent) = prov.retag_place("t0:0:held", RetagKind::Mutable, true, span());
+        let (bound, tag) = prov.retag_place("t0:0:named", RetagKind::Mutable, false, span());
+        prov.bind_place("t0:0:alias", bound, tag);
+        prov.restore_place("t0:0:held", None);
+        prov.restore_place("t0:0:named", None);
+        for _ in 0..100 {
+            call(&mut prov);
+        }
+        assert!(prov.tag(lent).is_some_and(|tag| tag.protected));
+        assert!(prov.alloc(alloc).is_some());
+        assert_eq!(prov.place("t0:0:alias"), Some((bound, tag)));
+        assert_eq!(
+            prov.access_place("t0:0:alias", AccessKind::Read, span()),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn the_dead_region_set_does_not_grow_with_every_region() {
+        // wolf-interp#459: one region an event, each freed before the next.
+        let mut prov = Provenance::new();
+        for region in 1..=10_000 {
+            prov.region_freed(&[region], span());
+            prov.take_notes();
+        }
+        let [_, _, dead] = prov.held();
+        assert!(dead <= 8, "{dead} entries for one run of dead regions");
+    }
+
     #[test]
     fn prune_revisits_only_what_changed() {
         // wolf-interp#41: prune ran over EVERY allocation the program had
@@ -2150,7 +2308,7 @@ mod tests {
         let mut prov = Provenance::new();
         prov.access_place("0:never-borrowed", AccessKind::Write, span())
             .expect("defined");
-        assert!(prov.allocs().is_empty());
+        assert_eq!(prov.allocs.len(), 0);
     }
 
     #[test]

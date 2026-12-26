@@ -42,8 +42,10 @@
 //! region" is not a rule this machine implements — it is a rule it cannot help
 //! obeying.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
+use super::numbered::Numbered;
 use super::value::{Slot, Value};
 use crate::diag::Span;
 
@@ -429,7 +431,18 @@ pub enum Edge {
 /// The region table, the pools, and the `shared` heap.
 #[derive(Debug, Default)]
 pub struct Store {
-    regions: Vec<Region>,
+    /// The regions that are alive or frozen, and those dead ones somebody may
+    /// still ask about: one with an owner or a transfer behind it.
+    regions: Numbered<Region>,
+    /// Where each region there ever was came from, by region number: an index
+    /// into `sites`. With it an ordinary dead region needs no record. It is
+    /// `Freed`, its generation is 1, and faults name it by its site.
+    site_of: Vec<u32>,
+    /// The distinct binders and spans regions were created with.
+    sites: Vec<(Option<String>, Span)>,
+    site_index: BTreeMap<(Option<String>, Span), u32>,
+    /// Transfers recorded on a dead region that has no record.
+    dead_claims: BTreeMap<RegionId, TaskClaim>,
     pools: Vec<Pool>,
     cells: Vec<Cell>,
     /// The scope stack: every open region, innermost last. The last element is
@@ -441,6 +454,10 @@ pub struct Store {
     /// consult, so the machine skips the path walk entirely; the handle is
     /// shared ([`Store::teeth`]) precisely so the check needs no store lock.
     teeth: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Regions looked at by the walks over the graph, for the rows about long
+    /// runs.
+    #[cfg(test)]
+    walked: std::cell::Cell<usize>,
 }
 
 impl Store {
@@ -496,7 +513,14 @@ impl Store {
         cap: Option<(u64, Span)>,
         span: Span,
     ) -> RegionId {
-        let id = self.regions.len();
+        let id = self.regions.next_number();
+        let site = (name.clone(), span);
+        let next = u32::try_from(self.sites.len()).expect("fewer creation sites than u32 holds");
+        let at = *self.site_index.entry(site.clone()).or_insert(next);
+        if at == next {
+            self.sites.push(site);
+        }
+        self.site_of.push(at);
         self.regions.push(Region {
             id,
             name,
@@ -523,6 +547,11 @@ impl Store {
         for target in self.descendants(id) {
             if let Some(region) = self.regions.get_mut(target) {
                 region.claim = claim;
+            } else if self.regions.is_spent(target) {
+                match claim {
+                    Some(claim) => self.dead_claims.insert(target, claim),
+                    None => self.dead_claims.remove(&target),
+                };
             }
         }
     }
@@ -530,7 +559,10 @@ impl Store {
     /// The claim on a region, when a transfer has ever happened to it.
     #[must_use]
     pub fn claim_of(&self, id: RegionId) -> Option<TaskClaim> {
-        self.regions.get(id).and_then(|region| region.claim)
+        match self.regions.get(id) {
+            Some(region) => region.claim,
+            None => self.dead_claims.get(&id).copied(),
+        }
     }
 
     /// Opens a region for a task that is *not* the running one — the fresh
@@ -550,6 +582,8 @@ impl Store {
         std::mem::swap(&mut self.open, stack);
     }
 
+    /// The region's record. An ordinary dead region has none: ask
+    /// [`Store::state`], [`Store::label`] or [`Store::created_at`] about it.
     #[must_use]
     pub fn region(&self, id: RegionId) -> Option<&Region> {
         self.regions.get(id)
@@ -557,19 +591,43 @@ impl Store {
 
     #[must_use]
     pub fn state(&self, id: RegionId) -> Option<RegionState> {
-        self.regions.get(id).map(|r| r.state)
+        match self.regions.get(id) {
+            Some(region) => Some(region.state),
+            None => self.regions.is_spent(id).then_some(RegionState::Freed),
+        }
     }
 
     #[must_use]
     pub fn generation(&self, id: RegionId) -> u32 {
-        self.regions.get(id).map_or(0, |r| r.generation)
+        match self.regions.get(id) {
+            Some(region) => region.generation,
+            // A free is the one thing that bumps it, and happens once.
+            None => u32::from(self.regions.is_spent(id)),
+        }
     }
 
     #[must_use]
     pub fn label(&self, id: RegionId) -> String {
-        self.regions
-            .get(id)
-            .map_or_else(|| format!("region #{id}"), Region::label)
+        match self.site(id) {
+            Some((Some(name), _)) => format!("`{name}` (region #{id})"),
+            _ => format!("region #{id}"),
+        }
+    }
+
+    /// Where a region was created, dead or alive.
+    #[must_use]
+    pub fn created_at(&self, id: RegionId) -> Option<Span> {
+        self.site(id).map(|(_, span)| *span)
+    }
+
+    fn site(&self, id: RegionId) -> Option<&(Option<String>, Span)> {
+        self.sites.get(*self.site_of.get(id)? as usize)
+    }
+
+    /// How many regions there have been, the program's own included.
+    #[must_use]
+    pub fn created(&self) -> usize {
+        self.regions.next_number()
     }
 
     /// The current (ambient) region: where allocations land
@@ -719,7 +777,14 @@ impl Store {
     /// The reason, for the caller's `region-fault`.
     pub fn enter(&mut self, id: RegionId) -> Result<(), EnterError> {
         let Some(region) = self.regions.get(id) else {
-            return Err(EnterError::State(format!("region #{id} does not exist")));
+            return Err(EnterError::State(if self.regions.is_spent(id) {
+                format!(
+                    "{} was freed wholesale and cannot be opened again",
+                    self.label(id)
+                )
+            } else {
+                format!("region #{id} does not exist")
+            }));
         };
         match region.state {
             RegionState::Freed => {
@@ -799,6 +864,17 @@ impl Store {
             freed.push(target);
         }
         self.open.retain(|open| !freed.contains(open));
+        // The record goes with the region, unless an owner or a transfer is on
+        // it: a later fault may have to say so.
+        for id in &freed {
+            if self
+                .regions
+                .get(*id)
+                .is_some_and(|region| region.parent.is_none() && region.claim.is_none())
+            {
+                self.regions.remove(*id);
+            }
+        }
         // Every pool the freed regions held dies with them: one operation, not
         // a per-allocation free.
         for pool in &mut self.pools {
@@ -866,7 +942,9 @@ impl Store {
         let mut at = 0usize;
         while at < out.len() {
             let parent = out[at];
-            for region in &self.regions {
+            #[cfg(test)]
+            self.walked.set(self.walked.get() + self.regions.len());
+            for region in self.regions.iter() {
                 if region.parent == Some(parent) && !out.contains(&region.id) {
                     out.push(region.id);
                 }
@@ -943,11 +1021,13 @@ impl Store {
     ///
     /// The broken invariant, rendered.
     pub fn assert_forest(&self) -> Result<(), String> {
-        for region in &self.regions {
+        #[cfg(test)]
+        self.walked.set(self.walked.get() + self.regions.len());
+        for region in self.regions.iter() {
             let Some(parent) = region.parent else {
                 continue;
             };
-            if parent >= self.regions.len() {
+            if parent >= self.regions.next_number() {
                 return Err(format!(
                     "{} names a parent #{parent} that does not exist",
                     region.label()
@@ -969,7 +1049,7 @@ impl Store {
                         region.label()
                     ));
                 }
-                at = self.regions[current].parent;
+                at = self.regions.get(current).and_then(|region| region.parent);
             }
         }
         Ok(())
@@ -990,10 +1070,9 @@ impl Store {
             .collect()
     }
 
-    /// Every region, for reports and the `--trace=mem` summary.
-    #[must_use]
-    pub fn regions(&self) -> &[Region] {
-        &self.regions
+    /// The regions that have a record, by number, for the session's reports.
+    pub fn regions(&self) -> impl Iterator<Item = &Region> {
+        self.regions.iter()
     }
 
     // -- pools & handles (§4) ----------------------------------------------
@@ -1343,6 +1422,59 @@ mod tests {
         store.leave(a);
         assert_eq!(store.current(), Store::root());
         assert_eq!(store.state(a), Some(RegionState::Suspended));
+    }
+
+    /// One region as an event makes it: created, entered, charged, left and
+    /// freed, with the forest checked as the machine checks it.
+    fn event(store: &mut Store) -> RegionId {
+        let id = store.create(
+            Some("ev".to_owned()),
+            Strategy::Arena,
+            None,
+            Span::new(0, 1),
+        );
+        store.enter(id).expect("a new region opens");
+        store
+            .charge(ledger::container_bytes(1))
+            .expect("no cap to reach");
+        store.leave(id);
+        assert_eq!(store.free(id), vec![id]);
+        assert_eq!(store.assert_forest(), Ok(()));
+        id
+    }
+
+    #[test]
+    fn leaving_a_region_does_not_walk_the_dead_ones() {
+        // wolf-interp#459: the thousandth event costs what the first did.
+        let mut store = store();
+        event(&mut store);
+        let first = store.walked.replace(0);
+        for _ in 0..1000 {
+            event(&mut store);
+        }
+        store.walked.set(0);
+        event(&mut store);
+        let last = store.walked.get();
+        assert!(last <= first + 2, "{first} regions walked, then {last}");
+    }
+
+    #[test]
+    fn a_freed_region_is_still_known_by_number() {
+        // A value can name a region long after its death, and the fault that
+        // follows says which one it was.
+        let mut store = store();
+        let first = event(&mut store);
+        let kept = store.create(None, Strategy::Arena, None, Span::new(2, 3));
+        for _ in 0..1000 {
+            event(&mut store);
+        }
+        assert_eq!(store.state(first), Some(RegionState::Freed));
+        assert_eq!(store.generation(first), 1);
+        assert_eq!(store.label(first), format!("`ev` (region #{first})"));
+        assert!(store.enter(first).is_err());
+        assert_eq!(store.state(kept), Some(RegionState::Suspended));
+        assert_eq!(event(&mut store), first + 1002, "numbers are not reused");
+        assert_eq!(store.leaks(), vec![Store::root(), kept]);
     }
 
     #[test]
