@@ -1021,9 +1021,16 @@ impl Machine {
 
     #[must_use]
     pub fn tracing(mut self, trace: Trace) -> Machine {
+        self.set_tracing(trace);
+        self
+    }
+
+    /// Tells everything that writes sentences which of them are wanted.
+    fn set_tracing(&mut self, trace: Trace) {
         self.tracing = trace;
         self.shared.tracing = trace;
-        self
+        self.shared.sched.set_tracing(trace);
+        self.prov().set_tracing(trace);
     }
 
     /// Writes the place trace (#195, `--trace-places`) to `trace`'s sink:

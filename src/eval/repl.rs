@@ -311,14 +311,12 @@ impl Session {
         match parts.next() {
             Some("on") => {
                 self.tracing = true;
-                self.machine.tracing = Trace::All;
-                self.machine.shared.tracing = Trace::All;
+                self.machine.set_tracing(Trace::All);
                 vec!["trace on: every rule firing is recorded with its clause anchor".to_owned()]
             }
             Some("off") => {
                 self.tracing = false;
-                self.machine.tracing = Trace::Off;
-                self.machine.shared.tracing = Trace::Off;
+                self.machine.set_tracing(Trace::Off);
                 vec!["trace off".to_owned()]
             }
             Some("clear") => {
