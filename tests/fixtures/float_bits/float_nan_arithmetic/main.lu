@@ -1,0 +1,21 @@
+//! check: run(exit=0, stdout="true true true true true")
+//! phase: run
+//! conforms: type.float.nan
+//!
+//! When `+`, `-`, `*`, `/` or `%` answers a NaN, only that it is one is
+//! promised (`[type.float.nan]`): its sign, quiet bit and payload are the
+//! machine's. So this row asks `x != x` of one NaN per operator and prints
+//! no bits.
+
+fn odd(x: f64) -> bool {
+    x != x
+}
+
+fn main() {
+    let zero = 0.0
+    let inf = 1.0 / zero
+    let loud = f64_from_bits(0x7ff0000000000001)
+    print(
+        "{odd(loud + 1.0)} {odd(inf - inf)} {odd(inf * zero)} {odd(zero / zero)} {odd(1.0 % zero)}",
+    )
+}

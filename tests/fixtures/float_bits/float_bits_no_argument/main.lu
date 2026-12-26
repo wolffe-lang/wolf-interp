@@ -1,0 +1,10 @@
+//! check: fail(E0402)
+//! phase: resolve
+//! conforms: type.float.bits
+//!
+//! `f64_bits` takes one argument (`[type.float.bits]`); none is E0402 at
+//! the call.
+
+fn main() {
+    print("{f64_bits()}") // ERROR E0402: takes 1 argument
+}

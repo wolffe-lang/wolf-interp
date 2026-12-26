@@ -1,0 +1,21 @@
+//! check: run(exit=0, stdout="3ff0000000000000\nbff0000000000000\n8000000000000000\n3fe0000000000000\n0\n-1\n-0\n2")
+//! phase: run
+//! conforms: type.float.bits, type.numlit.adopt, type.numlit.propagate
+//!
+//! An integer literal argument takes the parameter's type
+//! (`[type.numlit.adopt]`), and so does a literal term
+//! (`[type.numlit.propagate]`): `f64_bits(1)` reads `1.0`,
+//! `f64_bits(-0)` reads `-0.0`, `f64_bits(1 / 2)` divides as floats, and
+//! `f64_from_bits` takes a `u64` literal above `2^63` and a term that only
+//! fits `u64`.
+
+fn main() {
+    print("{f64_bits(1):016x}")
+    print("{f64_bits(-1):016x}")
+    print("{f64_bits(-0):016x}")
+    print("{f64_bits(1 / 2):016x}")
+    print("{f64_from_bits(0)}")
+    print("{f64_from_bits(0xbff0000000000000)}")
+    print("{f64_from_bits(1 << 63)}")
+    print("{f64_from_bits(0x3ff0000000000000 + 0x0010000000000000)}")
+}

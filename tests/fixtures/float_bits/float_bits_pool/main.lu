@@ -1,0 +1,47 @@
+//! check: run(exit=0, stdout="pool 20")
+//! phase: run
+//! conforms: type.float.move, mem.shared.handle
+//!
+//! A `Pool`'s element keeps all 64 bits of the `f64` it holds
+//! (`[type.float.move]`), over the twenty bit patterns of
+//! `float_bits_moves.lu`.
+
+struct Cell { x: f64 }
+
+fn main() {
+    let ps: List[u64] = [
+        0x0000000000000000,
+        0x8000000000000000,
+        0x0000000000000001,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x800fffffffffffff,
+        0x0010000000000000,
+        0x8010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+    ]
+    region r: pool(Cell) {
+        var kept = 0
+        var pool = Pool[Cell]()
+        for raw in ps {
+            let p: u64 = raw
+            let h = (mut pool).reserve()
+            (mut pool).init(h, Cell { x: f64_from_bits(p) })
+            if f64_bits(pool[h].x) == p {
+                kept += 1
+            }
+        }
+        print("pool {kept}")
+    }
+}

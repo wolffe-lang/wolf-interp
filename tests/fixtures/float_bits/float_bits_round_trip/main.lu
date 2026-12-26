@@ -1,0 +1,41 @@
+//! check: run(exit=0, stdout="0000000000000000\n8000000000000000\n0000000000000001\n8000000000000001\n000fffffffffffff\n800fffffffffffff\n0010000000000000\n8010000000000000\n3ff0000000000000\nbff0000000000000\n7fefffffffffffff\nffefffffffffffff\n7ff0000000000000\nfff0000000000000\n7ff8000000000000\nfff8000000000000\n7ff800000000007b\nfff800000000007b\n7ff0000000000001\nfff0000000000001\n7ff7ffffffffffff\nfff7ffffffffffff")
+//! phase: run
+//! conforms: type.float.bits
+//!
+//! `f64_bits(f64_from_bits(b)) == b` for every `b` (`[type.float.bits]`).
+//! Eleven magnitudes at both signs: zero, the smallest and largest
+//! subnormal, the smallest normal, one, the largest finite value,
+//! infinity, the default quiet NaN, a quiet NaN with payload 123, and the
+//! signalling NaNs with the smallest and the largest payload.
+
+fn main() {
+    let ps: List[u64] = [
+        0x0000000000000000,
+        0x8000000000000000,
+        0x0000000000000001,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x800fffffffffffff,
+        0x0010000000000000,
+        0x8010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+        0x7ff7ffffffffffff,
+        0xfff7ffffffffffff,
+    ]
+    for raw in ps {
+        let p: u64 = raw
+        let b = f64_bits(f64_from_bits(p))
+        print("{b:016x}")
+    }
+}

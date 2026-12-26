@@ -1,0 +1,60 @@
+//! check: run(exit=0, stdout="0\n-0\n5e-324\n-5e-324\n2.225073858507201e-308\n-2.225073858507201e-308\n2.2250738585072014e-308\n-2.2250738585072014e-308\n1\n-1\n1.7976931348623157e+308\n-1.7976931348623157e+308\ninf\n-inf\nnan\nnan\nnan\nnan\nnan\nnan\nnan\nnan\ninf|inf|inf|+inf|     inf|     inf\n-inf|-inf|-inf|-inf|    -inf|    -inf\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan\nnan|nan|nan|nan|     nan|     nan")
+//! phase: run
+//! conforms: type.interp.nonfinite, type.interp.spec
+//!
+//! What a NaN and an infinity print (`[type.interp.nonfinite]`). A NaN is
+//! `nan` whatever its sign and payload; the infinities are `inf` and
+//! `-inf`. First the bare hole over twenty-two bit patterns, the zeros and
+//! the finite extremes beside them. Then the ten that are not finite under
+//! `.2`, `e`, `E`, `+`, `>8` and `08.2`: precision and kind change nothing,
+//! `E` capitalises nothing, `+` marks `inf` and never `nan`, and `0` pads
+//! with spaces.
+
+fn main() {
+    let ps: List[u64] = [
+        0x0000000000000000,
+        0x8000000000000000,
+        0x0000000000000001,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x800fffffffffffff,
+        0x0010000000000000,
+        0x8010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+        0x7ff7ffffffffffff,
+        0xfff7ffffffffffff,
+    ]
+    for raw in ps {
+        let p: u64 = raw
+        let x = f64_from_bits(p)
+        print("{x}")
+    }
+    let qs: List[u64] = [
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+        0x7ff7ffffffffffff,
+        0xfff7ffffffffffff,
+    ]
+    for raw in qs {
+        let q: u64 = raw
+        let x = f64_from_bits(q)
+        print("{x:.2}|{x:e}|{x:E}|{x:+}|{x:>8}|{x:08.2}")
+    }
+}

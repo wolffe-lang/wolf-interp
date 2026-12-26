@@ -1,0 +1,74 @@
+//! check: run(exit=0, stdout="8000000000000000\n0000000000000000\n8000000000000001\n0000000000000001\n800fffffffffffff\n000fffffffffffff\n8010000000000000\n0010000000000000\nbff0000000000000\n3ff0000000000000\nffefffffffffffff\n7fefffffffffffff\nfff0000000000000\n7ff0000000000000\nfff8000000000000\n7ff8000000000000\nfff800000000007b\n7ff800000000007b\nfff0000000000001\n7ff0000000000001\ntwice 20\nfield 20\ntrait 20")
+//! phase: run
+//! conforms: type.float.neg, type.float.bits
+//!
+//! `-x` on an `f64` flips bit 63 and changes no other bit, for every `x`
+//! (`[type.float.neg]`): the zeros, the infinities and NaNs of both signs
+//! included, so it is not `0.0 - x`. The bits of `-x` for twenty patterns,
+//! then how many of them came back from `-(-x)`, from a negated struct
+//! field, and from `-` through a trait on `f64`.
+
+struct Cell { x: f64 }
+
+trait Neg {
+    fn neg(self) -> Self
+}
+
+impl Neg for f64 {
+    fn neg(self) -> Self {
+        -self
+    }
+}
+
+fn flip[T: Neg](x: T) -> T {
+    -x
+}
+
+fn main() {
+    let ps: List[u64] = [
+        0x0000000000000000,
+        0x8000000000000000,
+        0x0000000000000001,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x800fffffffffffff,
+        0x0010000000000000,
+        0x8010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+    ]
+    let top: u64 = 0x8000000000000000
+    var n_twice = 0
+    var n_field = 0
+    var n_trait = 0
+    for raw in ps {
+        let p: u64 = raw
+        let v = f64_from_bits(p)
+        let m = f64_bits(-v)
+        print("{m:016x}")
+        let once = -v
+        if f64_bits(-once) == p {
+            n_twice += 1
+        }
+        let c = Cell { x: v }
+        if f64_bits(-c.x) == p ^ top {
+            n_field += 1
+        }
+        if f64_bits(flip(v)) == p ^ top {
+            n_trait += 1
+        }
+    }
+    print("twice {n_twice}")
+    print("field {n_field}")
+    print("trait {n_trait}")
+}

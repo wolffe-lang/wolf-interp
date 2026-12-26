@@ -1,0 +1,27 @@
+//! check: run(exit=0, stdout="true true true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue")
+//! phase: run
+//! conforms: type.float.bits
+//!
+//! `f64_from_bits(b)` answers the `f64` whose encoding is `b`
+//! (`[type.float.bits]`). The two zeros are equal and `1.0 / z` tells them
+//! apart; then both signs of the smallest and largest subnormal, the
+//! smallest normal, one, the largest finite value and infinity, each
+//! against the value written out.
+
+fn main() {
+    let z = f64_from_bits(0x0000000000000000)
+    let n = f64_from_bits(0x8000000000000000)
+    print("{z == n} {1.0 / z > 0.0} {1.0 / n < 0.0}")
+    print("{f64_from_bits(0x0000000000000001) == 5e-324}")
+    print("{f64_from_bits(0x8000000000000001) == -5e-324}")
+    print("{f64_from_bits(0x000fffffffffffff) == 2.225073858507201e-308}")
+    print("{f64_from_bits(0x800fffffffffffff) == -2.225073858507201e-308}")
+    print("{f64_from_bits(0x0010000000000000) == 2.2250738585072014e-308}")
+    print("{f64_from_bits(0x8010000000000000) == -2.2250738585072014e-308}")
+    print("{f64_from_bits(0x3ff0000000000000) == 1.0}")
+    print("{f64_from_bits(0xbff0000000000000) == -1.0}")
+    print("{f64_from_bits(0x7fefffffffffffff) == 1.7976931348623157e308}")
+    print("{f64_from_bits(0xffefffffffffffff) == -1.7976931348623157e308}")
+    print("{f64_from_bits(0x7ff0000000000000) == (1.0 / 0.0)}")
+    print("{f64_from_bits(0xfff0000000000000) == (-1.0 / 0.0)}")
+}

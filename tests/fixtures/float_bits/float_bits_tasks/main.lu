@@ -1,0 +1,78 @@
+//! check: run(exit=0, stdout="channel 20\nstruct 20\ntask 20\nproc 20")
+//! phase: run
+//! conforms: type.float.move, conc.chan.payload
+//!
+//! A move between tasks keeps all 64 bits of an `f64`
+//! (`[type.float.move]`). One line per way across, with how many of the
+//! twenty bit patterns came out unchanged: a channel's payload, a struct
+//! that is one, a value a spawned task captures, and a proc's argument.
+
+struct Cell { tag: int, x: f64 }
+
+fn worker(v: f64, out: channel[f64]) -> !int {
+    out.send(v)?
+    0
+}
+
+fn main() -> !int {
+    let ps: List[u64] = [
+        0x0000000000000000,
+        0x8000000000000000,
+        0x0000000000000001,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x800fffffffffffff,
+        0x0010000000000000,
+        0x8010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+    ]
+    var n_channel = 0
+    var n_struct = 0
+    var n_task = 0
+    var n_proc = 0
+    let bare = channel[f64](1)
+    let whole = channel[Cell](1)
+    for raw in ps {
+        let p: u64 = raw
+        let v = f64_from_bits(p)
+        bare.send(v)?
+        let a = bare.recv()?
+        if f64_bits(a) == p {
+            n_channel += 1
+        }
+        whole.send(Cell { tag: 1, x: v })?
+        let c = whole.recv()?
+        if f64_bits(c.x) == p {
+            n_struct += 1
+        }
+        scope s {
+            s.spawn(fn() { bare.send(v) })
+        }
+        let b = bare.recv()?
+        if f64_bits(b) == p {
+            n_task += 1
+        }
+        let w = spawn proc worker(v, bare)
+        let d = bare.recv()?
+        w.join() else |_| { return 1 }
+        if f64_bits(d) == p {
+            n_proc += 1
+        }
+    }
+    print("channel {n_channel}")
+    print("struct {n_struct}")
+    print("task {n_task}")
+    print("proc {n_proc}")
+    0
+}
