@@ -1505,6 +1505,8 @@ impl Machine {
 
     fn fire(&mut self, rule: Rule, span: Span, detail: &str) {
         if self.tracing.keeps(rule) {
+            #[cfg(test)]
+            quiet_trace::wrote();
             self.shared.trace.lock().expect("trace lock").push(format!(
                 "{:>6}..{:<6} {} {}",
                 span.start, span.end, rule, detail
@@ -13070,6 +13072,8 @@ pub fn run_source_seeded(
     Ok(Machine::with_seed(&program, seed).tracing(trace).run())
 }
 
+#[cfg(test)]
+mod quiet_trace;
 #[cfg(test)]
 mod shared_definitions;
 #[cfg(test)]
