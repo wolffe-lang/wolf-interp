@@ -782,7 +782,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 ("f64_bits", Value::Float(x)) => {
                     Ok(Value::Int(i128::from(x.to_bits()), F64_BITS_TY))
                 }
-                ("f64_bits", Value::Int(v, t)) if t.literal => {
+                ("f64_bits", Value::Int(v, _)) => {
                     #[allow(clippy::cast_precision_loss)]
                     let x = *v as f64;
                     Ok(Value::Int(i128::from(x.to_bits()), F64_BITS_TY))
