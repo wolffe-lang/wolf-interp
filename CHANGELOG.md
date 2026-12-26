@@ -35,6 +35,13 @@ been (#459). Numbers in traces and findings are what they were. One detail is
 lost: a finding for an integer cast to a pointer that lands on a place already
 gone has no borrow tree to print.
 
+A function pays for what it reads out of a list, not for the list's length.
+Reading an element or a field of one as `xs[i] as int`, `let b = xs[i]` or
+`ws[i].x` copied the whole list on each call when the caller held it too
+(#464). Once a program had moved a field or an element out of anything, every
+read of a whole list also searched all of it (#465); now only a list that lost
+a part is searched. What a program prints, traps on and records is unchanged.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
