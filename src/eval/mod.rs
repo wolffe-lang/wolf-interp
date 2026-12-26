@@ -2491,13 +2491,29 @@ impl Machine {
     }
 
     /// Records that `path`, when it names a PART of a value, has been left
-    /// moved-out — from here on a whole read must walk what it reads.
-    fn note_part_moved(&self, path: &Path) {
-        if !path.projections.is_empty() {
-            self.shared
-                .parts_moved
-                .store(true, std::sync::atomic::Ordering::Relaxed);
+    /// moved-out, or holds a value that has a part missing — from here on a
+    /// whole read must search what it reads, and the lists `path` lies in
+    /// are the ones to search (wolf-interp#465).
+    fn note_part_moved(&mut self, path: &Path) {
+        if path.projections.is_empty() {
+            return;
         }
+        self.shared
+            .parts_moved
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        for depth in 0..path.projections.len() {
+            if let Some(mut slot) = self.slot_mut(&prefix(path, depth))
+                && let Value::List(items, _, _) = &mut slot.value
+            {
+                slot::own(items).gap = true;
+            }
+        }
+    }
+
+    /// Whether `value` is on its way into a place with a part missing: what a
+    /// `mut` parameter or receiver can be when it is written back.
+    fn lacks_a_part(&self, value: &Value) -> bool {
+        self.parts_moved() && moved_part(value).is_some()
     }
 
     /// `[mem.tier0.move.2]` for a WHOLE read (wolf-interp#143): a value that
@@ -2508,8 +2524,8 @@ impl Machine {
     /// picked out of another value, which has no path of its own).
     ///
     /// Cost: nothing until the program first leaves a part moved-out (one
-    /// atomic load); after that a walk of the value's slots, the price of the
-    /// check `resolve` already makes for a place's own prefix chain.
+    /// atomic load); after that a walk of the value's slots, except those of
+    /// a list that never lost a part.
     fn pool_moved_part(&self, pool: region::PoolId) -> Option<(Vec<Proj>, Span)> {
         let store = self.store();
         let pool = store.pool(pool)?;
@@ -2947,6 +2963,7 @@ impl Machine {
         if self.slot_at(path).is_none() && !self.insert_map_key(path, key, span)? {
             return unsupported(format!("`{display}` does not denote a place at run time"));
         }
+        let lacking = self.lacks_a_part(&value);
         let Some(mut slot) = self.slot_mut(path) else {
             return unsupported(format!("`{display}` does not denote a place at run time"));
         };
@@ -2954,6 +2971,9 @@ impl Machine {
         slot.state = SlotState::Live;
         slot.value = value;
         drop(slot);
+        if lacking {
+            self.note_part_moved(path);
+        }
         self.trace_write(path, was_moved, span);
         let rule = if was_moved {
             Rule::Reinit
@@ -3552,7 +3572,7 @@ impl Machine {
                     region::ledger::alloc_bytes(capacity)
                 };
                 let home = self.allocate_into(into, span, "a copied-out List", bytes)?;
-                Ok(Value::list(copied, elem, Some(home)))
+                Ok(Value::list(copied, elem, Some(home)).with_gap(items.gap))
             }
             Value::Struct { name, fields, .. } => {
                 let mut copied = Vec::with_capacity(fields.len());
@@ -4808,7 +4828,7 @@ impl Machine {
                 slot.state = moved.map_or(SlotState::Live, SlotState::Moved);
                 slot.value = value.clone();
             }
-            if moved.is_some() {
+            if moved.is_some() || self.lacks_a_part(value) {
                 self.note_part_moved(path);
             }
             match moved {
@@ -5866,7 +5886,7 @@ impl Machine {
                     )?),
                     None => None,
                 };
-                Ok(Value::list(copied, elem, home))
+                Ok(Value::list(copied, elem, home).with_gap(items.gap))
             }
             Value::Map(entries, home) => {
                 let mut copied = Vec::with_capacity(entries.len());
@@ -12402,42 +12422,60 @@ fn prim_type_names(value: &Value) -> Vec<String> {
 /// The first slot under `value` that was moved out, depth first in storage
 /// order: its steps below `value` and its move site (wolf-interp#143). A
 /// moved slot's own contents are not searched — the slot is the part.
+///
+/// A list that never lost a part is passed over by its own mark
+/// ([`value::ListItems::gap`]). A debug build searches it all the same and
+/// checks that the mark told the truth.
 fn moved_part(value: &Value) -> Option<(Vec<Proj>, Span)> {
-    fn visit(step: Proj, slot: &Slot, steps: &mut Vec<Proj>) -> Option<Span> {
+    fn visit(step: Proj, slot: &Slot, steps: &mut Vec<Proj>, trust: bool) -> Option<Span> {
         steps.push(step);
         let found = match slot.state {
             SlotState::Moved(at) => Some(at),
-            SlotState::Live => walk(&slot.value, steps),
+            SlotState::Live => walk(&slot.value, steps, trust),
         };
         if found.is_none() {
             steps.pop();
         }
         found
     }
-    fn walk(value: &Value, steps: &mut Vec<Proj>) -> Option<Span> {
-        if let Some(slots) = value.seq_slots() {
-            #[cfg(test)]
-            if matches!(value, Value::List(..)) {
-                use slot::cost::SEARCHED;
-                SEARCHED.set(SEARCHED.get() + slots.len());
+    fn walk(value: &Value, steps: &mut Vec<Proj>, trust: bool) -> Option<Span> {
+        if let Value::List(items, _, _) = value {
+            if trust && !items.gap {
+                return None;
             }
+            #[cfg(test)]
+            if trust {
+                use slot::cost::SEARCHED;
+                SEARCHED.set(SEARCHED.get() + items.len());
+            }
+        }
+        if let Some(slots) = value.seq_slots() {
             return slots.iter().enumerate().find_map(|(i, slot)| {
                 let index = i128::try_from(i).unwrap_or(i128::MAX);
-                visit(Proj::Index(index), slot, steps)
+                visit(Proj::Index(index), slot, steps, trust)
             });
         }
         match value {
             Value::Struct { fields, .. } => fields
                 .iter()
-                .find_map(|(name, slot)| visit(Proj::Field(name.clone()), slot, steps)),
+                .find_map(|(name, slot)| visit(Proj::Field(name.clone()), slot, steps, trust)),
             Value::Map(pairs, _) => pairs
                 .iter()
-                .find_map(|(key, slot)| visit(Proj::Key(MapKey::of(key)?), slot, steps)),
+                .find_map(|(key, slot)| visit(Proj::Key(MapKey::of(key)?), slot, steps, trust)),
             _ => None,
         }
     }
-    let mut steps = Vec::new();
-    walk(value, &mut steps).map(|at| (steps, at))
+    let search = |trust| {
+        let mut steps = Vec::new();
+        walk(value, &mut steps, trust).map(|at| (steps, at))
+    };
+    let found = search(true);
+    debug_assert_eq!(
+        found,
+        search(false),
+        "a list lost a part and was not marked"
+    );
+    found
 }
 
 /// `[mem.region.scalar]` (wolf-lang#824, wolf-lang#816, #801, #822; #276,
