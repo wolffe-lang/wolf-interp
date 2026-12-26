@@ -9376,6 +9376,20 @@ impl Machine {
             }
             params = Some(decl.params.iter().map(ParamSite::of).collect());
         }
+        // `[type.float.bits]` declares its parameters in the clause, not in a
+        // program, so a literal term's context is stated here.
+        if let Value::Builtin(name) = &target
+            && let Some(context) = match *name {
+                "f64_bits" => Some(ArgContext::Float),
+                "f64_from_bits" => Some(ArgContext::Int(builtin::F64_BITS_TY)),
+                _ => None,
+            }
+        {
+            params = Some(vec![ParamSite {
+                row: Vec::new(),
+                context,
+            }]);
+        }
         let evaluated = self.eval_args_for(args, Callee::of(&target), params.as_deref())?;
         // Handed to `call_fn` across `apply`, which performs no evaluation of
         // its own between here and the callee's parameter binding.
@@ -12553,14 +12567,29 @@ fn is_int_term(expr: &Expr) -> bool {
 /// [`is_int_term`]'s float twin: an arithmetic term (through `(…)` groups),
 /// the shape a declared float parameter reaches into
 /// ([`Machine::eval_float_expected`]; wolf-interp#256). A bare literal keeps
-/// its own adoption at the parameter, and a name or a call is no term.
+/// its own adoption at the parameter, and a name or a call is no term. The
+/// negation of a zero literal is one: `-0` is `-0.0` there, and an integer
+/// `-0` converted at the parameter has lost its sign.
 fn is_float_term(expr: &Expr) -> bool {
     match &*expr.kind {
         ExprKind::Group(inner) => is_float_term(inner),
+        ExprKind::Unary {
+            op: UnOp::Neg,
+            operand,
+        } => is_int_literal(operand),
         ExprKind::Binary { op, .. } => matches!(
             op,
             BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem
         ),
+        _ => false,
+    }
+}
+
+/// An integer literal, through `(…)` groups.
+fn is_int_literal(expr: &Expr) -> bool {
+    match &*expr.kind {
+        ExprKind::Group(inner) => is_int_literal(inner),
+        ExprKind::Int(_) => true,
         _ => false,
     }
 }

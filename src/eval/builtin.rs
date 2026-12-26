@@ -25,7 +25,7 @@ use crate::trap::TrapKind;
 use super::prov::UbRow;
 use super::region::{SlotLife, ledger};
 use super::rules::Rule;
-use super::value::{ElemTy, HandleValue, IntTy, Slot, SlotState, Value};
+use super::value::{ArithMode, ElemTy, HandleValue, IntTy, Slot, SlotState, Value};
 use super::{Machine, Signal};
 
 type BResult = Result<Value, Signal>;
@@ -38,6 +38,14 @@ fn unsupported(reason: impl Into<String>) -> BResult {
 fn env_name_valid(name: &str) -> bool {
     !name.is_empty() && !name.contains('=') && !name.contains('\0')
 }
+
+/// The type of an `f64`'s encoding, `u64` (`[type.float.bits]`).
+pub const F64_BITS_TY: IntTy = IntTy {
+    bits: 64,
+    signed: false,
+    mode: ArithMode::Checked,
+    literal: false,
+};
 
 /// Ambient single-segment names — the std stub this machine resolves against.
 /// Public because sema's eager raise check must know what resolves.
@@ -442,6 +450,10 @@ pub const AMBIENT_NAMES: &[&str] = &[
     // `find` and `count` over a `List[byte]`. Pure.
     "bytes_find",
     "bytes_count",
+    // `[type.float.bits]`: an `f64`'s encoding and the `f64` an encoding
+    // names. Pure and total.
+    "f64_bits",
+    "f64_from_bits",
     // #211 (wolf-lang#407, `[os.fs.error]`): the host's number for the
     // task's most recent fallible fs call, and its words. Beside the row,
     // never on it.
@@ -754,6 +766,48 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(Rule::ErrUnion, span, "`bytes_find` yields the `none` row");
                     Ok(error_value("bytes_find", "none"))
                 }
+            }
+        }
+        // `[type.float.bits]`: total over every bit pattern. `to_bits` and
+        // `from_bits` are the host's moves, so a NaN keeps its sign, quiet
+        // bit and payload. A literal argument adopts the parameter's type.
+        "f64_bits" | "f64_from_bits" => {
+            let [arg] = args.as_slice() else {
+                return unsupported(format!(
+                    "`{name}` takes 1 argument, but this call passes {} (the compiler's E0402)",
+                    args.len()
+                ));
+            };
+            match (name, arg) {
+                ("f64_bits", Value::Float(x)) => {
+                    Ok(Value::Int(i128::from(x.to_bits()), F64_BITS_TY))
+                }
+                ("f64_bits", Value::Int(v, t)) if t.literal => {
+                    #[allow(clippy::cast_precision_loss)]
+                    let x = *v as f64;
+                    Ok(Value::Int(i128::from(x.to_bits()), F64_BITS_TY))
+                }
+                ("f64_from_bits", Value::Int(v, t)) if t.literal || *t == F64_BITS_TY => {
+                    match u64::try_from(*v) {
+                        Ok(bits) => Ok(Value::Float(f64::from_bits(bits))),
+                        Err(_) => machine.fault(
+                            TrapKind::Overflow,
+                            Rule::ArithChecked,
+                            span,
+                            format!(
+                                "the literal {v} is outside `u64`, `f64_from_bits`'s parameter"
+                            ),
+                        ),
+                    }
+                }
+                ("f64_bits", other) => unsupported(format!(
+                    "`f64_bits` takes an `f64`, got {} (the compiler's E0401)",
+                    other.kind()
+                )),
+                (_, other) => unsupported(format!(
+                    "`f64_from_bits` takes a `u64`, got {} (the compiler's E0401)",
+                    other.kind()
+                )),
             }
         }
         // -- the wolf-lang `73ea338` os/env/time tier (0.1.7) ------------------------------
