@@ -80,10 +80,15 @@ impl Rig {
     }
 
     fn start(&mut self, flags: &[&str]) {
+        self.start_as("main.lu", flags);
+    }
+
+    /// Starts the script under the name `entry`.
+    fn start_as(&mut self, entry: &str, flags: &[&str]) {
         let child = Command::new(env!("CARGO_BIN_EXE_lupin"))
             .arg("script-host")
             .args(flags)
-            .arg("main.lu")
+            .arg(entry)
             .current_dir(&self.dir)
             .env_remove("LUPIN_STD")
             .stdin(Stdio::null())
@@ -500,6 +505,41 @@ fn the_loaded_record_names_the_files() {
     );
     let last: Value = serde_json::from_str(lines[lines.len() - 1]).expect("the last line");
     assert_eq!(last["reason"], "exit");
+}
+
+/// Files are named the way the script itself was named on the command line,
+/// in the records and in the line for a person.
+#[test]
+fn files_are_named_as_the_script_was() {
+    for form in ["", "./", "/"] {
+        let mut rig = Rig::new("fn main() -> !int { part() }\n");
+        let part = rig.dir.join("part.lu");
+        let prefix = if form == "/" {
+            format!("{}/", rig.dir.display())
+        } else {
+            form.to_owned()
+        };
+        let (main, second) = (format!("{prefix}main.lu"), format!("{prefix}part.lu"));
+
+        std::fs::write(&part, "fn part() -> int { 0 }\n").expect("a second file");
+        rig.start_as(&main, &["--report=r"]);
+        let end = rig.end();
+        assert_eq!(end.reason(), "exit", "{}", end.stderr);
+        let files = end.report[0]["files"].as_array().expect("files");
+        let paths: Vec<&str> = files.iter().filter_map(|f| f["path"].as_str()).collect();
+        assert_eq!(paths, [&main, &second]);
+
+        std::fs::write(&part, "fn part( -> int { 0 }\n").expect("a second file");
+        rig.start_as(&main, &["--report=r"]);
+        let end = rig.end();
+        assert_eq!(end.reason(), "rejected", "{}", end.stderr);
+        assert_eq!(end.last()["file"], second.as_str());
+        assert!(
+            end.stderr.starts_with(&format!("{second}:1:")),
+            "{}",
+            end.stderr
+        );
+    }
 }
 
 /// Standard input is never the script's: a supervisor may put the script's
