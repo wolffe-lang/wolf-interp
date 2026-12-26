@@ -1,0 +1,28 @@
+//! check: run(exit=0)
+//! phase: resolve
+//! conforms: mem.prov.state, mem.prov.tag, mem.unsafe.door
+//! The twin of `p1_borrow_after_a_call.lu`: the same borrow across the same
+//! call, and `p` only reads. A foreign read freezes `q` and does not disable
+//! it, so `q` may still read.
+
+import c "stdlib.h"
+
+fn nop(n: int) -> int { n }
+
+fn main() -> !int {
+    var out = 1
+    region r {
+        unsafe {
+            let p = c.malloc(8) as *u8
+            p[0] = 1
+            let q = borrow r from p
+            q[0] = 21
+            let _n = nop(1)
+            let a = p[0] as int
+            let b = q[0] as int
+            if a + b == 42 { out = 0 }
+            c.free(p)
+        }
+    }
+    out
+}
