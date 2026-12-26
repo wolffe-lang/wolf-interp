@@ -632,6 +632,8 @@ struct State {
 
 impl State {
     fn note(&mut self, rule: Rule, text: String) {
+        #[cfg(test)]
+        super::quiet_trace::wrote();
         let event = self.events;
         self.events += 1;
         self.notes.push((rule, format!("ev#{event} {text}")));

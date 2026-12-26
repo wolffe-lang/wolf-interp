@@ -716,6 +716,8 @@ impl Provenance {
     }
 
     fn note(&mut self, rule: Rule, span: Span, detail: String) {
+        #[cfg(test)]
+        super::quiet_trace::wrote();
         self.notes.push((rule, span, detail));
     }
 
