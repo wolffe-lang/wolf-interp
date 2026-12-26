@@ -60,7 +60,7 @@
 //! one — which is `[mem.unsafe.raw.1]`'s "no aliasing assumptions" made
 //! operational, and "simpler than safe" made checkable.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use super::Trace;
@@ -588,6 +588,10 @@ pub enum Origin {
 /// The size of an [`Origin::Place`] allocation.
 const PLACE_SIZE: usize = 1;
 
+/// How many tags of a C allocation an access walks before the idle ones are
+/// set aside ([`Tag::aside`]).
+const WALKED: usize = 32;
+
 /// One allocation and its tag tree.
 #[derive(Debug, Clone)]
 pub struct Alloc {
@@ -606,8 +610,20 @@ pub struct Alloc {
     /// `[mem.prov.expose]`'s exposed set — the candidates a wildcard resolves
     /// among.
     pub exposed: Vec<TagId>,
+    /// When its bytes were last read and written, once a tag is set aside.
+    past: Option<Box<Past>>,
     pub label: String,
     pub span: Span,
+}
+
+/// What a tag set aside has missed. Time here counts how often tags of this
+/// allocation were set aside, which is all a tag has to compare.
+#[derive(Debug, Clone)]
+struct Past {
+    now: u64,
+    read: Vec<u64>,
+    written: Vec<u64>,
+    frozen: u64,
 }
 
 /// One node of an allocation's borrow tree.
@@ -622,6 +638,10 @@ pub struct Tag {
     /// Protected for a call's extent. `[mem.prov.state]`: a protected tag
     /// escalates the foreign-write transition to immediate UB.
     pub protected: bool,
+    /// When it was taken off its allocation's list, if it was. Nothing has
+    /// gone through it or a tag below it since, so every access since was
+    /// foreign to it, and [`Past`] knows what those did (wolf-interp#462).
+    aside: Option<u64>,
     pub label: String,
     pub span: Span,
 }
@@ -793,6 +813,7 @@ impl Provenance {
             parent: None,
             perms: vec![root_perm; size],
             protected: false,
+            aside: None,
             label: format!("{label}#root"),
             span,
         });
@@ -807,6 +828,7 @@ impl Provenance {
             root,
             tags: vec![root],
             exposed: Vec::new(),
+            past: None,
             label,
             span,
         });
@@ -994,8 +1016,10 @@ impl Provenance {
     ///
     /// A place's tags are then forgotten, and its allocation too once only an
     /// unnamed root is left: nothing outside the place table ever holds their
-    /// numbers. A C allocation's tags only leave its tree. A pointer value may
-    /// carry such a tag, and an access through it still has to find it.
+    /// numbers. A C allocation's tags are not: a pointer value may carry one,
+    /// and what happens to the allocation meanwhile still decides what that
+    /// pointer may do. They are set aside once there are many
+    /// (`set_aside`), and never forgotten.
     pub fn prune(&mut self) {
         if self.dirty.is_empty() {
             return;
@@ -1005,48 +1029,132 @@ impl Provenance {
         dirty.sort_unstable();
         dirty.dedup();
         for index in dirty.drain(..) {
-            // Repeat per allocation until nothing more falls off: pruning a
-            // leaf can make its parent a leaf. Depth is the bound, and borrow
-            // trees are shallow.
-            while let Some(entry) = self.allocs.get(index) {
-                let root = entry.root;
-                let has_child: Vec<TagId> = self.allocs[index]
-                    .tags
-                    .iter()
-                    .filter_map(|tag| self.tags[*tag].parent)
-                    .collect();
-                let keep: Vec<TagId> = self.allocs[index]
-                    .tags
-                    .iter()
-                    .copied()
-                    .filter(|tag| {
-                        *tag == root
-                            || self.tags[*tag].protected
-                            || has_child.contains(tag)
-                            || bound.contains(tag)
-                            || self.allocs[index].exposed.contains(tag)
-                    })
-                    .collect();
-                let place = self.allocs[index].origin == Origin::Place;
-                if keep.len() == self.allocs[index].tags.len() {
-                    if place && keep == [root] && !bound.contains(&root) {
-                        self.tags.remove(root);
-                        self.allocs.remove(index);
-                    }
-                    break;
+            let Some(alloc) = self.allocs.get(index) else {
+                continue;
+            };
+            if alloc.origin == Origin::HostC {
+                self.set_aside(index, &bound);
+                continue;
+            }
+            let root = alloc.root;
+            let keep = self.in_use(index, &bound);
+            for tag in std::mem::replace(&mut self.allocs[index].tags, keep) {
+                if !self.allocs[index].tags.contains(&tag) {
+                    self.tags.remove(tag);
                 }
-                let before = std::mem::replace(&mut self.allocs[index].tags, keep);
-                if place {
-                    for tag in before {
-                        if !self.allocs[index].tags.contains(&tag) {
-                            self.tags.remove(tag);
-                        }
-                    }
-                }
+            }
+            if self.allocs[index].tags == [root] && !bound.contains(&root) {
+                self.tags.remove(root);
+                self.allocs.remove(index);
             }
         }
         // Hand the emptied buffer back so the hot path keeps its capacity.
         self.dirty = dirty;
+    }
+
+    /// The tags on an allocation's list that something on record still uses:
+    /// a place, a call, the exposed set, or a tag below that is itself used.
+    fn in_use(&self, index: AllocId, bound: &[TagId]) -> Vec<TagId> {
+        let alloc = &self.allocs[index];
+        // A tag is made after its parent, so one pass from the newest down
+        // has seen every child before it asks about the parent.
+        let mut parents = BTreeSet::new();
+        let mut used: Vec<TagId> = alloc
+            .tags
+            .iter()
+            .rev()
+            .copied()
+            .filter(|tag| {
+                let entry = &self.tags[*tag];
+                let used = *tag == alloc.root
+                    || entry.protected
+                    || parents.contains(tag)
+                    || bound.contains(tag)
+                    || alloc.exposed.contains(tag);
+                if used {
+                    parents.extend(entry.parent);
+                }
+                used
+            })
+            .collect();
+        used.reverse();
+        used
+    }
+
+    /// Takes the idle tags of a C allocation off the list every access walks,
+    /// once there are more than [`WALKED`].
+    fn set_aside(&mut self, index: AllocId, bound: &[TagId]) {
+        if self.allocs[index].tags.len() <= WALKED {
+            return;
+        }
+        let keep = self.in_use(index, bound);
+        let alloc = &mut self.allocs[index];
+        if keep.len() == alloc.tags.len() {
+            return;
+        }
+        let size = alloc.size;
+        let past = alloc.past.get_or_insert_with(|| {
+            Box::new(Past {
+                now: 0,
+                read: vec![0; size],
+                written: vec![0; size],
+                frozen: 0,
+            })
+        });
+        past.now += 1;
+        let now = past.now;
+        for tag in std::mem::replace(&mut alloc.tags, keep) {
+            if self.allocs[index].tags.binary_search(&tag).is_err() {
+                self.tags[tag].aside = Some(now);
+            }
+        }
+    }
+
+    /// Puts a tag that is about to be used, and every tag above it, back on
+    /// its allocation's list, in the state the accesses since would have left
+    /// it in (`[mem.prov.state]`'s two foreign columns).
+    fn recall(&mut self, index: AllocId, tag: TagId) {
+        let Some(past) = &self.allocs[index].past else {
+            return;
+        };
+        let mut back = Vec::new();
+        let mut next = Some(tag);
+        while let Some(tag) = next {
+            let entry = &mut self.tags[tag];
+            next = entry.parent;
+            let Some(since) = entry.aside.take() else {
+                continue;
+            };
+            for (off, perm) in entry.perms.iter_mut().enumerate() {
+                if past.written[off] >= since {
+                    *perm = Perm::Disabled;
+                } else if (past.frozen >= since && *perm != Perm::Disabled)
+                    || (past.read[off] >= since && *perm == Perm::Active)
+                {
+                    *perm = Perm::Frozen;
+                }
+            }
+            back.push(tag);
+        }
+        if !back.is_empty() {
+            // The list is in the order the tags were made, as if these had
+            // never left it.
+            let tags = &mut self.allocs[index].tags;
+            tags.append(&mut back);
+            tags.sort_unstable();
+            self.mark_dirty(index);
+        }
+    }
+
+    /// Records an access for the tags set aside.
+    fn remember(&mut self, index: AllocId, lo: usize, hi: usize, kind: AccessKind) {
+        if let Some(past) = &mut self.allocs[index].past {
+            let when = match kind {
+                AccessKind::Read => &mut past.read,
+                AccessKind::Write => &mut past.written,
+            };
+            when[lo..hi].fill(past.now);
+        }
     }
 
     /// Forgets every place of `task`'s frame `frame` and deeper: a frame's
@@ -1096,6 +1204,7 @@ impl Provenance {
             parent: Some(parent),
             perms: vec![kind.perm(); size],
             protected,
+            aside: None,
             label: label.to_owned(),
             span,
         });
@@ -1228,6 +1337,9 @@ impl Provenance {
             }
         }
         for (id, tags) in hit {
+            if let Some(past) = &mut self.allocs[id].past {
+                past.frozen = past.now;
+            }
             for tag in tags {
                 for perm in &mut self.tags[tag].perms {
                     if *perm != Perm::Disabled {
@@ -1332,8 +1444,17 @@ impl Provenance {
         span: Span,
     ) -> Result<Vec<(TagId, usize, Perm)>, UbFinding> {
         let mut plan = Vec::new();
-        for node in self.allocs[alloc].tags.iter().copied() {
-            let child = self.is_child_access(node, through);
+        let tags = &self.allocs[alloc].tags;
+        // On a long list, look the tags above `through` up instead of climbing
+        // to each: a chain of borrows is as long as its list.
+        let above: Option<BTreeSet<TagId>> = (tags.len() > WALKED).then(|| {
+            std::iter::successors(Some(through), |tag| self.tags.get(*tag)?.parent).collect()
+        });
+        for node in tags.iter().copied() {
+            let child = above.as_ref().map_or_else(
+                || self.is_child_access(node, through),
+                |above| above.contains(&node),
+            );
             let tag = &self.tags[node];
             for off in lo..hi {
                 let current = tag.perms[off];
@@ -1502,10 +1623,14 @@ impl Provenance {
 
         match ptr.prov {
             Prov::Tag(tag) => {
+                self.recall(alloc, tag);
                 let plan = self.plan(alloc, tag, lo, hi, kind, span)?;
                 self.commit(plan);
             }
             Prov::Wildcard => {
+                // No tag is brought back here. A C allocation's root is always
+                // on the list, exposed and tried first, and what the root may
+                // not do, no tag below it may.
                 // §7/L2 — a wildcard into a dead allocation has no exposed tag
                 // that could keep it defined, and the row that names it is the
                 // dangling-raw-pointer one, not the tag one.
@@ -1563,6 +1688,8 @@ impl Provenance {
                 }
             }
         }
+
+        self.remember(alloc, lo, hi, kind);
 
         // §7/L1 — a read of memory nothing wrote.
         if kind == AccessKind::Read
@@ -2144,43 +2271,32 @@ mod tests {
 
     #[test]
     fn pruning_keeps_everything_that_can_still_be_observed() {
-        let (mut prov, root) = machine();
-        let Prov::Tag(root_tag) = root.prov else {
-            unreachable!()
-        };
-        let protected = child(&mut prov, root_tag, RetagKind::Shared, true);
-        let bound = child(&mut prov, root_tag, RetagKind::Mutable, false);
-        let dead = child(&mut prov, root_tag, RetagKind::Mutable, false);
-        let (Prov::Tag(protected_tag), Prov::Tag(bound_tag), Prov::Tag(dead_tag)) =
-            (protected.prov, bound.prov, dead.prov)
-        else {
-            unreachable!()
-        };
-        prov.bind_place("0:x", 0, bound_tag);
-        assert_eq!(prov.allocs[0].tags.len(), 4);
+        let mut prov = Provenance::new();
+        let (alloc, bound) = prov.retag_place("0:x", RetagKind::Mutable, false, span());
+        prov.bind_place("0:x", alloc, bound);
+        let root = prov.allocs[alloc].root;
+        let protected = prov.retag(alloc, root, RetagKind::Shared, true, "test", span());
+        let dead = prov.retag(alloc, root, RetagKind::Mutable, false, "test", span());
+        assert_eq!(prov.allocs[alloc].tags.len(), 4);
 
         prov.prune();
-        let kept = prov.allocs[0].tags.clone();
-        assert!(kept.contains(&root_tag), "the root is never pruned");
-        assert!(kept.contains(&protected_tag), "a protector is live");
-        assert!(kept.contains(&bound_tag), "a bound place is live");
-        assert!(
-            !kept.contains(&dead_tag),
-            "nothing can reach this one again"
-        );
+        let kept = prov.allocs[alloc].tags.clone();
+        assert!(kept.contains(&root), "the root is never pruned");
+        assert!(kept.contains(&protected), "a protector is live");
+        assert!(kept.contains(&bound), "a bound place is live");
+        assert!(!kept.contains(&dead), "nothing can reach this one again");
 
         // Releasing the protector makes it prunable in turn — the release
         // alone re-dirties the allocation, no new tag needed (`ec4b9c45`, #41).
-        prov.unprotect(protected_tag, span());
+        prov.unprotect(protected, span());
         prov.prune();
-        assert!(!prov.allocs[0].tags.contains(&protected_tag));
+        assert!(!prov.allocs[alloc].tags.contains(&protected));
 
-        // A binding's death re-dirties too: unbind the placed tag and the
-        // next prune drops it.
+        // A binding's death re-dirties too: unbind the placed tag, and the
+        // next prune drops it and the allocation nothing names any more.
         prov.restore_place("0:x", None);
         prov.prune();
-        assert!(!prov.allocs[0].tags.contains(&bound_tag));
-        assert_eq!(prov.allocs[0].tags, vec![root_tag]);
+        assert!(prov.alloc(alloc).is_none());
     }
 
     /// One call that lends a caller's local and one of its own, as the
@@ -2227,7 +2343,7 @@ mod tests {
     #[test]
     fn a_raw_pointers_tag_outlives_every_prune() {
         // A tag a pointer value carries is reachable, although no place names
-        // it and the prune has taken it out of its tree.
+        // it.
         let (mut prov, root) = machine();
         let Prov::Tag(root_tag) = root.prov else {
             unreachable!()
