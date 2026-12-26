@@ -505,7 +505,7 @@ fn render_f64(x: f64, spec: &FormatSpec) -> String {
 #[must_use]
 pub fn f64_shortest(x: f64) -> String {
     if x.is_nan() {
-        return "nan".to_owned();
+        return if x.is_sign_negative() { "-nan" } else { "nan" }.to_owned();
     }
     if x.is_infinite() {
         return if x < 0.0 { "-inf" } else { "inf" }.to_owned();
