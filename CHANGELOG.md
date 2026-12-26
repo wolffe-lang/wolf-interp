@@ -47,6 +47,11 @@ whole body, a method's several times, so a line that never ran made every call
 slower. A closure, a trait's default method and a function in another module
 are the same. What a program prints, traps on and records is unchanged.
 
+A run without `--trace` no longer builds the trace's sentences (#476). They
+were written for every rule that fired and then thrown away. A trace itself is
+unchanged. At the prompt, `:trace on` shows what happens from there on, never
+a sentence left over from before it.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
