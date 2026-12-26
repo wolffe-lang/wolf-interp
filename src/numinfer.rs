@@ -12,6 +12,7 @@
 //! The evaluator annotates only its private program copy, after resolution.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::ast::{
     BinOp, Block, Expr, ExprKind, FnDecl, ItemKind, ParamKind, PatKind, StmtKind, StrPart, Type,
@@ -49,19 +50,19 @@ pub(crate) fn type_counters(program: &mut Program) {
             .collect();
         for (def, _) in module.items.values_mut() {
             if let Def::Fn(decl) = def {
-                type_fn(decl, &items);
+                type_fn(Arc::make_mut(decl), &items);
             }
         }
         for by_name in module.methods.values_mut() {
             for methods in by_name.values_mut() {
                 for method in methods {
-                    type_fn(&mut method.decl, &items);
+                    type_fn(Arc::make_mut(&mut method.decl), &items);
                 }
             }
         }
         for by_name in module.trait_defaults.values_mut() {
             for decl in by_name.values_mut() {
-                type_fn(decl, &items);
+                type_fn(Arc::make_mut(decl), &items);
             }
         }
     }
