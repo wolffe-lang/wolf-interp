@@ -787,19 +787,15 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     let x = *v as f64;
                     Ok(Value::Int(i128::from(x.to_bits()), F64_BITS_TY))
                 }
-                ("f64_from_bits", Value::Int(v, t)) if t.literal || *t == F64_BITS_TY => {
-                    match u64::try_from(*v) {
-                        Ok(bits) => Ok(Value::Float(f64::from_bits(bits))),
-                        Err(_) => machine.fault(
-                            TrapKind::Overflow,
-                            Rule::ArithChecked,
-                            span,
-                            format!(
-                                "the literal {v} is outside `u64`, `f64_from_bits`'s parameter"
-                            ),
-                        ),
-                    }
-                }
+                ("f64_from_bits", Value::Int(v, _)) => match u64::try_from(*v) {
+                    Ok(bits) => Ok(Value::Float(f64::from_bits(bits))),
+                    Err(_) => machine.fault(
+                        TrapKind::Overflow,
+                        Rule::ArithChecked,
+                        span,
+                        format!("the literal {v} is outside `u64`, `f64_from_bits`'s parameter"),
+                    ),
+                },
                 ("f64_bits", other) => unsupported(format!(
                     "`f64_bits` takes an `f64`, got {} (the compiler's E0401)",
                     other.kind()
