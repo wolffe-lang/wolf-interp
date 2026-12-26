@@ -81,6 +81,11 @@
 //! - with NO deadline, a poll that outlives [`NET_RAIL_MS`] declines
 //!   (`unsupported`, the fuel posture): a verdict is refused rather than
 //!   a hang, and never a wrong answer.
+//!
+//! The script host mode (`super::script`) is the exception, and only it: a
+//! script waits in the kernel, in one `poll(2)` with no upper limit
+//! ([`Machine::script_park`]), and is not woken until a socket is ready or
+//! its deadline passes.
 
 use std::collections::VecDeque;
 use std::io::{IoSlice, Read, Write};
@@ -237,7 +242,53 @@ fn adopt_tcp(stream: TcpStream) -> NetResult<SockKind> {
     Ok(SockKind::Stream(stream))
 }
 
+#[cfg(unix)]
+impl SockKind {
+    fn descriptor(&self) -> std::os::fd::BorrowedFd<'_> {
+        use std::os::fd::AsFd as _;
+        match self {
+            SockKind::Listener(listener) => listener.as_fd(),
+            SockKind::Stream(stream) => stream.as_fd(),
+            SockKind::UnixListener(listener, _) => listener.as_fd(),
+            SockKind::UnixStream(stream) => stream.as_fd(),
+        }
+    }
+}
+
+/// `left` as a `poll(2)` timeout: `None` waits for good, a part of a
+/// millisecond is rounded up so a wait never ends early, and what the call
+/// cannot hold is its longest wait, after which the caller waits again.
+#[cfg(unix)]
+fn poll_timeout(left: Option<Duration>) -> nix::poll::PollTimeout {
+    use nix::poll::PollTimeout;
+    let Some(left) = left else {
+        return PollTimeout::NONE;
+    };
+    let ms = u64::try_from(left.as_nanos().div_ceil(1_000_000)).unwrap_or(u64::MAX);
+    PollTimeout::try_from(Duration::from_millis(ms)).unwrap_or(PollTimeout::MAX)
+}
+
 impl NetTable {
+    /// Waits in the kernel until one of `fds` can be read (or, for `write`,
+    /// takes bytes), or `left` passes. Which one it was is the caller's next
+    /// look to say.
+    #[cfg(unix)]
+    fn kernel_wait(&self, fds: &[i128], write: bool, left: Option<Duration>) -> nix::Result<()> {
+        use nix::poll::{PollFd, PollFlags, poll};
+        let interest = if write {
+            PollFlags::POLLOUT
+        } else {
+            PollFlags::POLLIN
+        };
+        let mut set: Vec<PollFd<'_>> = fds
+            .iter()
+            .filter_map(|fd| usize::try_from(*fd).ok()?.checked_sub(1))
+            .filter_map(|index| self.slots.get(index)?.as_ref())
+            .map(|sock| PollFd::new(sock.kind.descriptor(), interest))
+            .collect();
+        poll(&mut set, poll_timeout(left)).map(|_| ())
+    }
+
     fn fd(&mut self, sock: NetSock) -> i128 {
         self.slots.push(Some(sock));
         self.slots.len() as i128
@@ -1407,6 +1458,14 @@ impl Machine {
             {
                 return Ok(Ok(Vec::new()));
             }
+            #[cfg(unix)]
+            if self.shared.script.is_some() {
+                let left = budget.map(|budget| budget.saturating_sub(started.elapsed()));
+                if let Some(err) = self.script_park(fds, false, left, span)? {
+                    return Ok(Err(err));
+                }
+                continue;
+            }
             if started.elapsed() >= Duration::from_millis(NET_RAIL_MS) {
                 // The unbounded wait, unbounded: decline the verdict rather
                 // than hang, exactly as a deadline-free park does.
@@ -1418,6 +1477,41 @@ impl Machine {
             if let Some(err) = self.net_tick(span)? {
                 return Ok(Err(err));
             }
+        }
+    }
+
+    /// The script host mode's wait: the process sleeps in the kernel until a
+    /// socket is ready or `left` passes, and the caller looks again. A
+    /// signal that ends the wait early ends nothing: the caller's next look
+    /// finds what time is left.
+    ///
+    /// One task only. Several would need one wait over all their sockets,
+    /// made by the scheduler; until it makes one, the wait is refused by
+    /// name rather than polled for.
+    #[cfg(unix)]
+    fn script_park(
+        &mut self,
+        fds: &[i128],
+        write: bool,
+        left: Option<Duration>,
+        span: Span,
+    ) -> Result<Option<NetErr>, Signal> {
+        if self.concurrent() {
+            return Err(self.script_stop(
+                "unsupported",
+                "a network wait in a script that has started a task is not served in the script \
+                 host mode",
+                span,
+            ));
+        }
+        let parked = Instant::now();
+        let waited = self.net().kernel_wait(fds, write, left);
+        if let Some(host) = &self.shared.script {
+            host.woke(parked.elapsed());
+        }
+        match waited {
+            Ok(()) | Err(nix::errno::Errno::EINTR) => Ok(None),
+            Err(errno) => Ok(Some(host(&std::io::Error::from(errno), "io"))),
         }
     }
 
@@ -1481,6 +1575,15 @@ impl Machine {
                 // makes the arms exactly as wide as the DECLARED row), which
                 // is wolf-interp#47's defect at a new address.
                 return Ok(Err(NetErr::Row(budget_row(name))));
+            }
+            #[cfg(unix)]
+            if self.shared.script.is_some() {
+                let left = budget.map(|budget| budget.saturating_sub(started.elapsed()));
+                let write = name.starts_with("net_write");
+                if let Some(err) = self.script_park(&[fd], write, left, span)? {
+                    return Ok(Err(err));
+                }
+                continue;
             }
             if started.elapsed() >= Duration::from_millis(NET_RAIL_MS) {
                 // No deadline and nothing will resolve this: decline the

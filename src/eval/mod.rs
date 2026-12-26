@@ -48,6 +48,7 @@ pub mod region;
 pub mod repl;
 pub mod rules;
 pub mod sched;
+pub mod script;
 mod slot;
 pub mod value;
 
@@ -619,6 +620,9 @@ struct Shared {
     /// FILE.lu` streams a long-running program's output instead of holding
     /// it to the end. Never set on the record-emitting surfaces.
     live_stdout: bool,
+    /// The script host mode's limits and report, when `lupin script-host`
+    /// built this machine. `None` everywhere else.
+    script: Option<Arc<script::ScriptHost>>,
     /// Whether a program's file paths resolve against the USER's working
     /// directory (a front door a person is standing in front of) rather than
     /// a private observation root (`eval::fs`).
@@ -772,6 +776,9 @@ pub struct Machine {
     /// failure was decided before the host. Per machine, so per task: no
     /// other task's call can move it, and a spawned task starts at 0.
     last_os_error: i128,
+    /// The expression being evaluated: where the script host mode says a
+    /// limit was reached. Read by nothing else.
+    site: Span,
 }
 
 /// Set by [`Machine::set_fuel_limit`]; zero means [`Machine::FUEL`].
@@ -875,6 +882,7 @@ impl Machine {
             tracing: Trace::Off,
             place_trace: None,
             live_stdout: false,
+            script: None,
             #[cfg(not(target_family = "wasm"))]
             fs_user_cwd: false,
             repl_types: Arc::new(Mutex::new(BTreeMap::new())),
@@ -918,6 +926,7 @@ impl Machine {
             tracing,
             place_events: Vec::new(),
             last_os_error: 0,
+            site: Span::new(0, 0),
         }
     }
 
@@ -1030,6 +1039,14 @@ impl Machine {
     #[must_use]
     pub fn live_stdout(mut self) -> Machine {
         self.shared.live_stdout = true;
+        self
+    }
+
+    /// Runs under the script host mode (`lupin script-host`). Set before the
+    /// run starts; spawned tasks inherit it.
+    #[must_use]
+    pub fn script_host(mut self, host: Arc<script::ScriptHost>) -> Machine {
+        self.shared.script = Some(host);
         self
     }
 
@@ -1673,6 +1690,12 @@ impl Machine {
     }
 
     fn step(&mut self) -> EResult<()> {
+        if let Some(host) = &self.shared.script {
+            return match host.step() {
+                None => Ok(()),
+                Some((reason, detail)) => Err(self.script_stop(reason, detail, self.site)),
+            };
+        }
         let taken = self.shared.steps.fetch_add(1, Ordering::Relaxed);
         let limit = Machine::fuel_limit();
         if taken >= limit {
@@ -1681,6 +1704,96 @@ impl Machine {
             ));
         }
         Ok(())
+    }
+
+    /// Ends a run under the script host mode, by name. The signal is the
+    /// machine's `unsupported`; the reason is the host's to report.
+    pub(crate) fn script_stop(
+        &self,
+        reason: &'static str,
+        detail: impl Into<String>,
+        span: Span,
+    ) -> Signal {
+        let detail = detail.into();
+        if let Some(host) = &self.shared.script {
+            host.set_stop(script::Stop {
+                reason,
+                detail: detail.clone(),
+                site: self.script_site(span),
+            });
+        }
+        Signal::Unsupported(detail)
+    }
+
+    /// `span` in the running function's file, for the mode's report.
+    fn script_site(&self, span: Span) -> Option<script::Site> {
+        let module = self.frames.last().map_or("", |frame| frame.module.as_str());
+        script::site(&self.shared.program, module, span)
+    }
+
+    /// One builtin call. Under the script host mode this is also where a
+    /// refused call is refused and where a turn ends.
+    fn call_builtin(&mut self, name: &str, args: Vec<Value>, span: Span) -> EResult<Value> {
+        let Some(host) = self.shared.script.clone() else {
+            return builtin::call(self, name, args, span);
+        };
+        if let Some(what) = script::refused(name, &args) {
+            return Err(self.script_stop(
+                "refused",
+                format!("`{name}` is refused: {what} is not granted to this script"),
+                span,
+            ));
+        }
+        // A wait that may park, and a sleep, end a turn when they answer; a
+        // look at a socket (a deadline of 0) does not.
+        let parks = match name {
+            "net_wait" => !matches!(args.get(1), Some(Value::Int(0, _))),
+            "time_sleep_ms" => matches!(args.first(), Some(Value::Int(ms, _)) if *ms > 0),
+            _ => false,
+        };
+        let answer = builtin::call(self, name, args, span)?;
+        let served = !matches!(answer, Value::Error(_));
+        // An empty answer brought nothing in: a read of no bytes never asks
+        // the socket.
+        let empty = match &answer {
+            Value::Str(text) => text.is_empty(),
+            Value::List(items, _, _) => items.is_empty(),
+            _ => false,
+        };
+        // A read or an accept whose own deadline passed waited as a wait
+        // does.
+        let expired = matches!(&answer, Value::Error(e) if e.tag == "timeout");
+        let input = match name {
+            "net_read" | "net_read_bytes" => expired || (served && !empty),
+            "net_accept" => expired || served,
+            _ => served && parks,
+        };
+        if input {
+            host.next_turn();
+        }
+        let over = match name {
+            "net_wait" if served && parks && !empty => host.found_ready(),
+            "net_wait" if served && parks => {
+                host.progressed();
+                None
+            }
+            "net_read" | "net_read_bytes" | "net_accept" if input => {
+                host.progressed();
+                None
+            }
+            "net_write" | "net_write_bytes" | "net_write_some" | "net_writev"
+            | "net_writev_head" | "net_close"
+                if served =>
+            {
+                host.progressed();
+                None
+            }
+            _ => None,
+        };
+        match over.or_else(|| host.clock()) {
+            None => Ok(answer),
+            Some((reason, detail)) => Err(self.script_stop(reason, detail, span)),
+        }
     }
 
     fn trap<T>(
@@ -1693,6 +1806,9 @@ impl Machine {
     ) -> EResult<T> {
         let message = message.into();
         self.fire(Rule::TrapVocabulary, span, &format!("{kind}: {message}"));
+        if let Some(host) = &self.shared.script {
+            host.set_fault(self.script_site(span));
+        }
         Err(Signal::Trap(Box::new(Trap {
             kind,
             rule,
@@ -2928,11 +3044,15 @@ impl Machine {
     /// 1 — one capture, so the two land in program order and the record
     /// sees both.
     pub(crate) fn write_out_bytes(&mut self, bytes: &[u8]) {
-        self.shared
-            .stdout
-            .lock()
-            .expect("stdout lock")
-            .extend_from_slice(bytes);
+        // A script runs for days and nobody reads its output back from here,
+        // so under the script host mode it passes through and is not kept.
+        if self.shared.script.is_none() {
+            self.shared
+                .stdout
+                .lock()
+                .expect("stdout lock")
+                .extend_from_slice(bytes);
+        }
         if self.shared.live_stdout {
             // The pass-through: the bytes reach the terminal now, not
             // at program exit. A failed write is the pipe's condition, never
@@ -6273,6 +6393,7 @@ impl Machine {
             .evaluated_place
             .take()
             .and_then(|(key, path)| (key == expr_key(expr)).then_some(path));
+        self.site = expr.span;
         self.step()?;
         match &*expr.kind {
             ExprKind::Int(text) => Ok(Value::Int(parse_int(text)?, IntTy::LITERAL)),
@@ -9726,7 +9847,7 @@ impl Machine {
                     row: tag.row,
                 }))))
             }
-            Value::Builtin(name) => builtin::call(self, name, args, span).map(plain),
+            Value::Builtin(name) => self.call_builtin(name, args, span).map(plain),
             other => unsupported(format!("{} is not callable", other.kind())),
         }
     }

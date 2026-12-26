@@ -21,6 +21,12 @@ negation converted afterwards, which lost the sign.
 The spec and corpus pin does not move. The rows are the compiler's, judged from
 `tests/fixtures/float_bits/`.
 
+`lupin script-host FILE` runs a program that is meant to stay up: it waits on
+a Unix socket in the kernel, with no upper limit and no polling, and its work
+is limited between one input and the next instead of over its whole life. A
+JSON record says how it ended. Every other command behaves as before
+([manual](docs/manual/07-script-host.md)).
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
