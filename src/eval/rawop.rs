@@ -159,7 +159,7 @@ impl Machine {
             self.fire(
                 Rule::Volatile,
                 span,
-                &format!("{method}: one {}-byte access at {ptr}", ptr.elem),
+                format_args!("{method}: one {}-byte access at {ptr}", ptr.elem),
             );
         }
         if let Some(v) = stored {
@@ -264,7 +264,7 @@ impl Machine {
             self.fire(
                 Rule::Atomic,
                 span,
-                &format!("{method} at {ptr}: one indivisible operation, run as seq_cst"),
+                format_args!("{method} at {ptr}: one indivisible operation, run as seq_cst"),
             );
         }
     }
@@ -363,7 +363,9 @@ impl Machine {
                 self.fire(
                     Rule::Atomic,
                     span,
-                    &format!("fence(Order.{mark}): in force — one operation runs at a time here"),
+                    format_args!(
+                        "fence(Order.{mark}): in force — one operation runs at a time here"
+                    ),
                 );
                 Ok(Value::Unit)
             }
