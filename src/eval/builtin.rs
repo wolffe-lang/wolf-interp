@@ -789,6 +789,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 }
                 ("f64_from_bits", Value::Int(v, t)) if t.literal || *t == F64_BITS_TY => {
                     match u64::try_from(*v) {
+                        Ok(bits) if f64::from_bits(bits).is_nan() => Ok(Value::Float(f64::NAN)),
                         Ok(bits) => Ok(Value::Float(f64::from_bits(bits))),
                         Err(_) => machine.fault(
                             TrapKind::Overflow,
