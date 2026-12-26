@@ -772,7 +772,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         // `from_bits` are the host's moves, so a NaN keeps its sign, quiet
         // bit and payload. A literal argument adopts the parameter's type.
         "f64_bits" | "f64_from_bits" => {
-            let [arg] = args.as_slice() else {
+            let [arg, ..] = args.as_slice() else {
                 return unsupported(format!(
                     "`{name}` takes 1 argument, but this call passes {} (the compiler's E0402)",
                     args.len()
