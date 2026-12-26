@@ -12158,6 +12158,7 @@ fn spelling(op: BinOp) -> &'static str {
 pub(crate) fn value_eq(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Int(a, _), Value::Int(b, _)) => a == b,
+        (Value::Float(a), Value::Float(b)) if a.is_nan() && b.is_nan() => true,
         (Value::Tuple(_) | Value::List(..), Value::Tuple(_) | Value::List(..)) => {
             let (Some(a), Some(b)) = (left.seq_slots(), right.seq_slots()) else {
                 return false;
