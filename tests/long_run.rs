@@ -160,3 +160,39 @@ fn borrows_cost_the_same_late_as_early() {
     let (_, long) = run("borrows-long", &borrows(80_000));
     assert!(long < short * 6, "{short:?}, then {long:?}");
 }
+
+/// wolf-interp#480: a use looks at a few of the borrows above it, not at all.
+/// Four times the chain takes about four times as long.
+#[test]
+#[ignore = "a release build's row"]
+fn a_chain_costs_by_its_length() {
+    let chain = |turns: u32| {
+        format!(
+            "import c \"stdlib.h\"\nfn main() -> !int {{\n    var sum = 0\n    region r {{\n        \
+             unsafe {{\n            let p = c.malloc(8) as *u8\n            p[0] = 1\n            \
+             var q = p\n            for _ in 0..{turns} {{\n                q = borrow r from q\n                \
+             sum += q[0] as int\n            }}\n            c.free(p)\n        }}\n    }}\n    \
+             print(\"{{sum}}\")\n    0\n}}\n"
+        )
+    };
+    let (_, short) = run("chain-short", &chain(3_000));
+    let (_, long) = run("chain-long", &chain(12_000));
+    assert!(long < short * 6, "{short:?}, then {long:?}");
+}
+
+/// wolf-interp#480: a borrow holds nothing for each byte of what it borrows.
+#[test]
+#[ignore = "a release build's row"]
+fn borrowing_a_large_buffer_often_holds_little() {
+    let borrows = |turns: u32| {
+        format!(
+            "import c \"stdlib.h\"\nfn main() -> !int {{\n    region r {{\n        unsafe {{\n            \
+             let p = c.malloc(1048576) as *u8\n            p[0] = 1\n            \
+             for _ in 0..{turns} {{\n                let q = borrow r from p\n                \
+             q[0] = 2\n            }}\n            c.free(p)\n        }}\n    }}\n    0\n}}\n"
+        )
+    };
+    let (once, _) = run("buffer-once", &borrows(1));
+    let (often, _) = run("buffer-often", &borrows(100));
+    assert!(often <= once + 4096, "{once} KiB, then {often} KiB");
+}

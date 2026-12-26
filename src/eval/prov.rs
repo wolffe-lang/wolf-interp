@@ -1926,8 +1926,12 @@ mod tests {
         (prov, ptr)
     }
 
+    fn states(prov: &Provenance, tag: TagId) -> Vec<Perm> {
+        prov.tag(tag).expect("a tag").perms.clone()
+    }
+
     fn perm(prov: &Provenance, tag: TagId) -> Perm {
-        prov.tag(tag).expect("a tag").perms[0]
+        states(prov, tag)[0]
     }
 
     fn child(prov: &mut Provenance, parent: TagId, kind: RetagKind, protected: bool) -> RawPtr {
@@ -2000,8 +2004,10 @@ mod tests {
             (Perm::Disabled, AccessKind::Read, false, Ok(Perm::Disabled)),
             (Perm::Disabled, AccessKind::Write, false, Ok(Perm::Disabled)),
         ] {
-            // The node under test is a child of the root; the access goes
-            // through it (child) or through a *sibling* (foreign).
+            // The node under test is a child of the root, brought to its state
+            // by accesses; the access goes through it (child) or through a
+            // *sibling* (foreign). Neither the root nor a fresh sibling
+            // refuses anything here.
             let (mut prov, root) = machine();
             let Prov::Tag(root_tag) = root.prov else {
                 unreachable!()
@@ -2010,20 +2016,21 @@ mod tests {
             let Prov::Tag(under_tag) = under.prov else {
                 unreachable!()
             };
-            prov.tags[under_tag].perms.fill(state);
+            let before = match state {
+                Perm::Reserved => vec![],
+                Perm::Active => vec![(under, AccessKind::Write)],
+                Perm::Frozen => vec![(under, AccessKind::Write), (root, AccessKind::Read)],
+                Perm::Disabled => vec![(root, AccessKind::Write)],
+            };
+            for (ptr, how) in before {
+                prov.access(ptr, 1, how, span()).expect("defined");
+            }
+            assert_eq!(perm(&prov, under_tag), state, "the state is reached");
             let through = if child_access {
                 under
             } else {
                 child(&mut prov, root_tag, RetagKind::Mutable, false)
             };
-            // Keep the *other* tags out of the way: only the node under test
-            // decides the outcome.
-            prov.allocs[0].tags.retain(|tag| {
-                *tag == under_tag || matches!(through.prov, Prov::Tag(t) if *tag == t)
-            });
-            if !child_access && let Prov::Tag(t) = through.prov {
-                prov.tags[t].perms.fill(Perm::Active);
-            }
             let result = prov.access(through, 1, kind, span());
             match (expected, result) {
                 (Ok(want), Ok(())) => assert_eq!(
@@ -2119,7 +2126,9 @@ mod tests {
         let Prov::Tag(dead_tag) = dead.prov else {
             unreachable!()
         };
-        prov.tags[dead_tag].perms.fill(Perm::Disabled);
+        prov.access(root, 1, AccessKind::Write, span())
+            .expect("the root may write");
+        assert_eq!(perm(&prov, dead_tag), Perm::Disabled);
         // Expose the dead one *first*, so order cannot be what saves it.
         prov.allocs[0].exposed.insert(0, dead_tag);
         prov.allocs[0].init.fill(true);
@@ -2361,68 +2370,262 @@ mod tests {
         assert_eq!(found.row, UbRow::P4);
     }
 
-    #[test]
-    fn a_borrow_set_aside_answers_as_one_never_dropped() {
-        // wolf-interp#462: the same borrows, accesses, exposures and freeze on
-        // two machines. One prunes after every step, the other never does.
-        // Each step must have the same answer on both.
-        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+    /// `[mem.prov.state]` written out for four bytes: every access visits
+    /// every tag there is. Whatever way the machine keeps its states, this is
+    /// what it has to answer.
+    struct Table {
+        parent: Vec<Option<TagId>>,
+        perms: Vec<[Perm; 4]>,
+        protected: BTreeSet<TagId>,
+    }
+
+    /// Why an access is refused, by which tag, at which byte.
+    type Refusal = (Perm, bool, TagId, usize);
+
+    impl Table {
+        fn new() -> Table {
+            Table {
+                parent: vec![None],
+                perms: vec![[Perm::Active; 4]],
+                protected: BTreeSet::new(),
+            }
+        }
+
+        fn borrow(&mut self, parent: TagId, kind: RetagKind, protected: bool) {
+            if protected {
+                self.protected.insert(self.perms.len());
+            }
+            self.parent.push(Some(parent));
+            self.perms.push([kind.perm(); 4]);
+        }
+
+        fn access(
+            &mut self,
+            through: TagId,
+            bytes: std::ops::Range<usize>,
+            kind: AccessKind,
+        ) -> Result<(), Refusal> {
+            let above: BTreeSet<TagId> =
+                std::iter::successors(Some(through), |tag| self.parent[*tag]).collect();
+            let mut after = self.perms.clone();
+            for (tag, perms) in after.iter_mut().enumerate() {
+                for off in bytes.clone() {
+                    perms[off] = match (perms[off], above.contains(&tag), kind) {
+                        (Perm::Reserved, true, AccessKind::Write) => Perm::Active,
+                        (Perm::Frozen, true, AccessKind::Write) => {
+                            return Err((Perm::Frozen, false, tag, off));
+                        }
+                        (Perm::Disabled, true, _) => {
+                            return Err((Perm::Disabled, false, tag, off));
+                        }
+                        (Perm::Active, false, AccessKind::Read) => Perm::Frozen,
+                        (state, false, AccessKind::Write) => {
+                            if state != Perm::Disabled && self.protected.contains(&tag) {
+                                return Err((state, true, tag, off));
+                            }
+                            Perm::Disabled
+                        }
+                        (state, _, _) => state,
+                    };
+                }
+            }
+            self.perms = after;
+            Ok(())
+        }
+    }
+
+    /// Whether a finding says what the table says.
+    fn agree(found: &Result<(), UbFinding>, told: &Result<(), Refusal>, kind: AccessKind) -> bool {
+        match (found, told) {
+            (Ok(()), Ok(())) => true,
+            (Err(finding), Err((_, true, tag, off))) => {
+                finding.row == UbRow::P1
+                    && finding.message.starts_with(&format!(
+                        "foreign write at alloc#0[{off}] while tag#{tag} ("
+                    ))
+            }
+            (Err(finding), Err((state, false, tag, off))) => {
+                let row = match state {
+                    Perm::Frozen => UbRow::P2,
+                    _ => UbRow::P1,
+                };
+                let start = format!("{kind} through tag#{tag} (");
+                let rest = format!("which is {state} at alloc#0[{off}]");
+                finding.row == row
+                    && finding.message.starts_with(&start)
+                    && finding.message.contains(&rest)
+            }
+            _ => false,
+        }
+    }
+
+    /// Random borrows, accesses of one to three bytes, exposures, protected
+    /// tags and a freeze. `deep` makes chains of them, not bushes.
+    fn answers_as_the_table_says(mut seed: u64, deep: bool) {
         let mut below = |n: usize| {
             seed ^= seed << 13;
             seed ^= seed >> 7;
             seed ^= seed << 17;
             usize::try_from(seed >> 33).expect("31 bits") % n
         };
-        let answer = |got: Result<(), UbFinding>| got.map_err(|f| (f.row, f.message));
+        let borrows = if deep { 20 } else { 14 };
         let mut refused = 0;
-        for run in 0..400 {
-            let (mut pruned, root) = machine();
-            let (mut kept, _) = machine();
+        for run in 0..300 {
+            let (mut prov, root) = machine();
+            let mut table = Table::new();
             let mut pointers = vec![root];
+            let (mut protected, mut exposed) = (Vec::new(), vec![0]);
             let freeze_at = 100 + below(300);
             for step in 0..300 {
-                let mut ptr = pointers[below(pointers.len())];
-                let Prov::Tag(tag) = ptr.prov else {
-                    unreachable!()
+                let last = pointers.len() - 1;
+                let nth = if deep && below(4) > 0 {
+                    last - below(3_usize.min(last + 1))
+                } else {
+                    below(last + 1)
                 };
+                let mut ptr = pointers[nth];
                 if step == freeze_at {
-                    pruned.region_frozen(&[0], span());
-                    kept.region_frozen(&[0], span());
-                }
-                match below(20) {
-                    0..=6 => {
-                        let kind = [RetagKind::Mutable, RetagKind::Shared][below(2)];
-                        let borrow = child(&mut pruned, tag, kind, false);
-                        assert_eq!(borrow, child(&mut kept, tag, kind, false));
-                        pointers.push(borrow);
-                    }
-                    7 if below(8) == 0 => {
-                        pruned.expose(ptr, span());
-                        kept.expose(ptr, span());
-                    }
-                    what => {
-                        if what == 8 {
-                            ptr.prov = Prov::Wildcard;
+                    prov.region_frozen(&[0], span());
+                    for state in table.perms.iter_mut().flatten() {
+                        if *state != Perm::Disabled {
+                            *state = Perm::Frozen;
                         }
-                        ptr.offset = below(4) as i128;
-                        let kind = [AccessKind::Read, AccessKind::Write][below(2)];
-                        let got = answer(pruned.access(ptr, 1, kind, span()));
-                        let want = answer(kept.access(ptr, 1, kind, span()));
-                        assert_eq!(got, want, "run {run}, step {step}");
-                        // The used tag's state is compared as well: a freeze
-                        // shows there only, since the root answers for it
-                        // first.
-                        if ptr.prov != Prov::Wildcard {
-                            let state = |prov: &Provenance| prov.tag(tag).map(|t| t.perms.clone());
-                            assert_eq!(state(&pruned), state(&kept), "run {run}, step {step}");
-                        }
-                        refused += usize::from(want.is_err());
                     }
                 }
-                pruned.prune();
+                let what = below(40);
+                if what < borrows {
+                    let kind = if below(if deep { 8 } else { 2 }) == 1 {
+                        RetagKind::Shared
+                    } else {
+                        RetagKind::Mutable
+                    };
+                    let guard = below(30) == 0;
+                    if guard {
+                        protected.push(pointers.len());
+                    }
+                    pointers.push(child(&mut prov, nth, kind, guard));
+                    table.borrow(nth, kind, guard);
+                } else if what == 20 && !protected.is_empty() {
+                    let tag = protected.swap_remove(below(protected.len()));
+                    prov.unprotect(tag, span());
+                    table.protected.remove(&tag);
+                } else if what == 21 && below(4) == 0 {
+                    prov.expose(ptr, span());
+                    if !exposed.contains(&nth) {
+                        exposed.push(nth);
+                    }
+                } else {
+                    let lo = below(4);
+                    let bytes = lo..4_usize.min(lo + 1 + below(3));
+                    let kind = [AccessKind::Read, AccessKind::Write][below(2)];
+                    ptr.offset = lo as i128;
+                    let told = if what == 22 {
+                        ptr.prov = Prov::Wildcard;
+                        let mut first = None;
+                        let chosen = exposed.iter().any(|tag| {
+                            match table.access(*tag, bytes.clone(), kind) {
+                                Ok(()) => true,
+                                Err(refusal) => {
+                                    first.get_or_insert(refusal);
+                                    false
+                                }
+                            }
+                        });
+                        if chosen {
+                            Ok(())
+                        } else {
+                            Err(first.expect("the root is exposed"))
+                        }
+                    } else {
+                        table.access(nth, bytes.clone(), kind)
+                    };
+                    let found = prov.access(ptr, bytes.len(), kind, span());
+                    assert!(
+                        agree(&found, &told, kind),
+                        "run {run}, step {step}: {found:?}, and the table says {told:?}"
+                    );
+                    refused += usize::from(told.is_err());
+                    if what != 22 {
+                        assert_eq!(
+                            states(&prov, nth),
+                            table.perms[nth],
+                            "run {run}, step {step}"
+                        );
+                    }
+                }
+                prov.prune();
             }
+            // Every tag there is dies with the allocation. One made later is
+            // new, and the root refuses for it.
+            assert!(prov.host_free(root, span()));
+            let late = child(&mut prov, 0, RetagKind::Mutable, false);
+            assert_eq!(perm(&prov, 0), Perm::Disabled);
+            assert_eq!(perm(&prov, pointers.len()), Perm::Reserved);
+            let told = Err((Perm::Disabled, false, 0, 0));
+            let found = prov.access(late, 1, AccessKind::Read, span());
+            assert!(agree(&found, &told, AccessKind::Read), "{found:?}");
         }
         assert!(refused > 10_000, "{refused} accesses refused");
+    }
+
+    #[test]
+    fn a_borrow_answers_as_the_table_says() {
+        // wolf-interp#462, wolf-interp#480.
+        answers_as_the_table_says(0x9e37_79b9_7f4a_7c15, false);
+        answers_as_the_table_says(0x1234_5678_8765_4321, true);
+    }
+
+    #[test]
+    fn a_borrow_holds_nothing_for_each_byte() {
+        // wolf-interp#480: a hundred borrows of 64 KiB held a hundred times
+        // 64 KiB of states.
+        let size = 64 << 10;
+        let mut prov = Provenance::new();
+        let ptr = prov.host_alloc(size, 0, span());
+        for _ in 0..100 {
+            let borrow = child(&mut prov, 0, RetagKind::Mutable, false);
+            assert_eq!(prov.access(borrow, 1, AccessKind::Write, span()), Ok(()));
+        }
+        assert_eq!(prov.access(ptr, 1, AccessKind::Write, span()), Ok(()));
+        let held: usize = (0..=100)
+            .filter_map(|tag| prov.tag(tag))
+            .map(|tag| tag.perms.len())
+            .sum();
+        assert!(
+            held <= size,
+            "{held} states held for an allocation of {size}"
+        );
+    }
+
+    #[test]
+    fn a_long_chain_prints_a_short_tree() {
+        // wolf-interp#480: the refusing tag, those above it and the root. All
+        // of a long chain is a page of spaces a line.
+        let (mut prov, root) = machine();
+        let mut last = 0;
+        for _ in 0..1000 {
+            let borrow = child(&mut prov, last, RetagKind::Mutable, false);
+            let Prov::Tag(tag) = borrow.prov else {
+                unreachable!()
+            };
+            last = tag;
+        }
+        assert_eq!(prov.access(root, 1, AccessKind::Write, span()), Ok(()));
+        let ptr = RawPtr {
+            prov: Prov::Tag(last),
+            ..root
+        };
+        let tree = prov
+            .access(ptr, 1, AccessKind::Read, span())
+            .expect_err("the root wrote past the chain")
+            .tree;
+        assert!(tree.len() <= 40, "{} lines", tree.len());
+        assert!(tree[1].trim_start().starts_with("tag#0 "), "{tree:?}");
+        assert!(
+            tree.iter()
+                .any(|line| line.trim_start().starts_with("tag#1 ")),
+            "{tree:?}"
+        );
     }
 
     #[test]
