@@ -4619,6 +4619,7 @@ impl Machine {
         let Value::Closure(closure) = value else {
             return;
         };
+        let closure = Arc::make_mut(closure);
         let frame = self.frame();
         for (name, _) in &closure.captures {
             let path = Path::local(frame, name.clone());
@@ -5137,7 +5138,7 @@ impl Machine {
         );
         self.declare(
             name,
-            Slot::live(Value::Closure(Box::new(ClosureValue {
+            Slot::live(Value::Closure(Arc::new(ClosureValue {
                 params,
                 body: body_expr,
                 captures: Vec::new(),
@@ -8857,7 +8858,7 @@ impl Machine {
                 .insert((loan.serial, loan.name.clone()));
         }
         self.fire(Rule::Closure, span, "closure captures by value");
-        Ok(Value::Closure(Box::new(ClosureValue {
+        Ok(Value::Closure(Arc::new(ClosureValue {
             params: params.iter().map(|p| p.name.name.clone()).collect(),
             body: body.clone(),
             captures,

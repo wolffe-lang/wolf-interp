@@ -720,7 +720,9 @@ pub enum Value {
     },
     /// A named function, by module-qualified name.
     Fn(String),
-    Closure(Box<ClosureValue>),
+    /// Shared: a call reads the closure out of the name that holds it, and
+    /// must not copy its body to do so (wolf-interp#466).
+    Closure(std::sync::Arc<ClosureValue>),
     /// A tagged error, first-class (`[err.union]`). There is no unwinding
     /// anywhere in this machine: an error travels as data.
     Error(Box<ErrorValue>),
