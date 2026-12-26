@@ -915,16 +915,17 @@ place and is not exposed. For the storage behind a place, nothing can observe
 the tag again, so removing it changes no verdict.
 
 A C allocation is different: a raw pointer value may still carry the tag, and
-accesses through other pointers go on deciding what it may do. Up to 32 such
-tags stay on the list an access walks. Past that the idle ones are set aside,
-and the allocation notes when each of its bytes was last read and written.
-When a pointer uses such a tag again, those times give the state the walk
-would have left it in, and it returns to the list. The verdict is the same as
-if nothing had been set aside (wolf-interp#462). The borrow tree in a finding
-may lack idle borrows of an allocation that has had more than 32.
+accesses through other pointers go on deciding what it may do. Its tags stay,
+and cost an access nothing, because they hold no state. For each byte the
+machine keeps who wrote it last, how many borrows there were then, and where
+the readers since meet in the tree. Every tag's state follows from those
+(`src/eval/borrows.rs`), and the verdict is the one a walk over all tags would
+give (wolf-interp#462, wolf-interp#480). Of an allocation with more than 32
+tags, a finding prints the tag it is about, those above it and the root, and
+says how many it leaves out.
 
-Pruning happens at scope exit and at the end of
-a call, which are the points where the extents that hold unbound tags end.
+Pruning happens at scope exit and at the end of a call, which are the points
+where the extents that hold unbound tags end.
 
 ### 7.6 Addresses are implementation-specified, and that is a protocol fact
 
