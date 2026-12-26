@@ -72,7 +72,7 @@ use placetrace::{CopyBy, MoveBy};
 use prov::{AccessKind, Prov, Provenance, RawPtr, RetagKind, UbFinding, UbRow};
 use region::{Edge, Ref, RegionId, RegionState, Store, Strategy};
 use rules::Rule;
-use slot::SlotMut;
+use slot::{SlotMut, SlotRef};
 use value::{
     ArithMode, CaptureLoan, ClosureValue, ElemTy, ErrorValue, HandleValue, IntTy, RangeElem,
     RegionValue, Slot, SlotState, Value,
@@ -2068,6 +2068,11 @@ impl Machine {
     /// The slot a path denotes, if the path is well-formed against the current
     /// state. `None` means "no such place", which the caller turns into a
     /// sema-lite gap rather than a trap.
+    fn slot_at(&mut self, path: &Path) -> Option<SlotRef<'_>> {
+        self.look(path).map(|(slot, _)| slot)
+    }
+
+    /// [`slot_at`](Machine::slot_at), for a write.
     fn slot_mut(&mut self, path: &Path) -> Option<SlotMut<'_>> {
         self.resolve(path).map(|(slot, _)| slot)
     }
@@ -2078,7 +2083,39 @@ impl Machine {
     /// makes `a.x` unreadable too, because `a.x`'s storage went with it, and
     /// the fault has to name the move site that actually happened rather than
     /// the leaf's own state.
-    fn resolve(&mut self, path: &Path) -> Option<(SlotMut<'_>, Option<(Span, usize)>)> {
+    ///
+    /// Looking changes nothing, so a list that something else holds too is
+    /// not duplicated on the way (wolf-interp#464).
+    fn look(&mut self, path: &Path) -> Option<(SlotRef<'_>, slot::FirstMove)> {
+        if path.frame == usize::MAX {
+            self.statics_dirty = true;
+        }
+        let mut slot = self.base_slot(path)?;
+        let mut moved = match slot.state {
+            SlotState::Moved(at) => Some((at, 0usize)),
+            SlotState::Live => None,
+        };
+        for (depth, step) in path.projections.iter().enumerate() {
+            if let (Value::PoolRef(pool), Proj::Pool(handle)) = (&slot.value, step) {
+                let rest = &path.projections[depth + 1..];
+                let store = &self.shared.store;
+                let (place, moved) = slot::enter_pool(store, *pool, *handle, rest, moved, depth)?;
+                return Some((SlotRef::Pool(place), moved));
+            }
+            slot = slot::project(slot, step)?;
+            if moved.is_none()
+                && let SlotState::Moved(at) = slot.state
+            {
+                moved = Some((at, depth + 1));
+            }
+        }
+        Some((SlotRef::Local(slot), moved))
+    }
+
+    /// [`look`](Machine::look), for a write: every shared list on the way is
+    /// duplicated first (#28), so value semantics are exactly the plain
+    /// `Vec`'s.
+    fn resolve(&mut self, path: &Path) -> Option<(SlotMut<'_>, slot::FirstMove)> {
         let mut slot: &mut Slot = if path.frame == usize::MAX {
             self.statics_dirty = true;
             self.globals.get_mut(&path.base)?
@@ -2104,51 +2141,12 @@ impl Machine {
         };
         for (depth, step) in path.projections.iter().enumerate() {
             if let (Value::PoolRef(pool), Proj::Pool(handle)) = (&slot.value, step) {
-                if *pool != handle.pool {
-                    return None;
-                }
-                let store = self.shared.store.lock().expect("store lock");
-                let slot::PoolAddress {
-                    handle,
-                    tail,
-                    moved,
-                } = slot::pool_address(
-                    &store,
-                    *handle,
-                    &path.projections[depth + 1..],
-                    moved,
-                    depth + 1,
-                )?;
-                return Some((
-                    SlotMut::Pool {
-                        store,
-                        handle,
-                        tail,
-                    },
-                    moved,
-                ));
+                let rest = &path.projections[depth + 1..];
+                let store = &self.shared.store;
+                let (place, moved) = slot::enter_pool(store, *pool, *handle, rest, moved, depth)?;
+                return Some((SlotMut::Pool(place), moved));
             }
-            slot = match (&mut slot.value, step) {
-                (Value::Struct { fields, .. }, Proj::Field(name)) => {
-                    let index = fields.iter().position(|(f, _)| f == name)?;
-                    &mut fields[index].1
-                }
-                (Value::Tuple(items), Proj::Index(i)) => {
-                    let index = usize::try_from(*i).ok()?;
-                    items.get_mut(index)?
-                }
-                (Value::List(items, _, _), Proj::Index(i)) => {
-                    // A write through a shared CoW list diverges its copy
-                    // first (#28): value semantics exactly as the plain Vec.
-                    let index = usize::try_from(*i).ok()?;
-                    std::sync::Arc::make_mut(items).get_mut(index)?
-                }
-                (Value::Map(pairs, _), Proj::Key(key)) => {
-                    let index = pairs.iter().position(|(k, _)| key.names(k))?;
-                    &mut pairs[index].1
-                }
-                _ => return None,
-            };
+            slot = slot::project_mut(slot, step)?;
             if moved.is_none()
                 && let SlotState::Moved(at) = slot.state
             {
@@ -2261,7 +2259,7 @@ impl Machine {
     /// Reads through a path: exclusivity first, then the slot's own state.
     fn read_path(&mut self, path: &Path, span: Span) -> EResult<Value> {
         self.read_claim(path, span)?;
-        match self.resolve(path) {
+        match self.look(path) {
             Some((slot, _)) => Ok(slot.value.clone()),
             // `read_claim` already answered for the place; it cannot vanish
             // between the claim and the copy.
@@ -2308,7 +2306,7 @@ impl Machine {
             self.fire(Rule::ExclusivityDisjoint, span, &detail);
         }
         self.read_claim_checked(parent, span)?;
-        match self.resolve(parent) {
+        match self.look(parent) {
             Some((slot, _)) => Ok(Some(slot.value.clone())),
             None => unsupported(format!("`{parent}` does not denote a place at run time")),
         }
@@ -2330,7 +2328,7 @@ impl Machine {
         mode.is_none()
             && args.is_empty()
             && matches!(method, "len" | "count" | "is_empty")
-            && self.slot_mut(place).is_some_and(|slot| {
+            && self.slot_at(place).is_some_and(|slot| {
                 matches!(
                     &slot.value,
                     Value::List(..) | Value::Map(..) | Value::PoolRef(_)
@@ -2359,7 +2357,7 @@ impl Machine {
     fn read_claim_checked(&mut self, path: &Path, span: Span) -> EResult<()> {
         self.check_pool_path(path, false, span)?;
         let display = path.to_string();
-        let resolved = self.resolve(path).map(|(_, moved)| moved);
+        let resolved = self.look(path).map(|(_, moved)| moved);
         match resolved {
             None => unsupported(format!("`{display}` does not denote a place at run time")),
             Some(None) => {
@@ -2450,7 +2448,7 @@ impl Machine {
         self.check_access(path, Access::Exclusive, span)?;
         self.check_pool_path(path, true, span)?;
         let display = path.to_string();
-        let moved = match self.resolve(path).map(|(_, moved)| moved) {
+        let moved = match self.look(path).map(|(_, moved)| moved) {
             None => {
                 return unsupported(format!("`{display}` does not denote a place at run time"));
             }
@@ -2493,13 +2491,29 @@ impl Machine {
     }
 
     /// Records that `path`, when it names a PART of a value, has been left
-    /// moved-out — from here on a whole read must walk what it reads.
-    fn note_part_moved(&self, path: &Path) {
-        if !path.projections.is_empty() {
-            self.shared
-                .parts_moved
-                .store(true, std::sync::atomic::Ordering::Relaxed);
+    /// moved-out, or holds a value that has a part missing — from here on a
+    /// whole read must search what it reads, and the lists `path` lies in
+    /// are the ones to search (wolf-interp#465).
+    fn note_part_moved(&mut self, path: &Path) {
+        if path.projections.is_empty() {
+            return;
         }
+        self.shared
+            .parts_moved
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        for depth in 0..path.projections.len() {
+            if let Some(mut slot) = self.slot_mut(&prefix(path, depth))
+                && let Value::List(items, _, _) = &mut slot.value
+            {
+                slot::own(items).gap = true;
+            }
+        }
+    }
+
+    /// Whether `value` is on its way into a place with a part missing: what a
+    /// `mut` parameter or receiver can be when it is written back.
+    fn lacks_a_part(&self, value: &Value) -> bool {
+        self.parts_moved() && moved_part(value).is_some()
     }
 
     /// `[mem.tier0.move.2]` for a WHOLE read (wolf-interp#143): a value that
@@ -2510,8 +2524,8 @@ impl Machine {
     /// picked out of another value, which has no path of its own).
     ///
     /// Cost: nothing until the program first leaves a part moved-out (one
-    /// atomic load); after that a walk of the value's slots, the price of the
-    /// check `resolve` already makes for a place's own prefix chain.
+    /// atomic load); after that a walk of the value's slots, except those of
+    /// a list that never lost a part.
     fn pool_moved_part(&self, pool: region::PoolId) -> Option<(Vec<Proj>, Span)> {
         let store = self.store();
         let pool = store.pool(pool)?;
@@ -2535,7 +2549,7 @@ impl Machine {
     }
 
     fn moved_part_at(&mut self, path: &Path) -> Option<(Vec<Proj>, Span)> {
-        let (found, pool) = self.resolve(path).map(|(slot, _)| {
+        let (found, pool) = self.look(path).map(|(slot, _)| {
             (
                 moved_part(&slot.value),
                 match &slot.value {
@@ -2946,9 +2960,10 @@ impl Machine {
         let display = path.to_string();
         // A map grows on assignment to an absent key; every other path must
         // already denote a place.
-        if self.slot_mut(path).is_none() && !self.insert_map_key(path, key, span)? {
+        if self.slot_at(path).is_none() && !self.insert_map_key(path, key, span)? {
             return unsupported(format!("`{display}` does not denote a place at run time"));
         }
+        let lacking = self.lacks_a_part(&value);
         let Some(mut slot) = self.slot_mut(path) else {
             return unsupported(format!("`{display}` does not denote a place at run time"));
         };
@@ -2956,6 +2971,9 @@ impl Machine {
         slot.state = SlotState::Live;
         slot.value = value;
         drop(slot);
+        if lacking {
+            self.note_part_moved(path);
+        }
         self.trace_write(path, was_moved, span);
         let rule = if was_moved {
             Rule::Reinit
@@ -3554,7 +3572,7 @@ impl Machine {
                     region::ledger::alloc_bytes(capacity)
                 };
                 let home = self.allocate_into(into, span, "a copied-out List", bytes)?;
-                Ok(Value::list(copied, elem, Some(home)))
+                Ok(Value::list(copied, elem, Some(home)).with_gap(items.gap))
             }
             Value::Struct { name, fields, .. } => {
                 let mut copied = Vec::with_capacity(fields.len());
@@ -4623,7 +4641,7 @@ impl Machine {
         self.access
             .conflict_as(path, Access::Shared, Reach::Lend(call))
             .is_some_and(|held| held.why == HeldWhy::Pending(call))
-            && self.slot_mut(path).is_some_and(|slot| is_copy(&slot.value))
+            && self.slot_at(path).is_some_and(|slot| is_copy(&slot.value))
     }
 
     /// wolf-interp#403, `[mem.tier0.excl.4]` the other way round: a `mut`
@@ -4810,7 +4828,7 @@ impl Machine {
                 slot.state = moved.map_or(SlotState::Live, SlotState::Moved);
                 slot.value = value.clone();
             }
-            if moved.is_some() {
+            if moved.is_some() || self.lacks_a_part(value) {
                 self.note_part_moved(path);
             }
             match moved {
@@ -5449,7 +5467,7 @@ impl Machine {
     /// of `expr` the caller makes next, so they run once (wolf-interp#151).
     fn live_place(&mut self, expr: &Expr) -> EResult<Option<Path>> {
         match self.place_of(expr) {
-            Ok(path) if self.slot_mut(&path).is_some() => Ok(Some(path)),
+            Ok(path) if self.slot_at(&path).is_some() => Ok(Some(path)),
             Ok(path) => {
                 if matches!(
                     &*expr.kind,
@@ -5593,7 +5611,7 @@ impl Machine {
             // read, not claimed, and not moved.
             PatKind::Wildcard => Ok(()),
             PatKind::Tuple(items) => {
-                let arity = match self.slot_mut(path) {
+                let arity = match self.slot_at(path) {
                     Some(slot) => match &slot.value {
                         Value::Tuple(slots) => Some(slots.len()),
                         _ => None,
@@ -5627,7 +5645,7 @@ impl Machine {
                 // `[gram.pat.struct]` over a place: named fields consume
                 // their own sub-place (`Proj::Field(name)`, the s128 tuple
                 // precedent generalized), omission and `..` stay live.
-                let shape = self.slot_mut(path).and_then(|slot| match &slot.value {
+                let shape = self.slot_at(path).and_then(|slot| match &slot.value {
                     Value::Struct { name, fields, .. } => Some((
                         name.clone(),
                         fields.iter().map(|(f, _)| f.clone()).collect::<Vec<_>>(),
@@ -5812,11 +5830,11 @@ impl Machine {
         if matches!(path.projections.last(), Some(Proj::Index(_) | Proj::Key(_))) {
             let mut parent = path.clone();
             parent.projections.pop();
-            if let Some(home) = self.slot_mut(&parent).and_then(|s| s.value.home()) {
+            if let Some(home) = self.slot_at(&parent).and_then(|s| s.value.home()) {
                 return Some(home);
             }
         }
-        let container = self.slot_mut(path).and_then(|s| match &s.value {
+        let container = self.slot_at(path).and_then(|s| match &s.value {
             Value::List(_, _, home) | Value::Map(_, home) => *home,
             _ => None,
         });
@@ -5868,7 +5886,7 @@ impl Machine {
                     )?),
                     None => None,
                 };
-                Ok(Value::list(copied, elem, home))
+                Ok(Value::list(copied, elem, home).with_gap(items.gap))
             }
             Value::Map(entries, home) => {
                 let mut copied = Vec::with_capacity(entries.len());
@@ -6033,7 +6051,7 @@ impl Machine {
         // a binding's annotation is — `v = 1 << 10` and `v += 1 << 9` at
         // `wrapping[u8]` compute the term at `wrapping[u8]` (4 and 2 on the
         // compiler's machines; computed wide they were 0 and 0).
-        let place_int = self.slot_mut(&path).and_then(|slot| match &slot.value {
+        let place_int = self.slot_at(&path).and_then(|slot| match &slot.value {
             Value::Int(_, ty) if !ty.literal && !take && is_int_term(value) => Some(*ty),
             _ => None,
         });
@@ -6052,7 +6070,7 @@ impl Machine {
                 self.materialize_store(syntax, value, into)?
             };
             // Keep the place's integer type: `x += 1` and `x = x + 1` agree.
-            let value = match (self.slot_mut(&path).map(|s| s.value.clone()), value) {
+            let value = match (self.slot_at(&path).map(|s| s.value.clone()), value) {
                 (Some(Value::Int(_, ty)), Value::Int(v, lit)) if lit.literal => {
                     if !ty.literal && !ty.holds(v) {
                         // The place's type is this literal's context (issue
@@ -6092,7 +6110,7 @@ impl Machine {
             // is filed rather than widened into this commit, because the fix
             // is one rule for every scalar and belongs in one place.)
             if matches!(
-                self.slot_mut(&path).map(|s| s.value.clone()),
+                self.slot_at(&path).map(|s| s.value.clone()),
                 Some(Value::Byte(_))
             ) && !matches!(value, Value::Byte(_))
             {
@@ -6118,7 +6136,7 @@ impl Machine {
             let mut parent = path.clone();
             parent.projections.pop();
             if matches!(
-                self.resolve(&parent),
+                self.look(&parent),
                 Some((slot, _)) if matches!(slot.value, Value::Map(..))
             ) {
                 return unsupported(format!(
@@ -6332,10 +6350,10 @@ impl Machine {
         // (`squares[i] = i * i` used to project an ordinal `Index`
         // here and "did not denote a place" — wolf-interp#91.)
         let map_base = matches!(
-            self.resolve(&path),
+            self.look(&path),
             Some((slot, _)) if matches!(slot.value, Value::Map(..))
         );
-        let pool_base = self.resolve(&path).and_then(|(slot, _)| match &slot.value {
+        let pool_base = self.look(&path).and_then(|(slot, _)| match &slot.value {
             Value::PoolRef(pool) => Some(*pool),
             _ => None,
         });
@@ -6351,7 +6369,7 @@ impl Machine {
                 // exactly as the read does (`xs[1] = v` stores the
                 // first element).
                 let ordinal = matches!(
-                    self.resolve(&path),
+                    self.look(&path),
                     Some((slot, _)) if matches!(slot.value, Value::List(..) | Value::Tuple(_))
                 );
                 let effective = if origin == 1 && ordinal {
@@ -7088,7 +7106,7 @@ impl Machine {
             || self.qualified_global(path).is_some()
         {
             let place = self.place_of(expr)?;
-            if self.slot_mut(&place).is_some() {
+            if self.slot_at(&place).is_some() {
                 return match how {
                     ReadAs::Whole => self.read_whole(&place, expr.span),
                     ReadAs::Projected => self.read_path(&place, expr.span),
@@ -8204,13 +8222,13 @@ impl Machine {
         self.step()?;
         self.step()?;
         let map_base = matches!(
-            self.resolve(&base_path),
+            self.look(&base_path),
             Some((slot, _)) if matches!(slot.value, Value::Map(..))
         );
         if !map_base {
             // A read of an element of anything else: the ordinary value
             // read, from the base already evaluated.
-            let exists = self.resolve(&base_path).is_some();
+            let exists = self.look(&base_path).is_some();
             let target = if exists {
                 self.read_path(&base_path, base.span)?
             } else {
@@ -8222,7 +8240,7 @@ impl Machine {
             return Ok(element);
         }
         let path = self.project_index(base_path.clone(), args, *origin, expr.span)?;
-        if self.slot_mut(&path).is_some() {
+        if self.slot_at(&path).is_some() {
             return self.consume_place(&path, expr.span);
         }
         // An absent key: the lookup's own answer, the `none` row. The map is
@@ -8245,7 +8263,7 @@ impl Machine {
     /// evaluating any index a second time.
     fn read_unresolved(&mut self, path: &Path, span: Span) -> EResult<Value> {
         let mut depth = path.projections.len();
-        while depth > 0 && self.resolve(&prefix(path, depth)).is_none() {
+        while depth > 0 && self.look(&prefix(path, depth)).is_none() {
             depth -= 1;
         }
         let mut value = self.read_path(&prefix(path, depth), span)?;
@@ -9878,7 +9896,7 @@ impl Machine {
         if method == "copy_within" {
             return None;
         }
-        let (slot, _) = self.resolve(path)?;
+        let (slot, _) = self.look(path)?;
         match &slot.value {
             // Only a step-(1) builtin lends: a home-module call runs std code,
             // which keeps the copy for the reason an impl method does.
@@ -9904,7 +9922,7 @@ impl Machine {
     /// reports those its own way).
     fn mut_receiver_demand(&mut self, path: &Path, method: &str) -> Option<Option<Span>> {
         let type_name = {
-            let (slot, _) = self.resolve(path)?;
+            let (slot, _) = self.look(path)?;
             if !slot.is_live() {
                 return None;
             }
@@ -10088,7 +10106,7 @@ impl Machine {
             _ => None,
         };
         let (path, value) = match receiver {
-            Receiver::Place(path) if self.slot_mut(path).is_some() => {
+            Receiver::Place(path) if self.slot_at(path).is_some() => {
                 if lend.is_some() {
                     self.read_claim(path, span)?;
                     (Some(path.clone()), None)
@@ -10307,7 +10325,7 @@ impl Machine {
             (None, Some(path)) if lend.is_some() => self.lend_path(path),
             // The lend was cancelled above; take the copy the general path
             // wants. One deep copy, on a path that is about to fault anyway.
-            (None, Some(path)) => match self.resolve(path) {
+            (None, Some(path)) => match self.look(path) {
                 Some((slot, _)) => slot.value.clone(),
                 None => Value::Unit,
             },
@@ -10593,7 +10611,7 @@ impl Machine {
                 Member::Named(ident) => path.clone().project(Proj::Field(ident.name.clone())),
                 Member::Index(index, _) => path.clone().project(Proj::Index(i128::from(*index))),
             };
-            if self.slot_mut(&projected).is_some() {
+            if self.slot_at(&projected).is_some() {
                 return match how {
                     ReadAs::Whole => self.read_whole(&projected, span),
                     ReadAs::Projected => self.read_path(&projected, span),
@@ -10604,7 +10622,7 @@ impl Machine {
             // evaluating the base a second time. One step for the base, as
             // its evaluation below would have charged it first.
             if let Member::Named(ident) = member
-                && self.slot_mut(&path).is_some()
+                && self.slot_at(&path).is_some()
                 && let Some(value) = self.read_header(&path, &ident.name, base.span)?
             {
                 self.step()?;
@@ -10619,7 +10637,7 @@ impl Machine {
             if let Member::Named(ident) = member
                 && self.access.conflict(&path, Access::Shared).is_none()
             {
-                let value = if self.slot_mut(&path).is_some() {
+                let value = if self.slot_at(&path).is_some() {
                     self.step()?;
                     Some(self.read_path(&path, base.span)?)
                 } else {
@@ -10674,7 +10692,7 @@ impl Machine {
             return None;
         }
         let place = self.place_of(base).ok()?;
-        let (slot, _) = self.resolve(&place)?;
+        let (slot, _) = self.look(&place)?;
         matches!(slot.value, Value::List(..) | Value::Map(..) | Value::Str(_)).then_some(place)
     }
 
@@ -10744,7 +10762,7 @@ impl Machine {
             let index = self.eval(operand)?;
             let element = match picked.take() {
                 None => {
-                    let step = match self.resolve(&container) {
+                    let step = match self.look(&container) {
                         Some((slot, _)) => element_step(&slot.value, &index, origin),
                         None => Proj::UnknownIndex,
                     };
@@ -10791,7 +10809,7 @@ impl Machine {
         let Some(last) = container.projections.pop() else {
             return Ok(None);
         };
-        let ordinal = match self.slot_mut(&container) {
+        let ordinal = match self.slot_at(&container) {
             Some(slot) => matches!(slot.value, Value::List(..) | Value::Tuple(_)),
             None => return Ok(None),
         };
@@ -11764,7 +11782,7 @@ impl Machine {
             return None;
         }
         let place = self.place_of(ptr_expr).ok()?;
-        self.slot_mut(&place)
+        self.slot_at(&place)
             .is_some_and(|slot| matches!(&slot.value, Value::Raw(ptr) if ptr.strukt.is_some()))
             .then_some((cur, path))
     }
@@ -12404,37 +12422,60 @@ fn prim_type_names(value: &Value) -> Vec<String> {
 /// The first slot under `value` that was moved out, depth first in storage
 /// order: its steps below `value` and its move site (wolf-interp#143). A
 /// moved slot's own contents are not searched — the slot is the part.
+///
+/// A list that never lost a part is passed over by its own mark
+/// ([`value::ListItems::gap`]). A debug build searches it all the same and
+/// checks that the mark told the truth.
 fn moved_part(value: &Value) -> Option<(Vec<Proj>, Span)> {
-    fn visit(step: Proj, slot: &Slot, steps: &mut Vec<Proj>) -> Option<Span> {
+    fn visit(step: Proj, slot: &Slot, steps: &mut Vec<Proj>, trust: bool) -> Option<Span> {
         steps.push(step);
         let found = match slot.state {
             SlotState::Moved(at) => Some(at),
-            SlotState::Live => walk(&slot.value, steps),
+            SlotState::Live => walk(&slot.value, steps, trust),
         };
         if found.is_none() {
             steps.pop();
         }
         found
     }
-    fn walk(value: &Value, steps: &mut Vec<Proj>) -> Option<Span> {
+    fn walk(value: &Value, steps: &mut Vec<Proj>, trust: bool) -> Option<Span> {
+        if let Value::List(items, _, _) = value {
+            if trust && !items.gap {
+                return None;
+            }
+            #[cfg(test)]
+            if trust {
+                use slot::cost::SEARCHED;
+                SEARCHED.set(SEARCHED.get() + items.len());
+            }
+        }
         if let Some(slots) = value.seq_slots() {
             return slots.iter().enumerate().find_map(|(i, slot)| {
                 let index = i128::try_from(i).unwrap_or(i128::MAX);
-                visit(Proj::Index(index), slot, steps)
+                visit(Proj::Index(index), slot, steps, trust)
             });
         }
         match value {
             Value::Struct { fields, .. } => fields
                 .iter()
-                .find_map(|(name, slot)| visit(Proj::Field(name.clone()), slot, steps)),
+                .find_map(|(name, slot)| visit(Proj::Field(name.clone()), slot, steps, trust)),
             Value::Map(pairs, _) => pairs
                 .iter()
-                .find_map(|(key, slot)| visit(Proj::Key(MapKey::of(key)?), slot, steps)),
+                .find_map(|(key, slot)| visit(Proj::Key(MapKey::of(key)?), slot, steps, trust)),
             _ => None,
         }
     }
-    let mut steps = Vec::new();
-    walk(value, &mut steps).map(|at| (steps, at))
+    let search = |trust| {
+        let mut steps = Vec::new();
+        walk(value, &mut steps, trust).map(|at| (steps, at))
+    };
+    let found = search(true);
+    debug_assert_eq!(
+        found,
+        search(false),
+        "a list lost a part and was not marked"
+    );
+    found
 }
 
 /// `[mem.region.scalar]` (wolf-lang#824, wolf-lang#816, #801, #822; #276,
@@ -13029,6 +13070,8 @@ pub fn run_source_seeded(
     Ok(Machine::with_seed(&program, seed).tracing(trace).run())
 }
 
+#[cfg(test)]
+mod shared_lists;
 #[cfg(test)]
 mod tests;
 

@@ -1241,7 +1241,7 @@ impl Machine {
                     .as_ref()
                     .and_then(|name| {
                         let path = Path::local(self.frames.len() - 1, name.clone());
-                        self.slot_mut(&path).map(|slot| slot.value.clone())
+                        self.slot_at(&path).map(|slot| slot.value.clone())
                     })
                     .unwrap_or_else(|| payload.clone());
                 (*id, name.clone(), value)

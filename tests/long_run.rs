@@ -79,3 +79,38 @@ fn regions_cost_the_same_late_as_early() {
     // What stays of a dead region is its number and its name.
     assert!(large <= small + 1024, "{small} KiB, then {large} KiB");
 }
+
+/// Twenty thousand reads by a function handed a list of `len` windows.
+/// `first` runs before them.
+fn reads(len: u32, first: &str) -> String {
+    format!(
+        r#"
+struct Win {{ x: int, w: int }}
+struct Pair {{ ys: List[int], k: int }}
+fn left(ws: List[Win], i: int) -> int {{ ws[i].x }}
+fn main() -> !int {{
+    var ws = List[Win]()
+    for i in 0..{len} {{ (mut ws).push(Win {{ x: 1, w: i }}) }}
+    {first}
+    var sum = 0
+    for i in 0..20000 {{ sum += left(ws, i % 8) }}
+    print("{{sum}}")
+    0
+}}
+"#
+    )
+}
+
+/// wolf-interp#464, #465: what a function reads costs the same out of a list
+/// of eight thousand as out of one of five hundred, and still does once the
+/// program has moved a field out of something else.
+#[test]
+#[ignore = "a release build's row"]
+fn a_read_costs_the_same_out_of_a_long_list() {
+    let moved = "let p = Pair { ys: [1], k: 2 }\n    let ys = p.ys";
+    for (name, first) in [("plain", ""), ("moved", moved)] {
+        let (_, short) = run(&format!("reads-{name}-short"), &reads(500, first));
+        let (_, long) = run(&format!("reads-{name}-long"), &reads(8_000, first));
+        assert!(long < short * 3, "{name}: {short:?}, then {long:?}");
+    }
+}
