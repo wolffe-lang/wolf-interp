@@ -581,10 +581,22 @@ impl PartialEq<String> for Str {
 /// CoW list storage keeps its modelled capacity across reset and clone.
 /// The ledger measures this capacity, never Rust allocator implementation
 /// details (a Vec clone need not preserve its spare allocation).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct ListItems {
     pub items: Vec<Slot>,
     pub capacity: u64,
+    /// An element, or a part of one at any depth, may have been moved out of
+    /// this list. While it is false a whole read need not search the
+    /// elements (wolf-interp#465). It is set where a part goes missing and
+    /// stays set when the part is put back, which costs only the search.
+    pub gap: bool,
+}
+
+/// The mark is not part of the value.
+impl PartialEq for ListItems {
+    fn eq(&self, other: &ListItems) -> bool {
+        self.items == other.items && self.capacity == other.capacity
+    }
 }
 
 impl std::ops::Deref for ListItems {
@@ -749,10 +761,25 @@ impl Value {
     pub fn list(items: Vec<Slot>, elem: Option<ElemTy>, home: Option<RegionId>) -> Value {
         let capacity = super::region::ledger::slot_capacity(items.len() as u64);
         Value::List(
-            std::sync::Arc::new(ListItems { items, capacity }),
+            std::sync::Arc::new(ListItems {
+                items,
+                capacity,
+                gap: false,
+            }),
             elem,
             home,
         )
+    }
+
+    /// This value, copied slot by slot from a list whose own mark was `gap`.
+    #[must_use]
+    pub fn with_gap(mut self, gap: bool) -> Value {
+        if let Value::List(items, _, _) = &mut self
+            && gap
+        {
+            std::sync::Arc::make_mut(items).gap = true;
+        }
+        self
     }
 
     /// The slots of a sequence value (`Tuple` or `List`), if it is one —
