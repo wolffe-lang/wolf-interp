@@ -52,6 +52,12 @@ were written for every rule that fired and then thrown away. A trace itself is
 unchanged. At the prompt, `:trace on` shows what happens from there on, never
 a sentence left over from before it.
 
+A call or a block that ends no longer hides undefined behaviour (#462). A
+pointer made by `borrow r from p` lost its history when any call returned or
+any block closed, so a program that wrote through `p` and then used the borrow
+was called clean. It is now `ub(mem.ub)`, row P1 or P2, as it already was
+without the call. Such a program was wrong before; no defined program changes.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
