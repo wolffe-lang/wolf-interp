@@ -788,7 +788,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     Ok(Value::Int(i128::from(x.to_bits()), F64_BITS_TY))
                 }
                 ("f64_from_bits", Value::Int(v, t)) if t.literal || *t == F64_BITS_TY => {
-                    match u64::try_from(*v) {
+                    match Ok::<u64, std::num::TryFromIntError>(*v as u64) {
                         Ok(bits) => Ok(Value::Float(f64::from_bits(bits))),
                         Err(_) => machine.fault(
                             TrapKind::Overflow,
