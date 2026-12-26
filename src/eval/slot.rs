@@ -2,12 +2,22 @@
 //! No guard survives a call back into the evaluator or scheduler.
 
 use std::ops::{Deref, DerefMut};
-use std::sync::MutexGuard;
+use std::sync::{Arc, MutexGuard};
 
 use super::place::Proj;
 use super::region::Store;
-use super::value::{HandleValue, Slot, SlotState, Value};
+use super::value::{HandleValue, ListItems, Slot, SlotState, Value};
 use crate::diag::Span;
+
+/// The list's own storage, for a write: a list something else holds too is
+/// duplicated first.
+pub(super) fn own(items: &mut Arc<ListItems>) -> &mut ListItems {
+    #[cfg(test)]
+    if Arc::strong_count(items) > 1 {
+        cost::COPIED.set(cost::COPIED.get() + items.len());
+    }
+    Arc::make_mut(items)
+}
 
 pub(super) enum SlotMut<'a> {
     Local(&'a mut Slot),
@@ -38,9 +48,7 @@ pub(super) fn project_mut<'a>(slot: &'a mut Slot, step: &Proj) -> Option<&'a mut
             fields.iter_mut().find(|(n, _)| n == name).map(|(_, s)| s)
         }
         (Value::Tuple(items), Proj::Index(i)) => items.get_mut(usize::try_from(*i).ok()?),
-        (Value::List(items, _, _), Proj::Index(i)) => {
-            std::sync::Arc::make_mut(items).get_mut(usize::try_from(*i).ok()?)
-        }
+        (Value::List(items, _, _), Proj::Index(i)) => own(items).get_mut(usize::try_from(*i).ok()?),
         (Value::Map(pairs, _), Proj::Key(key)) => {
             pairs.iter_mut().find(|(k, _)| key.names(k)).map(|(_, s)| s)
         }
@@ -140,5 +148,19 @@ impl DerefMut for SlotMut<'_> {
                 slot
             }
         }
+    }
+}
+
+/// What list elements cost, counted for the rows in `shared_lists.rs`.
+#[cfg(test)]
+pub(super) mod cost {
+    use std::cell::Cell;
+
+    thread_local! {
+        /// Elements duplicated because a list was shared when a place in it
+        /// was looked up.
+        pub static COPIED: Cell<usize> = const { Cell::new(0) };
+        /// List elements in the way of a search for a moved-out part.
+        pub static SEARCHED: Cell<usize> = const { Cell::new(0) };
     }
 }

@@ -2141,7 +2141,7 @@ impl Machine {
                     // A write through a shared CoW list diverges its copy
                     // first (#28): value semantics exactly as the plain Vec.
                     let index = usize::try_from(*i).ok()?;
-                    std::sync::Arc::make_mut(items).get_mut(index)?
+                    slot::own(items).get_mut(index)?
                 }
                 (Value::Map(pairs, _), Proj::Key(key)) => {
                     let index = pairs.iter().position(|(k, _)| key.names(k))?;
@@ -12418,6 +12418,11 @@ fn moved_part(value: &Value) -> Option<(Vec<Proj>, Span)> {
     }
     fn walk(value: &Value, steps: &mut Vec<Proj>) -> Option<Span> {
         if let Some(slots) = value.seq_slots() {
+            #[cfg(test)]
+            if matches!(value, Value::List(..)) {
+                use slot::cost::SEARCHED;
+                SEARCHED.set(SEARCHED.get() + slots.len());
+            }
             return slots.iter().enumerate().find_map(|(i, slot)| {
                 let index = i128::try_from(i).unwrap_or(i128::MAX);
                 visit(Proj::Index(index), slot, steps)
@@ -13029,6 +13034,8 @@ pub fn run_source_seeded(
     Ok(Machine::with_seed(&program, seed).tracing(trace).run())
 }
 
+#[cfg(test)]
+mod shared_lists;
 #[cfg(test)]
 mod tests;
 
