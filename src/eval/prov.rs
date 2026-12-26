@@ -63,6 +63,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use super::Trace;
 use super::numbered::{Numbered, Runs};
 use super::region::RegionId;
 use super::rules::Rule;
@@ -700,8 +701,24 @@ pub struct Provenance {
     /// consecutive-duplicate suppression at the insert and sort+dedup at
     /// the prune, because the insert sits on the per-retag hot path.
     dirty: Vec<AllocId>,
+    /// Which rules the trace keeps: the only ones noted.
+    tracing: Trace,
     /// Rule firings waiting for the machine to drain into `--trace`.
     notes: Vec<(Rule, Span, String)>,
+}
+
+/// Notes a rule firing, if the trace keeps the rule. The sentence is built
+/// only then (wolf-interp#476).
+macro_rules! note {
+    ($prov:expr, $rule:expr, $span:expr, $($text:tt)+) => {{
+        let rule = $rule;
+        if $prov.tracing.keeps(rule) {
+            #[cfg(test)]
+            super::quiet_trace::wrote();
+            let detail = format!($($text)+);
+            $prov.notes.push((rule, $span, detail));
+        }
+    }};
 }
 
 impl Provenance {
@@ -715,10 +732,8 @@ impl Provenance {
         std::mem::take(&mut self.notes)
     }
 
-    fn note(&mut self, rule: Rule, span: Span, detail: String) {
-        #[cfg(test)]
-        super::quiet_trace::wrote();
-        self.notes.push((rule, span, detail));
+    pub fn set_tracing(&mut self, trace: Trace) {
+        self.tracing = trace;
     }
 
     /// How much this machine is holding: allocations, tags, and entries of the
@@ -816,13 +831,12 @@ impl Provenance {
         );
         let root = self.allocs[id].root;
         self.allocs[id].exposed.push(root);
-        self.note(
+        note!(
+            self,
             Rule::BoundaryFfi,
             span,
-            format!(
-                "alloc#{id}: {size} byte(s) from the C heap, owned by region #{owner} for the \
+            "alloc#{id}: {size} byte(s) from the C heap, owned by region #{owner} for the \
                  call's extent; root tag#{root} exposed"
-            ),
         );
         RawPtr {
             alloc: Some(id),
@@ -857,10 +871,11 @@ impl Provenance {
                 *perm = Perm::Disabled;
             }
         }
-        self.note(
+        note!(
+            self,
             Rule::ProvRegion,
             span,
-            format!("alloc#{id} freed: every tag in its tree is Disabled"),
+            "alloc#{id} freed: every tag in its tree is Disabled"
         );
         true
     }
@@ -1086,18 +1101,17 @@ impl Provenance {
         });
         self.allocs[alloc].tags.push(id);
         self.mark_dirty(alloc);
-        self.note(
+        note!(
+            self,
             Rule::ProvTag,
             span,
-            format!(
-                "retag {label}: tag#{id} is a child of tag#{parent} in alloc#{alloc}, {}{}",
-                kind.perm(),
-                if protected {
-                    " and PROTECTED for the call's extent"
-                } else {
-                    ""
-                }
-            ),
+            "retag {label}: tag#{id} is a child of tag#{parent} in alloc#{alloc}, {}{}",
+            kind.perm(),
+            if protected {
+                " and PROTECTED for the call's extent"
+            } else {
+                ""
+            }
         );
         id
     }
@@ -1135,10 +1149,11 @@ impl Provenance {
             let label = entry.label.clone();
             // No longer protected: the next prune must revisit its tree.
             self.mark_dirty(self.tags[tag].alloc);
-            self.note(
+            note!(
+                self,
                 Rule::ProvTag,
                 span,
-                format!("protector on tag#{tag} ({label}) released: the call's extent ended"),
+                "protector on tag#{tag} ({label}) released: the call's extent ended"
             );
         }
     }
@@ -1154,10 +1169,11 @@ impl Provenance {
             && !entry.exposed.contains(&tag)
         {
             entry.exposed.push(tag);
-            self.note(
+            note!(
+                self,
                 Rule::ProvExpose,
                 span,
-                format!("ptr→int exposes tag#{tag} of alloc#{alloc}"),
+                "ptr→int exposes tag#{tag} of alloc#{alloc}"
             );
         }
     }
@@ -1194,10 +1210,11 @@ impl Provenance {
                     *perm = Perm::Disabled;
                 }
             }
-            self.note(
+            note!(
+                self,
                 Rule::ProvRegion,
                 span,
-                format!("alloc#{id}'s owning region was freed: its whole tag tree is Disabled"),
+                "alloc#{id}'s owning region was freed: its whole tag tree is Disabled"
             );
         }
     }
@@ -1218,10 +1235,11 @@ impl Provenance {
                     }
                 }
             }
-            self.note(
+            note!(
+                self,
                 Rule::ProvRegion,
                 span,
-                format!("alloc#{id}'s owning region froze: every tag in its tree is Frozen"),
+                "alloc#{id}'s owning region froze: every tag in its tree is Frozen"
             );
         }
     }
@@ -1259,13 +1277,12 @@ impl Provenance {
             }
         }
         self.assumptions.push(Assumption { ranges, span });
-        self.note(
+        note!(
+            self,
             Rule::AssumeNoalias,
             span,
-            format!(
-                "{} range(s) asserted disjoint; Tier-3 code may treat them as `noalias`",
-                ptrs.len()
-            ),
+            "{} range(s) asserted disjoint; Tier-3 code may treat them as `noalias`",
+            ptrs.len()
         );
         Ok(())
     }
@@ -1523,13 +1540,12 @@ impl Provenance {
                 match chosen {
                     Some((candidate, plan)) => {
                         self.commit(plan);
-                        self.note(
+                        note!(
+                            self,
                             Rule::ProvExpose,
                             span,
-                            format!(
-                                "wildcard {kind} at alloc#{alloc}[{lo}] resolved angelically to \
+                            "wildcard {kind} at alloc#{alloc}[{lo}] resolved angelically to \
                                  exposed tag#{candidate}"
-                            ),
                         );
                     }
                     None => {
@@ -1565,13 +1581,12 @@ impl Provenance {
                 self.allocs[alloc].init[off] = true;
             }
         }
-        self.note(
+        note!(
+            self,
             Rule::ProvState,
             span,
-            format!(
-                "{kind} alloc#{alloc}[{lo}..{hi}) through {} — tree consistent",
-                ptr.prov
-            ),
+            "{kind} alloc#{alloc}[{lo}..{hi}) through {} — tree consistent",
+            ptr.prov
         );
         Ok(())
     }
