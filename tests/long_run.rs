@@ -114,3 +114,30 @@ fn a_read_costs_the_same_out_of_a_long_list() {
         assert!(long < short * 3, "{name}: {short:?}, then {long:?}");
     }
 }
+
+/// Twenty thousand calls of a function and of a method that each hold
+/// `lines` lines no call reaches.
+fn calls(lines: u32) -> String {
+    let never: String = (1..=lines)
+        .map(|k| format!("        x = x + a * {k} - (a + {k})\n"))
+        .collect();
+    let body = format!(
+        "    if a < 0 {{\n        var x: int = 0\n{never}        return x\n    }}\n    1\n"
+    );
+    format!(
+        "struct S {{ k: int }}\nimpl S {{\nfn m(self, a: int) -> int {{\n{body}}}\n}}\n\
+         fn f(a: int) -> int {{\n{body}}}\nfn main() -> !int {{\n    let s = S {{ k: 1 }}\n    \
+         var sum: int = 0\n    for _ in 0..20000 {{ sum += f(1) + s.m(1) }}\n    \
+         print(\"{{sum}}\")\n    0\n}}\n"
+    )
+}
+
+/// wolf-interp#466: a call costs by what it runs, not by how long the
+/// function is that it calls.
+#[test]
+#[ignore = "a release build's row"]
+fn a_call_costs_the_same_whatever_its_function_holds() {
+    let (_, short) = run("calls-short", &calls(0));
+    let (_, long) = run("calls-long", &calls(400));
+    assert!(long < short * 2, "{short:?}, then {long:?}");
+}
