@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+**The bits of a float.** `f64_bits(x: f64) -> u64` answers the IEEE 754
+encoding of `x`, and `f64_from_bits(b: u64) -> f64` the `f64` an encoding
+names (`[type.float.bits]`, wolf-std#103). Both keep every bit, a NaN's sign,
+quiet bit and payload included, never trap and need no `unsafe`. An integer
+literal argument, or a literal term, takes the parameter's type: `f64_bits(1)`
+reads `1.0` and `f64_bits(1 / 2)` divides as floats. `x < 0.0` cannot see the
+sign of a NaN or of `-0.0`; `f64_bits(x) >> 63 == 1` can.
+
+A NaN still prints `nan` whatever its sign (`[type.interp.nonfinite]`), so
+`float.to_bits` and `float.is_sign_negative` in a standard library from before
+the pair still answer every NaN as the one positive NaN. Call `f64_bits`
+directly until the library that calls it ships.
+
+`-0` written as an argument to an `f64` parameter is `-0.0`. It was an integer
+negation converted afterwards, which lost the sign.
+
+The spec and corpus pin does not move. The rows are the compiler's, judged from
+`tests/fixtures/float_bits/`.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
