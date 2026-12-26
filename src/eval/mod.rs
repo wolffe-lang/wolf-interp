@@ -24,6 +24,7 @@
 //! No caching, no bytecode, no interning, per the sprint's non-targets: "a
 //! tree-walk with per-access state checks is the design, not a compromise".
 
+mod borrows;
 pub mod builtin;
 mod conc;
 /// The wolf-lang `5be3dd2` and `17ba766` file family over real files (`[os.fs]`, #109 — no filesystem

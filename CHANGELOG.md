@@ -58,6 +58,15 @@ any block closed, so a program that wrote through `p` and then used the borrow
 was called clean. It is now `ub(mem.ub)`, row P1 or P2, as it already was
 without the call. Such a program was wrong before; no defined program changes.
 
+Borrows of one C allocation no longer slow each other down or fill memory
+(#480). A borrow made from a borrow made from a borrow cost each use a visit
+to every one above it, and every borrow held a byte for each byte of the
+allocation for the rest of the run. A use now looks at a few of them, and the
+machine keeps twelve bytes for each byte of a borrowed allocation however many
+borrows there are. A finding about an allocation with more than 32 borrows
+prints the borrow it is about and those above it, and says how many it leaves
+out. No verdict changes.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
