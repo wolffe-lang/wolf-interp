@@ -908,9 +908,10 @@ fn script_end(
     entry: &Path,
     text: &str,
 ) -> u8 {
-    use wolf_interp::eval::script::{Site, peak_kib};
+    use wolf_interp::eval::script::{Site, peak_kib, shown};
 
-    let display = wolf_interp::slash_path(entry);
+    let entry = wolf_interp::slash_path(entry);
+    let display = shown(&entry, &entry);
     let mut end = serde_json::Map::new();
     let mut site = None;
     // The host's own stop first: the evaluator may have carried on for a
@@ -942,7 +943,7 @@ fn script_end(
                 site = diag.and_then(|diag| {
                     let (file, source) = match diag.file.as_deref() {
                         None => (display.clone(), text.to_owned()),
-                        Some(file) => (file.clone(), std::fs::read_to_string(file).ok()?),
+                        Some(file) => (shown(file, &entry), std::fs::read_to_string(file).ok()?),
                     };
                     let (line, col) = wolf_interp::diag::line_col(&source, diag.span.start);
                     Some(Site { file, line, col })
