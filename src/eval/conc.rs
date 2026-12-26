@@ -99,7 +99,7 @@ impl Machine {
         for region in regions {
             let freed = self.store().free(region);
             self.prov().region_freed(&freed, span);
-            if !freed.is_empty() {
+            if !freed.is_empty() && self.tracing.keeps(Rule::ProcKill) {
                 let labels = freed
                     .iter()
                     .map(|id| self.store().label(*id))
@@ -108,7 +108,7 @@ impl Machine {
                 self.fire(
                     Rule::ProcKill,
                     span,
-                    &format!("proc regions bulk-free: {labels}"),
+                    format_args!("proc regions bulk-free: {labels}"),
                 );
             }
         }
@@ -151,7 +151,7 @@ impl Machine {
             self.fire(
                 Rule::TaskScope,
                 span,
-                &format!(
+                format_args!(
                     "`{}` binds scope#{scope_id}: a first-class, passable capability",
                     ident.name
                 ),
@@ -204,7 +204,7 @@ impl Machine {
                 self.fire(
                     Rule::TaskFail,
                     span,
-                    &format!(
+                    format_args!(
                         "scope exit re-raises the first child failure: `{}`",
                         err.tag
                     ),
@@ -345,7 +345,7 @@ impl Machine {
         self.fire(
             Rule::TaskScope,
             span,
-            &format!(
+            format_args!(
                 "`par` over {n} element(s): k = min(n, W = {PAR_WORKERS}) = {k} contiguous \
                  chunk(s) ([conc.task.par.chunk])"
             ),
@@ -435,7 +435,7 @@ impl Machine {
                 self.fire(
                     Rule::TaskFail,
                     span,
-                    &format!(
+                    format_args!(
                         "`par` answers its first chunk failure after the join: `{}` \
                          ([conc.task.par.fail])",
                         err.tag
@@ -660,7 +660,7 @@ impl Machine {
         self.fire(
             Rule::ProcModel,
             span,
-            &format!(
+            format_args!(
                 "proc `{name}` owns region #{region}: allocation inside the proc lands there \
                  ([conc.proc.1]); its only cross-proc surface is typed channels"
             ),
@@ -722,7 +722,7 @@ impl Machine {
         self.fire(
             Rule::ProcMailbox,
             span,
-            &format!(
+            format_args!(
                 "monitor mailbox channel#{chan}: procs communicate exclusively via typed \
                  channels + `select` (03 Q3); handlers are atomic and non-blocking"
             ),
@@ -762,7 +762,7 @@ impl Machine {
         self.fire(
             Rule::ProcJoin,
             span,
-            &format!("proc#{proc} joined: exit reason `{}`", reason.tag),
+            format_args!("proc#{proc} joined: exit reason `{}`", reason.tag),
         );
         if reason.tag == "normal" {
             return Ok(reason.payload.first().cloned().unwrap_or(Value::Unit));
@@ -802,7 +802,7 @@ impl Machine {
         self.fire(
             Rule::ProcLinkPair,
             span,
-            &format!(
+            format_args!(
                 "link proc#{proc} ⇄ proc#{partner}{}",
                 if other.is_some() {
                     ""
@@ -824,7 +824,7 @@ impl Machine {
         self.fire(
             Rule::ProcCancel,
             span,
-            &format!(
+            format_args!(
                 "proc#{proc} receives structured cancellation: cooperative at blocking points, \
                  defers run; exits `cancelled` unless its value completes anyway"
             ),
@@ -845,7 +845,7 @@ impl Machine {
         self.fire(
             Rule::ChanType,
             span,
-            &format!(
+            format_args!(
                 "channel#{chan}: payload sendability (Copy, imm, moved region, sync) is E1102's \
                  static half; the dynamic transfer rules run at each send"
             ),
@@ -875,7 +875,7 @@ impl Machine {
                 self.fire(
                     Rule::ChanImm,
                     span,
-                    &format!(
+                    format_args!(
                         "frozen region #{id} shares by reference through channel#{chan}; \
                          no transfer, readable from any task forever"
                     ),
@@ -913,7 +913,7 @@ impl Machine {
             self.fire(
                 Rule::ChanMove,
                 span,
-                &format!(
+                format_args!(
                     "region #{id} moves wholesale into channel#{chan}: the send is the affine \
                      move, and every prior write publishes to the receiver ([conc.mm.hb.move])"
                 ),
@@ -954,7 +954,7 @@ impl Machine {
                         self.fire(
                             Rule::ChanMove,
                             span,
-                            &format!(
+                            format_args!(
                                 "region #{id} received: this task owns the graph now; the \
                                  sender's accesses are stale"
                             ),
@@ -1173,18 +1173,14 @@ impl Machine {
                 None,
             );
         }
-        self.fire(
-            Rule::WhenOrder,
-            span,
-            &format!(
-                "`when` acquires {{{}}} in canonical order",
-                order
-                    .iter()
-                    .map(|(id, _)| format!("mutex#{id}"))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-        );
+        if self.tracing.keeps(Rule::WhenOrder) {
+            let ids: Vec<String> = order.iter().map(|(id, _)| format!("mutex#{id}")).collect();
+            self.fire(
+                Rule::WhenOrder,
+                span,
+                format_args!("`when` acquires {{{}}} in canonical order", ids.join(", ")),
+            );
+        }
         self.fire(
             Rule::WhenNoDeadlock,
             span,
