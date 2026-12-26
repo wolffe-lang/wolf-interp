@@ -911,8 +911,19 @@ The sprint permits "dead-tag pruning only if tests need it", and they do: the
 tree walk is per-access, so a loop that passes one place a thousand times would
 otherwise leave a thousand dead siblings for every later access to walk. A tag
 is pruned when it is not a root, not protected, has no children, is bound to no
-place and is not exposed. At that point nothing can observe it again, so
-removing it changes no verdict. Pruning happens at scope exit and at the end of
+place and is not exposed. For the storage behind a place, nothing can observe
+the tag again, so removing it changes no verdict.
+
+A C allocation is different: a raw pointer value may still carry the tag, and
+accesses through other pointers go on deciding what it may do. Up to 32 such
+tags stay on the list an access walks. Past that the idle ones are set aside,
+and the allocation notes when each of its bytes was last read and written.
+When a pointer uses such a tag again, those times give the state the walk
+would have left it in, and it returns to the list. The verdict is the same as
+if nothing had been set aside (wolf-interp#462). The borrow tree in a finding
+may lack idle borrows of an allocation that has had more than 32.
+
+Pruning happens at scope exit and at the end of
 a call, which are the points where the extents that hold unbound tags end.
 
 ### 7.6 Addresses are implementation-specified, and that is a protocol fact
