@@ -448,6 +448,8 @@ approximations are these:
   float shape this machine has. `16777217 as f32 == 16777216.0` reads
   true, and nothing distinguishes an "f32-typed" value afterward. Width
   tracking on floats is the checker's, like every other type.
+  So `f64_bits(x)` of an `f32` answers the bits of the `f64` that carries
+  it, where the compiler refuses the program (E0401).
 - int → float converts exactly where f64 can represent the integer;
   beyond ±2^53 it rounds to the nearest representable, as the target
   demands. No trap: the conversion is total.
