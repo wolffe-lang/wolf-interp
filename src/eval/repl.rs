@@ -571,8 +571,9 @@ impl Session {
                 *generation += 1;
                 let generation = *generation;
                 let internal = format!("{name}#{generation}");
-                self.install_def(&name, Def::Fn(decl.clone()));
-                self.install_def(&internal, Def::Fn(decl.clone()));
+                let shared = Arc::new((**decl).clone());
+                self.install_def(&name, Def::Fn(Arc::clone(&shared)));
+                self.install_def(&internal, Def::Fn(shared));
                 // [repl.def.shadow]: the surface name is a session local
                 // bound to the CURRENT generation; closures capture locals
                 // by value, so an existing capture keeps the old one.

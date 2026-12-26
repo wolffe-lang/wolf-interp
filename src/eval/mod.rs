@@ -53,6 +53,7 @@ pub mod script;
 mod slot;
 pub mod value;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -63,7 +64,7 @@ use crate::ast::{
     StmtKind, StrPart, Type, TypeArg, TypeKind, UnOp,
 };
 use crate::diag::Span;
-use crate::sema::{Def, Program};
+use crate::sema::{Def, MethodDef, Program};
 use crate::trap::TrapKind;
 
 use place::{Access, AccessSet, CallId, Held, HeldWhy, MapKey, Path, Proj, Reach};
@@ -4618,6 +4619,7 @@ impl Machine {
         let Value::Closure(closure) = value else {
             return;
         };
+        let closure = Arc::make_mut(closure);
         let frame = self.frame();
         for (name, _) in &closure.captures {
             let path = Path::local(frame, name.clone());
@@ -5136,7 +5138,7 @@ impl Machine {
         );
         self.declare(
             name,
-            Slot::live(Value::Closure(Box::new(ClosureValue {
+            Slot::live(Value::Closure(Arc::new(ClosureValue {
                 params,
                 body: body_expr,
                 captures: Vec::new(),
@@ -7131,8 +7133,9 @@ impl Machine {
                 .last()
                 .map(|f| f.module.clone())
                 .unwrap_or_default();
-            if let Some(def) = self.shared.program.lookup(&module, name, false).cloned() {
-                return self.value_of_def(&def, &module, name, expr.span);
+            let program = Arc::clone(&self.shared.program);
+            if let Some(def) = program.lookup(&module, name, false) {
+                return self.value_of_def(def, &module, name, expr.span);
             }
             if self.shared.program.modules.contains_key(name) {
                 return Ok(Value::Module(name.clone()));
@@ -7149,9 +7152,9 @@ impl Machine {
                     .and_then(|(_, parts)| parts.split_last())
                     .map(|(item, prefix)| (prefix.join("."), item.clone()));
                 if let Some((target, item)) = imported
-                    && let Some(def) = self.shared.program.lookup(&target, &item, true).cloned()
+                    && let Some(def) = program.lookup(&target, &item, true)
                 {
-                    return self.value_of_def(&def, &target, &item, expr.span);
+                    return self.value_of_def(def, &target, &item, expr.span);
                 }
             }
             if let Some(builtin) = builtin::ambient(name) {
@@ -7241,11 +7244,9 @@ impl Machine {
         let head = path.segments[0].name.clone();
         let tail = path.segments[1].name.clone();
         if self.shared.program.modules.contains_key(&head) {
-            return match self.shared.program.lookup(&head, &tail, true) {
-                Some(def) => {
-                    let def = def.clone();
-                    self.value_of_def(&def, &head, &tail, expr.span)
-                }
+            let program = Arc::clone(&self.shared.program);
+            return match program.lookup(&head, &tail, true) {
+                Some(def) => self.value_of_def(def, &head, &tail, expr.span),
                 None => {
                     // The module-membership teach-notes, cross-module: the member lives in
                     // a standalone sibling of the imported directory (a), or
@@ -8657,7 +8658,7 @@ impl Machine {
     /// The `next` an `impl Iter for <type>` block declares for this value's
     /// type, if any — trait conformance is by name (`[mem.iter.impl]`), so an
     /// inherent `next` does not qualify.
-    fn iter_next_of(&self, value: &Value) -> Option<(String, Box<crate::ast::FnDecl>)> {
+    fn iter_next_of(&self, value: &Value) -> Option<(String, Arc<FnDecl>)> {
         let (module, defs) = self.method_defs_of(value, "next")?;
         defs.iter()
             .find(|def| def.trait_name.as_deref() == Some("Iter"))
@@ -8667,7 +8668,7 @@ impl Machine {
     /// An impl-block method for this value's type, by name, in the
     /// resolution order: the type's own impl wins over a trait's — no
     /// fallback chains (`[ty.method.order]`).
-    fn method_of(&self, value: &Value, method: &str) -> Option<(String, Box<crate::ast::FnDecl>)> {
+    fn method_of(&self, value: &Value, method: &str) -> Option<(String, Arc<FnDecl>)> {
         let (module, defs) = self.method_defs_of(value, method)?;
         defs.iter()
             .find(|def| def.trait_name.is_none())
@@ -8690,7 +8691,7 @@ impl Machine {
         trait_name: &str,
         method: &str,
         value: &Value,
-    ) -> Option<(String, Box<crate::ast::FnDecl>)> {
+    ) -> Option<(String, Arc<FnDecl>)> {
         let (module, defs) = self.method_defs_of(value, method).or_else(|| {
             prim_type_names(value)
                 .into_iter()
@@ -8705,7 +8706,7 @@ impl Machine {
         &self,
         value: &Value,
         method: &str,
-    ) -> Option<(String, Vec<crate::sema::MethodDef>)> {
+    ) -> Option<(String, Cow<'_, [MethodDef]>)> {
         let owned;
         let name: &str = match value {
             Value::Struct { name, .. } => name,
@@ -8749,11 +8750,14 @@ impl Machine {
     /// half of dispatch, split out so a caller holding only the name (the
     /// receiver-mode demand below peeks at the slot without reading it) can
     /// ask the same question.
+    ///
+    /// The methods stay where the program keeps them: a call asks several
+    /// times, and takes one (wolf-interp#466).
     fn method_defs_named(
         &self,
         name: &str,
         method: &str,
-    ) -> Option<(String, Vec<crate::sema::MethodDef>)> {
+    ) -> Option<(String, Cow<'_, [MethodDef]>)> {
         // REPL generations (`Point#2`) impl under their base name.
         let name = name.split('#').next().unwrap_or(name);
         let current = self
@@ -8765,7 +8769,7 @@ impl Machine {
         let order = || std::iter::once(&current).chain(modules.keys().filter(|k| **k != current));
         if let Some(hit) = order().find_map(|m| {
             let defs = modules.get(m)?.methods.get(name)?.get(method)?;
-            Some((m.clone(), defs.clone()))
+            Some((m.clone(), Cow::Borrowed(defs.as_slice())))
         }) {
             return Some(hit);
         }
@@ -8791,14 +8795,14 @@ impl Machine {
             }) {
                 return Some((
                     m,
-                    vec![crate::sema::MethodDef {
+                    Cow::Owned(vec![MethodDef {
                         decl,
                         trait_name: Some(trait_name),
                         // A trait DEFAULT body, borrowed for a type that
                         // implements the trait: it came from no impl block,
                         // so there are no impl generics to carry.
                         impl_generics: Vec::new(),
-                    }],
+                    }]),
                 ));
             }
         }
@@ -8854,7 +8858,7 @@ impl Machine {
                 .insert((loan.serial, loan.name.clone()));
         }
         self.fire(Rule::Closure, span, "closure captures by value");
-        Ok(Value::Closure(Box::new(ClosureValue {
+        Ok(Value::Closure(Arc::new(ClosureValue {
             params: params.iter().map(|p| p.name.name.clone()).collect(),
             body: body.clone(),
             captures,
@@ -9710,13 +9714,13 @@ impl Machine {
         match target {
             Value::Fn(qualified) => {
                 let (module, name) = split_qualified(&qualified);
-                match self.shared.program.lookup(&module, &name, false).cloned() {
-                    Some(Def::Fn(decl)) => self.call_fn(&decl, &module, args, span),
-                    Some(Def::Struct(def)) => {
+                let program = Arc::clone(&self.shared.program);
+                match program.lookup(&module, &name, false) {
+                    Some(Def::Fn(decl)) => self.call_fn(decl, &module, args, span),
+                    Some(Def::Struct(_)) => {
                         // A tuple-shaped constructor call. The corpus builds
                         // structs with literals, so this is only reached by a
                         // program the type checker would have caught.
-                        let _ = def;
                         unsupported(format!(
                             "`{name}` is a type; build it with a struct literal"
                         ))
@@ -9977,7 +9981,7 @@ impl Machine {
         method: &str,
         argc: usize,
         mode: Option<ParamMode>,
-    ) -> EResult<Option<(String, Box<FnDecl>)>> {
+    ) -> EResult<Option<(String, Arc<FnDecl>)>> {
         let Some((ctor, dir)) = builtin::home_of(receiver) else {
             return Ok(None);
         };
@@ -10579,13 +10583,9 @@ impl Machine {
             && let (ExprKind::Path(path), Member::Named(name)) = (&*base.kind, member)
         {
             let module = path.segments[0].name.clone();
-            return match self
-                .shared
-                .program
-                .lookup(&module, &name.name, true)
-                .cloned()
-            {
-                Some(def) => self.value_of_def(&def, &module, &name.name, span),
+            let program = Arc::clone(&self.shared.program);
+            return match program.lookup(&module, &name.name, true) {
+                Some(def) => self.value_of_def(def, &module, &name.name, span),
                 None => unsupported(format!(
                     "`{module}.{}` does not resolve; it is either absent or not `pub`",
                     name.name
@@ -13070,6 +13070,8 @@ pub fn run_source_seeded(
     Ok(Machine::with_seed(&program, seed).tracing(trace).run())
 }
 
+#[cfg(test)]
+mod shared_definitions;
 #[cfg(test)]
 mod shared_lists;
 #[cfg(test)]

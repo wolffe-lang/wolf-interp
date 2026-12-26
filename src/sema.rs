@@ -34,6 +34,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::ast::{
     Arg, BinOp, BindingKind, Block, ElseHandler, Expr, ExprKind, FnDecl, IndexArg, Item, ItemKind,
@@ -48,7 +49,9 @@ pub const LINK_SYMBOL: &str = "link-time symbol";
 /// What a name in a module denotes.
 #[derive(Debug, Clone)]
 pub enum Def {
-    Fn(Box<FnDecl>),
+    /// Shared, so that finding a function costs nothing by its length
+    /// (wolf-interp#466). So are the methods and the trait defaults below.
+    Fn(Arc<FnDecl>),
     Struct(Box<StructDef>),
     /// An item-level `let`/`var`/`const`, evaluated once at program start.
     Binding(Box<crate::ast::Binding>),
@@ -247,7 +250,7 @@ pub struct Module {
     /// `self` is the concrete receiver, so `self.name()` re-enters ordinary
     /// dispatch and the impl's override wins: dispatch-back-through-Self
     /// without a Self machinery this face-value tier never had.
-    pub trait_defaults: BTreeMap<String, BTreeMap<String, Box<FnDecl>>>,
+    pub trait_defaults: BTreeMap<String, BTreeMap<String, Arc<FnDecl>>>,
     /// Every method a `trait` item declares, body or not: trait name →
     /// method name → the decl as written. What `[type.trait.op]`'s shape
     /// rule reads (`Add.add` must be `fn add(self, other: Self) -> Self`,
@@ -301,7 +304,7 @@ pub struct StandaloneSibling {
 /// `next → MethodDef { decl, trait_name: Some("Iter") }` under `RangeIter`.
 #[derive(Debug, Clone)]
 pub struct MethodDef {
-    pub decl: Box<FnDecl>,
+    pub decl: Arc<FnDecl>,
     pub trait_name: Option<String>,
     /// The impl block's own generic parameters, by name —
     /// `impl[K, V] Pair[K, V] { … }` records `["K", "V"]`.
@@ -1192,7 +1195,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                 define(
                     module,
                     decl.name.name.clone(),
-                    Def::Fn(decl.clone()),
+                    Def::Fn(Arc::new((**decl).clone())),
                     visible,
                     Some(decl.name.span),
                     file,
@@ -1350,7 +1353,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                                 .trait_defaults
                                 .entry(def.name.name.clone())
                                 .or_default()
-                                .insert(decl.name.name.clone(), decl.clone());
+                                .insert(decl.name.name.clone(), Arc::new((**decl).clone()));
                         }
                     }
                 }
@@ -1383,7 +1386,7 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                                 .entry(decl.name.name.clone())
                                 .or_default()
                                 .push(MethodDef {
-                                    decl: decl.clone(),
+                                    decl: Arc::new((**decl).clone()),
                                     trait_name: trait_name.clone(),
                                     impl_generics: def
                                         .generics

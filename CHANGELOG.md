@@ -42,6 +42,11 @@ Reading an element or a field of one as `xs[i] as int`, `let b = xs[i]` or
 read of a whole list also searched all of it (#465); now only a list that lost
 a part is searched. What a program prints, traps on and records is unchanged.
 
+A call no longer copies the function it calls (#466). Each one copied the
+whole body, a method's several times, so a line that never ran made every call
+slower. A closure, a trait's default method and a function in another module
+are the same. What a program prints, traps on and records is unchanged.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the

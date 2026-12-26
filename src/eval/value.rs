@@ -320,7 +320,9 @@ impl PartialEq for ErrorValue {
 }
 
 /// A closure: parameters, body, and the environment it captured **by value**.
-#[derive(Debug, Clone, PartialEq)]
+/// A test build counts its copies, in `ast::copies`.
+#[derive(Debug, PartialEq)]
+#[cfg_attr(not(test), derive(Clone))]
 pub struct ClosureValue {
     pub params: Vec<String>,
     pub body: crate::ast::Expr,
@@ -343,6 +345,21 @@ pub struct ClosureValue {
     /// (wolf-lang#485, wolf-lang#466; wolf-interp#169). `None` for every closure and
     /// for a nested fn with no mode, which keep the closure recipe.
     pub decl: Option<Box<crate::ast::FnDecl>>,
+}
+
+#[cfg(test)]
+impl Clone for ClosureValue {
+    fn clone(&self) -> ClosureValue {
+        crate::ast::copies::count();
+        ClosureValue {
+            params: self.params.clone(),
+            body: self.body.clone(),
+            captures: self.captures.clone(),
+            loans: self.loans.clone(),
+            claimed: self.claimed.clone(),
+            decl: self.decl.clone(),
+        }
+    }
 }
 
 /// One captured place's loan (wolf-interp#36).
@@ -703,7 +720,9 @@ pub enum Value {
     },
     /// A named function, by module-qualified name.
     Fn(String),
-    Closure(Box<ClosureValue>),
+    /// Shared: a call reads the closure out of the name that holds it, and
+    /// must not copy its body to do so (wolf-interp#466).
+    Closure(std::sync::Arc<ClosureValue>),
     /// A tagged error, first-class (`[err.union]`). There is no unwinding
     /// anywhere in this machine: an error travels as data.
     Error(Box<ErrorValue>),
