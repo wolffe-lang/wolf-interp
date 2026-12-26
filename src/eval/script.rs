@@ -133,7 +133,7 @@ impl ScriptHost {
         for unit in program.modules.values().flat_map(|module| &module.units) {
             if !unit.from_std {
                 files.insert(
-                    unit.file.as_str(),
+                    shown(&unit.file, &program.entry),
                     crate::sha256::hex(unit.source.as_bytes()),
                 );
             }
@@ -288,6 +288,21 @@ impl ScriptHost {
     }
 }
 
+/// A loaded file's name as the reader knows it. The loader reaches the files
+/// beside a bare `main.lu` through the directory `.`, and spells an absolute
+/// path with its first slash twice.
+#[must_use]
+pub fn shown(file: &str, entry: &str) -> String {
+    if let Some(rest) = file.strip_prefix("//") {
+        return format!("/{rest}");
+    }
+    let bare = !entry.contains('/');
+    file.strip_prefix("./")
+        .filter(|_| bare)
+        .unwrap_or(file)
+        .to_owned()
+}
+
 /// `span` in `module`'s own file, when the module has just one. A span says
 /// where in a file and not in which, so a module of several files has no
 /// answer here and none is guessed.
@@ -297,7 +312,7 @@ pub(crate) fn site(program: &Program, module: &str, span: Span) -> Option<Site> 
     };
     let (line, col) = crate::diag::line_col(&unit.source, span.start);
     Some(Site {
-        file: unit.file.clone(),
+        file: shown(&unit.file, &program.entry),
         line,
         col,
     })
@@ -344,6 +359,19 @@ mod tests {
 
     fn host(limits: Limits) -> ScriptHost {
         ScriptHost::new(limits, Box::new(std::io::sink()))
+    }
+
+    #[test]
+    fn a_name_is_shown_as_it_was_given() {
+        for (file, entry, want) in [
+            ("./main.lu", "main.lu", "main.lu"),
+            ("main.lu", "main.lu", "main.lu"),
+            ("./part.lu", "./main.lu", "./part.lu"),
+            ("ui/part.lu", "ui/main.lu", "ui/part.lu"),
+            ("//etc/ui/part.lu", "//etc/ui/main.lu", "/etc/ui/part.lu"),
+        ] {
+            assert_eq!(shown(file, entry), want);
+        }
     }
 
     #[test]
