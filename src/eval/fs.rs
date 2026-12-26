@@ -2969,7 +2969,7 @@ impl Machine {
                 self.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `{tag}` row"),
+                    format_args!("`{name}` yields the `{tag}` row"),
                 );
                 // The tag rides with the raising builtin's whole declared
                 // row so a downstream handler's arms discriminate

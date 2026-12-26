@@ -1021,9 +1021,16 @@ impl Machine {
 
     #[must_use]
     pub fn tracing(mut self, trace: Trace) -> Machine {
+        self.set_tracing(trace);
+        self
+    }
+
+    /// Tells everything that writes sentences which of them are wanted.
+    fn set_tracing(&mut self, trace: Trace) {
         self.tracing = trace;
         self.shared.tracing = trace;
-        self
+        self.shared.sched.set_tracing(trace);
+        self.prov().set_tracing(trace);
     }
 
     /// Writes the place trace (#195, `--trace-places`) to `trace`'s sink:
@@ -1235,7 +1242,7 @@ impl Machine {
         self.fire(
             Rule::RegionFree,
             Span::new(0, 0),
-            &format!(
+            format_args!(
                 "program exit: {} region(s) created, {} leaked, {} live `shared` cell(s)",
                 self.store().created(),
                 leaks.len(),
@@ -1503,13 +1510,26 @@ impl Machine {
             .min(i128::from(i64::MAX))
     }
 
-    fn fire(&mut self, rule: Rule, span: Span, detail: &str) {
+    /// Leaves a line in `--trace`, if the trace keeps `rule`. `detail` is
+    /// written only then: callers say `format_args!`, not `format!`, so that
+    /// a run nobody traces builds no sentence (wolf-interp#476).
+    fn fire(&self, rule: Rule, span: Span, detail: impl std::fmt::Display) {
         if self.tracing.keeps(rule) {
-            self.shared.trace.lock().expect("trace lock").push(format!(
-                "{:>6}..{:<6} {} {}",
-                span.start, span.end, rule, detail
-            ));
+            self.write_line(rule, span, &detail);
         }
+    }
+
+    /// Apart from [`Machine::fire`], so that the evaluator's own frames do
+    /// not carry it.
+    #[cold]
+    #[inline(never)]
+    fn write_line(&self, rule: Rule, span: Span, detail: &dyn std::fmt::Display) {
+        #[cfg(test)]
+        quiet_trace::wrote();
+        self.shared.trace.lock().expect("trace lock").push(format!(
+            "{:>6}..{:<6} {} {}",
+            span.start, span.end, rule, detail
+        ));
     }
 
     /// Moves the scheduler's decision log into `--trace`, in decision order.
@@ -1518,7 +1538,7 @@ impl Machine {
     fn drain_sched(&mut self) {
         let notes = self.shared.sched.take_notes();
         for (rule, detail) in notes {
-            self.fire(rule, Span::new(0, 0), &detail);
+            self.fire(rule, Span::new(0, 0), detail);
         }
     }
 
@@ -1541,7 +1561,7 @@ impl Machine {
             self.fire(
                 Rule::RegionEdgeIso,
                 span,
-                &format!("FOREST BROKEN: {broken}"),
+                format_args!("FOREST BROKEN: {broken}"),
             );
             *self.shared.forest.lock().expect("forest lock") = Err(broken);
         }
@@ -1555,7 +1575,7 @@ impl Machine {
     fn drain_prov(&mut self) {
         let notes = self.prov().take_notes();
         for (rule, span, detail) in notes {
-            self.fire(rule, span, &detail);
+            self.fire(rule, span, detail);
         }
     }
 
@@ -1571,12 +1591,12 @@ impl Machine {
         self.fire(
             finding.row.rule(),
             finding.span,
-            &format!("§7/{}: {}", finding.row, finding.message),
+            format_args!("§7/{}: {}", finding.row, finding.message),
         );
         self.fire(
             Rule::UbLicensed,
             finding.span,
-            &format!("§7/{} licenses {}", finding.row, finding.row.optimization()),
+            format_args!("§7/{} licenses {}", finding.row, finding.row.optimization()),
         );
         for line in &finding.tree {
             self.fire(Rule::ProvTag, finding.span, line);
@@ -1584,7 +1604,7 @@ impl Machine {
         self.fire(
             Rule::UbVerdict,
             finding.span,
-            &format!(
+            format_args!(
                 "verdict ub({}) with x-ub-row={}",
                 finding.anchor(),
                 finding.row
@@ -1807,7 +1827,11 @@ impl Machine {
         secondary: Option<(Span, String)>,
     ) -> EResult<T> {
         let message = message.into();
-        self.fire(Rule::TrapVocabulary, span, &format!("{kind}: {message}"));
+        self.fire(
+            Rule::TrapVocabulary,
+            span,
+            format_args!("{kind}: {message}"),
+        );
         if let Some(host) = &self.shared.script {
             host.set_fault(self.script_site(span));
         }
@@ -1921,7 +1945,7 @@ impl Machine {
                         self.fire(
                             Rule::RegionAffine,
                             Span::new(0, 0),
-                            &format!(
+                            format_args!(
                                 "`{name}` moved out with the scope's value: the affine region \
                                  transfers instead of being freed"
                             ),
@@ -1930,7 +1954,7 @@ impl Machine {
                     Ref::Region(id) => {
                         let freed = self.store().free(id);
                         self.prov().region_freed(&freed, Span::new(0, 0));
-                        if !freed.is_empty() {
+                        if !freed.is_empty() && self.tracing.keeps(Rule::RegionFree) {
                             let detail = format!(
                                 "`{name}` dies: {} freed wholesale",
                                 freed
@@ -1939,7 +1963,7 @@ impl Machine {
                                     .collect::<Vec<_>>()
                                     .join(", ")
                             );
-                            self.fire(Rule::RegionFree, Span::new(0, 0), &detail);
+                            self.fire(Rule::RegionFree, Span::new(0, 0), detail);
                         }
                     }
                     Ref::Shared(cell) => {
@@ -1947,13 +1971,15 @@ impl Machine {
                             self.fire(
                                 Rule::SharedDrop,
                                 Span::new(0, 0),
-                                &format!("`{name}` dies: shared#{cell} released its payload"),
+                                format_args!("`{name}` dies: shared#{cell} released its payload"),
                             );
                         } else {
                             self.fire(
                                 Rule::SharedRc,
                                 Span::new(0, 0),
-                                &format!("`{name}` dies: shared#{cell} strong count decremented"),
+                                format_args!(
+                                    "`{name}` dies: shared#{cell} strong count decremented"
+                                ),
                             );
                         }
                     }
@@ -1962,7 +1988,7 @@ impl Machine {
                         self.fire(
                             Rule::SharedWeak,
                             Span::new(0, 0),
-                            &format!("`{name}` dies: weak#{cell} dropped, nothing released"),
+                            format_args!("`{name}` dies: weak#{cell} dropped, nothing released"),
                         );
                     }
                     // Pools and handles are storage *in* a region; the region's
@@ -2246,7 +2272,7 @@ impl Machine {
             self.fire(
                 Rule::HandleAccess,
                 span,
-                &format!(
+                format_args!(
                     "pool#{}[{}] {}",
                     handle.pool,
                     handle.index,
@@ -2299,12 +2325,15 @@ impl Machine {
             return Ok(None);
         }
         if let Some(sibling) = self.access.disjoint_sibling(&header) {
-            let detail = format!(
-                "`{header}` and `{}` are disjoint places: an element is never the \
-                 container's header",
-                sibling.path
+            self.fire(
+                Rule::ExclusivityDisjoint,
+                span,
+                format_args!(
+                    "`{header}` and `{}` are disjoint places: an element is never the \
+                     container's header",
+                    sibling.path
+                ),
             );
-            self.fire(Rule::ExclusivityDisjoint, span, &detail);
         }
         self.read_claim_checked(parent, span)?;
         match self.look(parent) {
@@ -2357,10 +2386,9 @@ impl Machine {
     /// check on the member's own path and the rest of the read here.
     fn read_claim_checked(&mut self, path: &Path, span: Span) -> EResult<()> {
         self.check_pool_path(path, false, span)?;
-        let display = path.to_string();
         let resolved = self.look(path).map(|(_, moved)| moved);
         match resolved {
-            None => unsupported(format!("`{display}` does not denote a place at run time")),
+            None => unsupported(format!("`{path}` does not denote a place at run time")),
             Some(None) => {
                 // #25: any access through a container whose home region was
                 // freed wholesale faults, with the region named. Only
@@ -2368,9 +2396,9 @@ impl Machine {
                 // `Moved` arm below still owns moved slots: home is not
                 // identity, moves stay moves.
                 if let Some(freed) = self.freed_region_on_read(path) {
-                    return self.region_freed_fault(&format!("`{display}`"), freed, span);
+                    return self.region_freed_fault(&format!("`{path}`"), freed, span);
                 }
-                self.fire(Rule::PlacePath, span, &format!("read `{display}`"));
+                self.fire(Rule::PlacePath, span, format_args!("read `{path}`"));
                 self.trace_touch(path);
                 self.access_place(path, AccessKind::Read, span)
             }
@@ -2384,7 +2412,7 @@ impl Machine {
                     TrapKind::UseAfterMove,
                     Rule::UseAfterMove,
                     span,
-                    format!("`{display}` was moved out and is uninitialized here"),
+                    format!("`{path}` was moved out and is uninitialized here"),
                     Some((moved_at, format!("`{moved_path}` moved here"))),
                 )
             }
@@ -2448,10 +2476,9 @@ impl Machine {
     fn move_path_by(&mut self, path: &Path, span: Span, by: MoveBy) -> EResult<Value> {
         self.check_access(path, Access::Exclusive, span)?;
         self.check_pool_path(path, true, span)?;
-        let display = path.to_string();
         let moved = match self.look(path).map(|(_, moved)| moved) {
             None => {
-                return unsupported(format!("`{display}` does not denote a place at run time"));
+                return unsupported(format!("`{path}` does not denote a place at run time"));
             }
             Some(moved) => moved,
         };
@@ -2461,7 +2488,7 @@ impl Machine {
                 TrapKind::UseAfterMove,
                 Rule::UseAfterMove,
                 span,
-                format!("`{display}` was already moved out"),
+                format!("`{path}` was already moved out"),
                 Some((moved_at, format!("`{moved_path}` moved here"))),
             );
         }
@@ -2469,7 +2496,7 @@ impl Machine {
         // as a read does — after the `Moved` check above, which keeps moves
         // moves (home is not identity).
         if let Some(freed) = self.freed_region_on_read(path) {
-            return self.region_freed_fault(&format!("`{display}`"), freed, span);
+            return self.region_freed_fault(&format!("`{path}`"), freed, span);
         }
         // A move hands the whole value on: one holding a moved part is a
         // read of that part (wolf-interp#143).
@@ -2478,13 +2505,13 @@ impl Machine {
             self.moved_part_trap(found, Some(path), span)?;
         }
         let Some((mut slot, _)) = self.resolve(path) else {
-            return unsupported(format!("`{display}` does not denote a place at run time"));
+            return unsupported(format!("`{path}` does not denote a place at run time"));
         };
         let value = slot.take_value(span);
         drop(slot);
         self.note_part_moved(path);
         self.trace_move(path, by, span);
-        self.fire(Rule::Move, span, &format!("move out of `{display}`"));
+        self.fire(Rule::Move, span, format_args!("move out of `{path}`"));
         // A move ends the captured place's life as surely as a write ends
         // its loan (#36): the generation advances either way.
         self.note_captured_write(path, span);
@@ -2958,15 +2985,14 @@ impl Machine {
             }
             None => {}
         }
-        let display = path.to_string();
         // A map grows on assignment to an absent key; every other path must
         // already denote a place.
         if self.slot_at(path).is_none() && !self.insert_map_key(path, key, span)? {
-            return unsupported(format!("`{display}` does not denote a place at run time"));
+            return unsupported(format!("`{path}` does not denote a place at run time"));
         }
         let lacking = self.lacks_a_part(&value);
         let Some(mut slot) = self.slot_mut(path) else {
-            return unsupported(format!("`{display}` does not denote a place at run time"));
+            return unsupported(format!("`{path}` does not denote a place at run time"));
         };
         let was_moved = !slot.is_live();
         slot.state = SlotState::Live;
@@ -2981,7 +3007,7 @@ impl Machine {
         } else {
             Rule::Assign
         };
-        self.fire(rule, span, &format!("write `{display}`"));
+        self.fire(rule, span, format_args!("write `{path}`"));
         self.note_captured_write(path, span);
         self.access_place(path, AccessKind::Write, span)
     }
@@ -3137,20 +3163,27 @@ impl Machine {
     /// is called from exactly those, and nowhere else. Every site states its
     /// own geometry through [`region::ledger`]; there is no default, because
     /// a site that does not know what it allocated cannot charge honestly.
-    pub(crate) fn allocate(&mut self, span: Span, what: &str, bytes: u64) -> EResult<RegionId> {
+    pub(crate) fn allocate(
+        &mut self,
+        span: Span,
+        what: impl std::fmt::Display,
+        bytes: u64,
+    ) -> EResult<RegionId> {
         let charged = self.store().charge(bytes);
         let id = match charged {
             Ok(id) => id,
             // `[mem.region.cap.1]`: the breach is a trap AT the allocating
             // site, not at the region's `}` and not at the join.
-            Err(breach) => return self.cap_breach(breach, span, what),
+            Err(breach) => return self.cap_breach(breach, span, &what.to_string()),
         };
-        let label = self.store().label(id);
-        self.fire(
-            Rule::RegionAmbient,
-            span,
-            &format!("{what} allocated in {label}"),
-        );
+        if self.tracing.keeps(Rule::RegionAmbient) {
+            let label = self.store().label(id);
+            self.fire(
+                Rule::RegionAmbient,
+                span,
+                format_args!("{what} allocated in {label}"),
+            );
+        }
         Ok(id)
     }
 
@@ -3244,16 +3277,18 @@ impl Machine {
         let entered = self.store().enter(id);
         match entered {
             Ok(()) => {
-                let label = self.store().label(id);
+                if self.tracing.keeps(Rule::RegionOpen) {
+                    let label = self.store().label(id);
+                    self.fire(Rule::RegionOpen, span, format_args!("open {label}"));
+                }
                 let open = self.store().open_set().len();
-                self.fire(Rule::RegionOpen, span, &format!("open {label}"));
                 if open > 2 {
                     // More than the program region and this one: the relaxation
                     // past Verona's single window is in force here.
                     self.fire(
                         Rule::RegionMultiopen,
                         span,
-                        &format!("{open} regions open simultaneously"),
+                        format_args!("{open} regions open simultaneously"),
                     );
                 }
                 Ok(())
@@ -3274,6 +3309,9 @@ impl Machine {
 
     fn leave_region(&mut self, id: RegionId, span: Span) {
         self.store().leave(id);
+        if !self.tracing.is_on() {
+            return;
+        }
         let label = self.store().label(id);
         let state = self
             .store()
@@ -3286,7 +3324,7 @@ impl Machine {
                 Rule::RegionOpen
             },
             span,
-            &format!("close {label} → {state}"),
+            format_args!("close {label} → {state}"),
         );
     }
 
@@ -3312,17 +3350,17 @@ impl Machine {
                 Edge::Intra => self.fire(
                     Rule::RegionIntra,
                     span,
-                    &format!("{what}: intra-region reference — cycles and back-edges are safe"),
+                    format_args!("{what}: intra-region reference — cycles and back-edges are safe"),
                 ),
                 Edge::Imm => self.fire(
                     Rule::RegionEdgeImm,
                     span,
-                    &format!("{what}: reference into frozen data, legal from anywhere"),
+                    format_args!("{what}: reference into frozen data, legal from anywhere"),
                 ),
                 Edge::Tier2 => self.fire(
                     Rule::SharedRc,
                     span,
-                    &format!("{what}: Tier-2 cell reference — §4 governs, not §3's table"),
+                    format_args!("{what}: Tier-2 cell reference — §4 governs, not §3's table"),
                 ),
                 Edge::Iso(child) => {
                     if let Some(parent) = into {
@@ -3333,11 +3371,11 @@ impl Machine {
                     self.fire(
                         Rule::RegionEdgeIso,
                         span,
-                        &format!("{what}: owning `iso` edge to {label} — at most one"),
+                        format_args!("{what}: owning `iso` edge to {label} — at most one"),
                     );
                 }
                 Edge::Illegal(reason) => {
-                    self.fire(Rule::RegionEdge, span, &format!("{what}: refused"));
+                    self.fire(Rule::RegionEdge, span, format_args!("{what}: refused"));
                     return self.region_fault(
                         Rule::RegionEdge,
                         span,
@@ -3385,19 +3423,19 @@ impl Machine {
         self.fire(
             Rule::RegionCreate,
             span,
-            &format!("create {label} with strategy {strategy} (sugar)"),
+            format_args!("create {label} with strategy {strategy} (sugar)"),
         );
         if let Some((budget, _)) = cap {
             self.fire(
                 Rule::RegionCap,
                 span,
-                &format!("{label} carries a {budget}-byte ledger budget for life"),
+                format_args!("{label} carries a {budget}-byte ledger budget for life"),
             );
         }
         self.fire(
             Rule::RegionIdentity,
             span,
-            &format!("{label} has identity in this machine and none in compiled code"),
+            format_args!("{label} has identity in this machine and none in compiled code"),
         );
 
         self.push_scope();
@@ -3413,7 +3451,7 @@ impl Machine {
             self.fire(
                 Rule::RegionAffine,
                 span,
-                &format!("`{binder}` is an affine region value"),
+                format_args!("`{binder}` is an affine region value"),
             );
             self.declare(
                 binder,
@@ -3449,7 +3487,7 @@ impl Machine {
                 // `[mem.prov.region]`: the wholesale free Disables every tag
                 // tree of every allocation the region owned.
                 self.prov().region_freed(&freed, span);
-                if !freed.is_empty() {
+                if !freed.is_empty() && self.tracing.keeps(Rule::RegionFree) {
                     let labels = freed
                         .iter()
                         .map(|id| self.store().label(*id))
@@ -3458,7 +3496,7 @@ impl Machine {
                     self.fire(
                         Rule::RegionFree,
                         span,
-                        &format!("`}}` frees {labels} wholesale"),
+                        format_args!("`}}` frees {labels} wholesale"),
                     );
                 }
                 // `[mem.region.escape]` (wolf-lang#322): a value whose allocation site
@@ -3499,7 +3537,7 @@ impl Machine {
                     self.fire(
                         Rule::RegionFreeze,
                         span,
-                        &format!(
+                        format_args!(
                             "{label} and {} owned region(s) are `imm` forever",
                             count - 1
                         ),
@@ -3722,7 +3760,7 @@ impl Machine {
                 self.fire(
                     Rule::RegionFreeze,
                     span,
-                    &format!(
+                    format_args!(
                         "{label} and {} owned region(s) are `imm` forever",
                         frozen.len().saturating_sub(1)
                     ),
@@ -3828,7 +3866,7 @@ impl Machine {
                 self.fire(
                     Rule::HandleAccess,
                     span,
-                    &format!("pool#{}[{}] read", handle.pool, handle.index),
+                    format_args!("pool#{}[{}] read", handle.pool, handle.index),
                 );
                 Ok(value)
             }
@@ -4018,7 +4056,7 @@ impl Machine {
                 self.fire(
                     Rule::SharedAcyclic,
                     span,
-                    &format!(
+                    format_args!(
                         "ASSERTION: a strong edge shared#{from} → shared#{to} would close a cycle \
                          (the compiler's E1006)"
                     ),
@@ -4027,7 +4065,7 @@ impl Machine {
                 self.fire(
                     Rule::SharedAcyclic,
                     span,
-                    &format!("strong edge shared#{from} → shared#{to} keeps the graph acyclic"),
+                    format_args!("strong edge shared#{from} → shared#{to} keeps the graph acyclic"),
                 );
             }
             self.store().add_strong_edge(from, to);
@@ -4099,7 +4137,7 @@ impl Machine {
             return unsupported("call depth exceeded 512 frames".to_owned());
         }
 
-        self.fire(Rule::Call, span, &format!("call `{}`", decl.name.name));
+        self.fire(Rule::Call, span, format_args!("call `{}`", decl.name.name));
         // `[mem.tier0.mode.read]`: parameters whose mode is unwritten
         // are read bindings — immutable for the whole call. The frame carries
         // the watch list for the callee-side write barrier in `write_path`.
@@ -4271,7 +4309,7 @@ impl Machine {
         self.fire(
             Rule::ErrRows,
             expr.span,
-            &format!("declared-row tag `{name}` at a checked position (D52)"),
+            format_args!("declared-row tag `{name}` at a checked position (D52)"),
         );
         Some(Value::Error(Box::new(ErrorValue {
             tag: name,
@@ -4394,15 +4432,18 @@ impl Machine {
                     self.fire(
                         Rule::ModeMut,
                         arg.span,
-                        &format!("`mut {path}` held for the call"),
+                        format_args!("`mut {path}` held for the call"),
                     );
                     // `[mem.tier0.excl.2]`: `f(mut a.x, mut a.y)` is legal by
                     // `[mem.model.path.disjoint]`. The rule fires when it is
                     // actually being *used* — two exclusive holds over one
                     // base — which is the O1 alias fact made observable.
                     if let Some(sibling) = self.access.disjoint_sibling(&path) {
-                        let detail = format!("`{path}` and `{}` are disjoint places", sibling.path);
-                        self.fire(Rule::ExclusivityDisjoint, arg.span, &detail);
+                        self.fire(
+                            Rule::ExclusivityDisjoint,
+                            arg.span,
+                            format_args!("`{path}` and `{}` are disjoint places", sibling.path),
+                        );
                     }
                     self.access.push(Held {
                         path: path.clone(),
@@ -4495,7 +4536,7 @@ impl Machine {
                             self.fire(
                                 Rule::ModeRead,
                                 arg.span,
-                                &format!("`{path}` read before the call (two-phase)"),
+                                format_args!("`{path}` read before the call (two-phase)"),
                             );
                             value
                         }
@@ -4510,7 +4551,7 @@ impl Machine {
                                 arg.span,
                             )?;
                             let value = self.read_whole(&path, arg.span)?;
-                            self.fire(Rule::ModeRead, arg.span, &format!("`read {path}`"));
+                            self.fire(Rule::ModeRead, arg.span, format_args!("`read {path}`"));
                             *held += 1;
                             // `read` parameter entry retags too, with a Frozen
                             // child: the caller's place is immutable for the
@@ -4559,7 +4600,7 @@ impl Machine {
             self.fire(
                 Rule::EvalStrictOrder,
                 args[0].span,
-                &format!("{} argument(s) evaluated left to right", args.len()),
+                format_args!("{} argument(s) evaluated left to right", args.len()),
             );
         }
         Ok(())
@@ -4592,7 +4633,7 @@ impl Machine {
             self.fire(
                 Rule::ModeMut,
                 span,
-                &format!(
+                format_args!(
                     "{} claim(s) and {} protector(s) withdrawn: the call was never entered",
                     list.held,
                     list.protectors.len()
@@ -4690,7 +4731,7 @@ impl Machine {
             self.fire(
                 Rule::ModeRead,
                 lend.span,
-                &format!(
+                format_args!(
                     "`{}` read before the call (two-phase): a `Copy` value lends nothing to \
                      the claim after it",
                     lend.path
@@ -4736,7 +4777,7 @@ impl Machine {
             self.fire(
                 Rule::BoundaryFfi,
                 span,
-                &format!(
+                format_args!(
                     "{ptr} crosses the C membrane: exposed, and the call is a foreign \
                      havoc over what it reaches"
                 ),
@@ -4782,7 +4823,7 @@ impl Machine {
             self.fire(
                 Rule::UnsafeRaw,
                 span,
-                &format!("{ptr} passes as a copy of the pointer: no retag at parameter entry"),
+                format_args!("{ptr} passes as a copy of the pointer: no retag at parameter entry"),
             );
             return value;
         }
@@ -5127,14 +5168,15 @@ impl Machine {
         self.fire(
             Rule::Call,
             span,
-            &if moded {
-                format!(
-                    "nested fn `{name}` binds capture-free with its declared modes: a call is \
-                     a module fn's call (wolf-interp#169)"
-                )
-            } else {
-                format!("nested fn `{name}` binds as a capture-free fn value, like a `let`")
-            },
+            format_args!(
+                "nested fn `{name}` binds {}",
+                if moded {
+                    "capture-free with its declared modes: a call is a module fn's call \
+                     (wolf-interp#169)"
+                } else {
+                    "as a capture-free fn value, like a `let`"
+                }
+            ),
         );
         self.declare(
             name,
@@ -5785,7 +5827,7 @@ impl Machine {
                 )),
             );
         }
-        self.fire(Rule::ModeTake, span, &format!("`take {path}`"));
+        self.fire(Rule::ModeTake, span, format_args!("`take {path}`"));
         self.move_path_by(&path, span, MoveBy::Take)
     }
 
@@ -6526,19 +6568,23 @@ impl Machine {
                 self.fire(
                     Rule::EvalStrictOrder,
                     expr.span,
-                    &format!(
+                    format_args!(
                         "`{name}`'s {} field(s) evaluated in written order",
                         built.len()
                     ),
                 );
-                self.fire(Rule::Alloc, expr.span, &format!("struct literal `{name}`"));
+                self.fire(
+                    Rule::Alloc,
+                    expr.span,
+                    format_args!("struct literal `{name}`"),
+                );
                 // An allocation site (`[mem.model.alloc]`) lands in the current
                 // region (`[mem.region.create.3]`), and every reference it
                 // carries is a store into that region's data — §3's table
                 // applies to each one.
                 let owner = self.allocate(
                     expr.span,
-                    &format!("struct literal `{name}`"),
+                    format_args!("struct literal `{name}`"),
                     region::ledger::alloc_bytes(built.len() as u64),
                 )?;
                 // #276 (wolf-interp#271; wolf-lang#824, `[mem.region.scalar]`): a
@@ -6765,11 +6811,13 @@ impl Machine {
                     }
                     tags
                 });
-                if let Some(row) = &row {
+                if let Some(row) = &row
+                    && self.tracing.keeps(Rule::RowMatch)
+                {
                     self.fire(
                         Rule::RowMatch,
                         expr.span,
-                        &format!(
+                        format_args!(
                             "`match` over a `{}`: {} half",
                             row.render(),
                             if is_row_value { "the row" } else { "the value" }
@@ -6934,13 +6982,13 @@ impl Machine {
                 self.fire(
                     Rule::RegionCreate,
                     expr.span,
-                    &format!("create {label} with strategy {strategy} (first-class value)"),
+                    format_args!("create {label} with strategy {strategy} (first-class value)"),
                 );
                 if let Some((budget, _)) = cap {
                     self.fire(
                         Rule::RegionCap,
                         expr.span,
-                        &format!("{label} carries a {budget}-byte ledger budget for life"),
+                        format_args!("{label} carries a {budget}-byte ledger budget for life"),
                     );
                 }
                 self.fire(
@@ -7169,11 +7217,10 @@ impl Machine {
                 self.fire(
                     Rule::ErrRows,
                     expr.span,
-                    &if variant {
-                        format!("enum variant `{name}`")
-                    } else {
-                        format!("error tag `{name}`")
-                    },
+                    format_args!(
+                        "{} `{name}`",
+                        if variant { "enum variant" } else { "error tag" }
+                    ),
                 );
                 return Ok(Value::Error(Box::new(ErrorValue {
                     tag: name.clone(),
@@ -7209,7 +7256,7 @@ impl Machine {
                 self.fire(
                     Rule::ErrRows,
                     expr.span,
-                    &format!("declared-row tag `{name}`"),
+                    format_args!("declared-row tag `{name}`"),
                 );
                 return Ok(Value::Error(Box::new(ErrorValue {
                     tag: name.clone(),
@@ -7278,7 +7325,7 @@ impl Machine {
                         self.fire(
                             Rule::BoundaryFfi,
                             expr.span,
-                            &format!("`c.{tail}` names an imported C function"),
+                            format_args!("`c.{tail}` names an imported C function"),
                         );
                         Ok(Value::Builtin(name))
                     }
@@ -7305,11 +7352,10 @@ impl Machine {
             self.fire(
                 Rule::ErrRows,
                 expr.span,
-                &if variant {
-                    format!("enum variant `{tag}`")
-                } else {
-                    format!("error tag `{tag}`")
-                },
+                format_args!(
+                    "{} `{tag}`",
+                    if variant { "enum variant" } else { "error tag" }
+                ),
             );
             return Ok(Value::Error(Box::new(ErrorValue {
                 tag,
@@ -7570,7 +7616,7 @@ impl Machine {
                         );
                     }
                     let label = self.store().label(id);
-                    self.fire(Rule::RegionTransfer, span, &format!("transfer {label}"));
+                    self.fire(Rule::RegionTransfer, span, format_args!("transfer {label}"));
                 }
                 Ok(value)
             }
@@ -7631,7 +7677,7 @@ impl Machine {
                         Rule::Borrow
                     },
                     span,
-                    &format!("borrow `{path}` as `{access}`"),
+                    format_args!("borrow `{path}` as `{access}`"),
                 );
                 self.access.push(Held {
                     path,
@@ -7662,7 +7708,7 @@ impl Machine {
                 self.fire(
                     Rule::SharedRc,
                     span,
-                    &format!("shared#{cell} created with one strong owner"),
+                    format_args!("shared#{cell} created with one strong owner"),
                 );
                 self.assert_shared_acyclic(cell, &value, span);
                 Ok(Value::Shared(cell))
@@ -7692,7 +7738,7 @@ impl Machine {
                     self.fire(
                         Rule::ArithWrapping,
                         span,
-                        &format!("{what} in {}", ty.name()),
+                        format_args!("{what} in {}", ty.name()),
                     );
                 }
                 Ok(Value::Int(value, ty))
@@ -7823,7 +7869,7 @@ impl Machine {
         self.fire(
             Rule::Flow,
             span,
-            &format!("`{spelling}` dispatches through `{trait_name}.{method}`"),
+            format_args!("`{spelling}` dispatches through `{trait_name}.{method}`"),
         );
         self.pending_retags = Vec::new();
         let applied = self.call_fn(&decl, &impl_module, args, span)?;
@@ -8506,7 +8552,7 @@ impl Machine {
             self.fire(
                 Rule::Exclusivity,
                 iter.span,
-                &format!("`{path}`: the `for` loop's read claim, held for its extent (D40)"),
+                format_args!("`{path}`: the `for` loop's read claim, held for its extent (D40)"),
             );
             self.access.push(Held {
                 path,
@@ -8943,7 +8989,7 @@ impl Machine {
                     self.fire(
                         Rule::Flow,
                         pattern.span,
-                        &format!("`{name}` resolves to an enum variant: a variant pattern"),
+                        format_args!("`{name}` resolves to an enum variant: a variant pattern"),
                     );
                     return Ok(matched);
                 }
@@ -8953,7 +8999,7 @@ impl Machine {
                     self.fire(
                         Rule::ErrRows,
                         pattern.span,
-                        &format!("`{name}` over a tag value: a row-tag pattern"),
+                        format_args!("`{name}` over a tag value: a row-tag pattern"),
                     );
                     return Ok(e.payload.is_empty() && e.tag == *name);
                 }
@@ -8989,7 +9035,7 @@ impl Machine {
                     self.fire(
                         Rule::ErrRows,
                         pattern.span,
-                        &format!("`{name}` names a declared row tag: a row-tag pattern"),
+                        format_args!("`{name}` names a declared row tag: a row-tag pattern"),
                     );
                     return Ok(e.payload.is_empty() && e.tag == *name);
                 }
@@ -9101,7 +9147,7 @@ impl Machine {
                 self.fire(
                     Rule::Flow,
                     pattern.span,
-                    &format!("`{spelled}` is a bare path: a payload-less constructor pattern"),
+                    format_args!("`{spelled}` is a bare path: a payload-less constructor pattern"),
                 );
                 Ok(true)
             }
@@ -9853,11 +9899,15 @@ impl Machine {
                 self.fire(
                     Rule::ErrRows,
                     span,
-                    &if tag.enum_variant {
-                        format!("enum variant `{}` with payload", tag.tag)
-                    } else {
-                        format!("error `{}` with payload", tag.tag)
-                    },
+                    format_args!(
+                        "{} `{}` with payload",
+                        if tag.enum_variant {
+                            "enum variant"
+                        } else {
+                            "error"
+                        },
+                        tag.tag
+                    ),
                 );
                 Ok(plain(Value::Error(Box::new(ErrorValue {
                     tag: tag.tag,
@@ -10451,7 +10501,11 @@ impl Machine {
         // is *also* a write.
         let written = match (&path, &result) {
             (Some(path), Ok(_)) if mode == Some(ParamMode::Take) => {
-                self.fire(Rule::ModeTake, span, &format!("`take {path}` (receiver)"));
+                self.fire(
+                    Rule::ModeTake,
+                    span,
+                    format_args!("`take {path}` (receiver)"),
+                );
                 self.move_path_by(path, span, MoveBy::Take).map(|_| ())
             }
             (Some(path), result) if lend.is_some() => {
@@ -11185,7 +11239,7 @@ impl Machine {
         self.fire(
             Rule::UnsafeDoor,
             span,
-            &format!(
+            format_args!(
                 "door discharged: alloc#{alloc} is live and inside {label}; tag#{child} is the \
                  region-scoped reborrow, so nothing above this line sees a wildcard"
             ),
@@ -11285,7 +11339,7 @@ impl Machine {
                 self.fire(
                     Rule::ValueSemantics,
                     span,
-                    &format!("adapter cast renames `{base}` to `{target}` — layout identity"),
+                    format_args!("adapter cast renames `{base}` to `{target}` — layout identity"),
                 );
                 return Ok(Value::Struct {
                     name: target,
@@ -11303,7 +11357,7 @@ impl Machine {
                     self.fire(
                         Rule::UnsafeRaw,
                         span,
-                        &format!("raw→raw cast keeps {} — casts are unrestricted", ptr.prov),
+                        format_args!("raw→raw cast keeps {} — casts are unrestricted", ptr.prov),
                     );
                     Ok(Value::Raw(RawPtr {
                         elem,
@@ -11329,7 +11383,7 @@ impl Machine {
                     self.fire(
                         Rule::ProvExpose,
                         span,
-                        &format!("int→ptr: {address} becomes {ptr} with wildcard provenance"),
+                        format_args!("int→ptr: {address} becomes {ptr} with wildcard provenance"),
                     );
                     Ok(Value::Raw(ptr))
                 }
@@ -11398,7 +11452,7 @@ impl Machine {
                         self.fire(
                             Rule::CharCast,
                             span,
-                            &format!("`{v} as char` converts — {v:#X} is a scalar"),
+                            format_args!("`{v} as char` converts — {v:#X} is a scalar"),
                         );
                         Ok(Value::Char(c))
                     }
@@ -11456,7 +11510,7 @@ impl Machine {
                     self.fire(
                         Rule::ByteCast,
                         span,
-                        &format!("`{v} as byte` keeps the low eight bits — {octet}"),
+                        format_args!("`{v} as byte` keeps the low eight bits — {octet}"),
                     );
                     Ok(Value::Byte(octet))
                 }
@@ -11473,7 +11527,7 @@ impl Machine {
                 self.fire(
                     Rule::ByteCast,
                     span,
-                    &format!("`{b} as int` is total — every octet fits an `int`"),
+                    format_args!("`{b} as int` is total — every octet fits an `int`"),
                 );
                 return Ok(Value::Int(i128::from(b), IntTy::INT));
             }
@@ -11489,7 +11543,7 @@ impl Machine {
                 self.fire(
                     Rule::CharCast,
                     span,
-                    &format!("`{c:?} as int` is total — the code point {}", u32::from(c)),
+                    format_args!("`{c:?} as int` is total — the code point {}", u32::from(c)),
                 );
                 return Ok(Value::Int(i128::from(u32::from(c)), IntTy::INT));
             }
@@ -11529,7 +11583,7 @@ impl Machine {
                 self.fire(
                     Rule::EvalOrder,
                     span,
-                    &format!("`{v} as {target}` converts to {converted}"),
+                    format_args!("`{v} as {target}` converts to {converted}"),
                 );
                 return Ok(Value::Float(converted));
             }
@@ -11894,7 +11948,7 @@ impl Machine {
         self.fire(
             Rule::UnsafeRaw,
             span,
-            &format!("raw field read `.{}` at {at}", path.join(".")),
+            format_args!("raw field read `.{}` at {at}", path.join(".")),
         );
         Ok(self.raw_field_value(at))
     }
@@ -11929,7 +11983,7 @@ impl Machine {
         self.fire(
             Rule::UnsafeRaw,
             span,
-            &format!("raw field store `.{}` at {at}", path.join(".")),
+            format_args!("raw field store `.{}` at {at}", path.join(".")),
         );
         self.prov().store(at, at.elem, v);
         Ok(())
@@ -12139,7 +12193,11 @@ impl Machine {
         )
     }
 
-    pub(crate) fn note(&mut self, rule: Rule, span: Span, detail: &str) {
+    pub(crate) fn keeps(&self, rule: Rule) -> bool {
+        self.tracing.keeps(rule)
+    }
+
+    pub(crate) fn note(&self, rule: Rule, span: Span, detail: impl std::fmt::Display) {
         self.fire(rule, span, detail);
     }
 
@@ -13070,6 +13128,8 @@ pub fn run_source_seeded(
     Ok(Machine::with_seed(&program, seed).tracing(trace).run())
 }
 
+#[cfg(test)]
+mod quiet_trace;
 #[cfg(test)]
 mod shared_definitions;
 #[cfg(test)]

@@ -601,6 +601,8 @@ struct State {
     stdout_fnv: u64,
     /// Numbered decisions — the `sched-ev/0` stream (`[conc.det.events]`).
     events: u64,
+    /// Which rules the trace keeps: the only ones noted.
+    tracing: super::Trace,
     /// Trace lines pending pickup by the running task's machine.
     notes: Vec<(Rule, String)>,
     /// Exit reasons parked between step 3 and step 4 of the killed-proc
@@ -630,11 +632,27 @@ struct State {
     fatal: Option<TaskEnd>,
 }
 
+/// Notes a numbered event, if the trace keeps the rule. The sentence is built
+/// only then (wolf-interp#476).
+macro_rules! note {
+    ($state:expr, $rule:expr, $($text:tt)+) => {{
+        let rule = $rule;
+        if let Some(event) = $state.event(rule) {
+            #[cfg(test)]
+            super::quiet_trace::wrote();
+            let detail = format!("ev#{event} {}", format_args!($($text)+));
+            $state.notes.push((rule, detail));
+        }
+    }};
+}
+
 impl State {
-    fn note(&mut self, rule: Rule, text: String) {
+    /// Counts an event, noted or not, and answers its number if the trace
+    /// keeps `rule`.
+    fn event(&mut self, rule: Rule) -> Option<u64> {
         let event = self.events;
         self.events += 1;
-        self.notes.push((rule, format!("ev#{event} {text}")));
+        self.tracing.keeps(rule).then_some(event)
     }
 
     /// One scheduling decision: which of the candidates goes next.
@@ -901,7 +919,7 @@ impl State {
                 tcb.state = TaskState::Ready;
                 self.ready.push_back(task);
                 let name = self.tasks[task].name.clone();
-                self.note(Rule::SchedUnpark, format!("unpark `{name}` (task {task})"));
+                note!(self, Rule::SchedUnpark, "unpark `{name}` (task {task})");
             }
             TaskState::Done => {}
         }
@@ -945,9 +963,11 @@ impl State {
         for sleep in due {
             if self.tasks[sleep.task].state == TaskState::Blocked {
                 let name = self.tasks[sleep.task].name.clone();
-                self.note(
+                note!(
+                    self,
                     Rule::SchedTimer,
-                    format!("real sleep for `{name}` (task {}) elapses", sleep.task),
+                    "real sleep for `{name}` (task {}) elapses",
+                    sleep.task
                 );
                 self.make_ready(sleep.task, Wake::Ok(Value::Unit));
             }
@@ -982,12 +1002,11 @@ impl State {
                 let index = self.decide(DecisionKind::Task, candidates);
                 let task = self.ready.remove(index).expect("decide() stays in bounds");
                 let name = self.tasks[task].name.clone();
-                self.note(
+                note!(
+                    self,
                     Rule::SchedDecision,
-                    format!(
-                        "schedule `{name}` (task {task}), picked {index} of {} ready",
-                        self.ready.len() + 1
-                    ),
+                    "schedule `{name}` (task {task}), picked {index} of {} ready",
+                    self.ready.len() + 1
                 );
                 return Some(task);
             }
@@ -1024,22 +1043,21 @@ impl State {
         // Deterministic fire order: deadline, then registration sequence.
         due.sort_by_key(|t| (t.deadline, t.seq));
         let fired = !due.is_empty();
-        self.note(
+        note!(
+            self,
             Rule::SchedTimer,
-            format!(
-                "virtual clock advances {jump}ns to {clock}ns; {} timer(s) fire",
-                due.len()
-            ),
+            "virtual clock advances {jump}ns to {clock}ns; {} timer(s) fire",
+            due.len()
         );
         for timer in due {
             if self.tasks[timer.task].state == TaskState::Blocked {
                 let name = self.tasks[timer.task].name.clone();
-                self.note(
+                note!(
+                    self,
                     Rule::SchedTimer,
-                    format!(
-                        "timer for `{name}` (task {}) fires at {clock}ns → select arm {}",
-                        timer.task, timer.arm
-                    ),
+                    "timer for `{name}` (task {}) fires at {clock}ns → select arm {}",
+                    timer.task,
+                    timer.arm
                 );
                 self.deregister(timer.task);
                 self.make_ready(timer.task, Wake::Arm(timer.arm, None));
@@ -1067,9 +1085,10 @@ impl State {
     fn declare_deadlock(&mut self) {
         self.deadlocked = true;
         let roster = self.blocked_roster();
-        self.note(
+        note!(
+            self,
             Rule::DeadlockDef,
-            format!("DEADLOCK: every task is blocked and no timer is pending ({roster})"),
+            "DEADLOCK: every task is blocked and no timer is pending ({roster})"
         );
         let blocked: Vec<TaskId> = self
             .tasks
@@ -1107,9 +1126,10 @@ impl State {
                 self.chans[chan].sends += 1;
                 let k = self.chans[chan].sends;
                 let name = self.tasks[sender].name.clone();
-                self.note(
+                note!(
+                    self,
                     Rule::SchedChan,
-                    format!("channel#{chan} send k={k} completes; `{name}` unblocks"),
+                    "channel#{chan} send k={k} completes; `{name}` unblocks"
                 );
                 self.make_ready(sender, Wake::Ok(Value::Unit));
             }
@@ -1124,9 +1144,10 @@ impl State {
                 // blocked receiver with the closed error ([conc.chan.close]).
                 if self.chans[chan].closed {
                     while let Some(receiver) = self.chans[chan].receivers.pop_front() {
-                        self.note(
+                        note!(
+                            self,
                             Rule::ChanClose,
-                            format!("channel#{chan} drained-closed; receiver unblocks with the closed error"),
+                            "channel#{chan} drained-closed; receiver unblocks with the closed error"
                         );
                         self.make_ready(receiver, Wake::Closed);
                     }
@@ -1134,9 +1155,10 @@ impl State {
                     for (task, arm) in selecters {
                         self.op_select_consume(task);
                         self.deregister(task);
-                        self.note(
+                        note!(
+                            self,
                             Rule::SelectClosed,
-                            format!("channel#{chan} drained-closed; select arm {arm} becomes ready and commits with the closed error"),
+                            "channel#{chan} drained-closed; select arm {arm} becomes ready and commits with the closed error"
                         );
                         self.make_ready(task, Wake::Arm(arm, Some(closed_error())));
                     }
@@ -1163,16 +1185,18 @@ impl State {
             let name = self.tasks[task].name.clone();
             match arm {
                 None => {
-                    self.note(
+                    note!(
+                        self,
                         Rule::SchedChan,
-                        format!("channel#{chan} recv k={k} pairs; `{name}` receives"),
+                        "channel#{chan} recv k={k} pairs; `{name}` receives"
                     );
                     self.make_ready(task, Wake::Ok(value));
                 }
                 Some(arm) => {
-                    self.note(
+                    note!(
+                        self,
                         Rule::SchedSelect,
-                        format!("channel#{chan} recv k={k} commits select arm {arm} of `{name}`"),
+                        "channel#{chan} recv k={k} commits select arm {arm} of `{name}`"
                     );
                     self.make_ready(task, Wake::Arm(arm, Some(value)));
                 }
@@ -1203,9 +1227,10 @@ impl State {
         self.chans[chan].sends += 1;
         let k = self.chans[chan].sends;
         let name = self.tasks[sender].name.clone();
-        self.note(
+        note!(
+            self,
             Rule::SchedChan,
-            format!("channel#{chan} rendezvous k={k}: `{name}`'s send completes with the receive"),
+            "channel#{chan} rendezvous k={k}: `{name}`'s send completes with the receive"
         );
         self.make_ready(sender, Wake::Ok(Value::Unit));
         (value, vc)
@@ -1232,9 +1257,10 @@ impl State {
         tcb.cancelled = true;
         let name = tcb.name.clone();
         let state = tcb.state;
-        self.note(
+        note!(
+            self,
             Rule::CancelPoint,
-            format!("cancel `{name}` (task {task}); delivery at a runtime-owned blocking point"),
+            "cancel `{name}` (task {task}); delivery at a runtime-owned blocking point"
         );
         if state == TaskState::Blocked {
             self.deregister(task);
@@ -1263,9 +1289,11 @@ impl State {
         self.op(actor, ObjKey::Proc(proc), true);
         self.procs[proc].exited = Some(reason.clone());
         let name = self.procs[proc].name.clone();
-        self.note(
+        note!(
+            self,
             Rule::ProcExit,
-            format!("proc#{proc} `{name}` exits {}", reason.label()),
+            "proc#{proc} `{name}` exits {}",
+            reason.label()
         );
         let root = self.procs[proc].root;
         let vc = self.task_vc(root);
@@ -1293,9 +1321,10 @@ impl State {
         // Symmetric fate ([conc.proc.2]): an abnormal exit kills every link.
         if !matches!(reason, ExitReason::Normal(_)) {
             for linked in self.procs[proc].links.clone() {
-                self.note(
+                note!(
+                    self,
                     Rule::ProcLink,
-                    format!("link: proc#{proc}'s abnormal exit kills proc#{linked}"),
+                    "link: proc#{proc}'s abnormal exit kills proc#{linked}"
                 );
                 regions.extend(self.kill_proc(linked));
             }
@@ -1319,14 +1348,14 @@ impl State {
                     .buf
                     .push_back((exit.message.clone(), exit.vc.clone()));
                 self.chans[chan].sends += 1;
-                self.note(
+                note!(
+                    self,
                     Rule::ProcMonitor,
-                    format!(
-                        "exit reason `{}` delivered to monitor channel#{chan} \
+                    "exit reason `{}` delivered to monitor channel#{chan} \
                          (proc#{} regions already reclaimed — \
                          [mem.region.cap.3] free-then-deliver)",
-                        exit.label, exit.proc
-                    ),
+                    exit.label,
+                    exit.proc
                 );
                 self.settle_chan(chan);
             }
@@ -1345,12 +1374,11 @@ impl State {
         let actor = self.actor();
         self.op(actor, ObjKey::Proc(proc), true);
         let name = self.procs[proc].name.clone();
-        self.note(
+        note!(
+            self,
             Rule::ProcKill,
-            format!(
-                "kill proc#{proc} `{name}`: task tree cancelled WITHOUT running user code — \
+            "kill proc#{proc} `{name}`: task tree cancelled WITHOUT running user code — \
                  pending defer/errdefer do NOT run; regions bulk-free; reasons deliver"
-            ),
         );
         let members: Vec<TaskId> = self
             .tasks
@@ -1395,12 +1423,11 @@ impl State {
             TaskEnd::Unsupported(_) => "unsupported".to_owned(),
             _ => "an uncontained answer".to_owned(),
         };
-        self.note(
+        note!(
+            self,
             Rule::ProcExit,
-            format!(
-                "{label} on a proc's task is no exit reason ([conc.proc.exit]): the run ends \
+            "{label} on a proc's task is no exit reason ([conc.proc.exit]): the run ends \
                  with it, and every proc is killed"
-            ),
         );
         if self.fatal.is_none() {
             self.fatal = Some(end);
@@ -1541,8 +1568,11 @@ impl Sched {
             preimages: Vec::new(),
             stdout_len: 0,
             stdout_fnv: 0xcbf2_9ce4_8422_2325,
-            events: 0,
-            notes: Vec::new(),
+            // The opening is event 0. It is noted whatever the trace, which
+            // is chosen after the scheduler is made.
+            events: 1,
+            tracing: super::Trace::Off,
+            notes: vec![(Rule::SchedSeed, format!("ev#0 {opening}"))],
             pending: Vec::new(),
             accesses: std::collections::BTreeMap::new(),
             atomic_accesses: std::collections::BTreeMap::new(),
@@ -1577,7 +1607,6 @@ impl Sched {
             links: Vec::new(),
             exited: None,
         });
-        state.note(Rule::SchedSeed, opening);
         Sched {
             state: Mutex::new(state),
         }
@@ -1612,6 +1641,10 @@ impl Sched {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().expect("scheduler lock")
+    }
+
+    pub fn set_tracing(&self, trace: super::Trace) {
+        self.lock().tracing = trace;
     }
 
     /// Trace lines produced since the last drain, in decision order.
@@ -1650,7 +1683,7 @@ impl Sched {
             if state.tasks[me].wake.is_none() {
                 state.tasks[me].state = TaskState::Blocked;
                 let name = state.tasks[me].name.clone();
-                state.note(Rule::SchedPark, format!("park `{name}` (task {me})"));
+                note!(state, Rule::SchedPark, "park `{name}` (task {me})");
             } else {
                 // The wake raced in while registering: this park is a
                 // plain yield through the ready queue.
@@ -1739,12 +1772,11 @@ impl Sched {
             state.sleep_seq += 1;
             state.real_sleeps.push(RealSleep { due, seq, task: me });
             let name = state.tasks[me].name.clone();
-            state.note(
+            note!(
+                state,
                 Rule::SchedPark,
-                format!(
-                    "`{name}` (task {me}) sleeps {ms}ms; the park bound is the earliest \
+                "`{name}` (task {me}) sleeps {ms}ms; the park bound is the earliest \
                      pending wakeup"
-                ),
             );
         }
         self.park(me)
@@ -1804,9 +1836,10 @@ impl Sched {
             ..ScopeState::default()
         });
         let label = name.unwrap_or("_");
-        state.note(
+        note!(
+            state,
             Rule::TaskScope,
-            format!("scope#{id} `{label}` opens (owner task {owner})"),
+            "scope#{id} `{label}` opens (owner task {owner})"
         );
         id
     }
@@ -1847,15 +1880,14 @@ impl Sched {
         state.ready.push_back(id);
         state.tasks[id].state = TaskState::Ready;
         state.tasks[id].wake = Some(Wake::Ok(Value::Unit));
-        state.note(
+        note!(
+            state,
             Rule::SchedSpawn,
-            format!(
-                "spawn `{name}` (task {id}) under {} in proc#{proc}",
-                match scope {
-                    Some(scope) => format!("scope#{scope}"),
-                    None => "the root supervisor".to_owned(),
-                }
-            ),
+            "spawn `{name}` (task {id}) under {} in proc#{proc}",
+            match scope {
+                Some(scope) => format!("scope#{scope}"),
+                None => "the root supervisor".to_owned(),
+            }
         );
         id
     }
@@ -1898,17 +1930,19 @@ impl Sched {
                     }
                     let failures = state.scopes[scope].failures.clone();
                     let count = state.scopes[scope].children.len();
-                    state.note(
+                    note!(
+                        state,
                         Rule::TaskJoin,
-                        format!("scope#{scope} joins: all {count} child(ren) complete"),
+                        "scope#{scope} joins: all {count} child(ren) complete"
                     );
                     return Ok(failures);
                 }
                 state.scopes[scope].joining = true;
                 let name = state.tasks[me].name.clone();
-                state.note(
+                note!(
+                    state,
                     Rule::TaskJoin,
-                    format!("`{name}` blocks at scope#{scope}'s exit join"),
+                    "`{name}` blocks at scope#{scope}'s exit join"
                 );
             }
             match self.park(me) {
@@ -1956,20 +1990,19 @@ impl Sched {
                 other => other,
             };
             let name = state.tasks[me].name.clone();
-            state.note(
+            note!(
+                state,
                 Rule::TaskName,
-                format!(
-                    "task `{name}` (task {me}) completes: {}",
-                    match &end {
-                        TaskEnd::Value(_) => "ok".to_owned(),
-                        TaskEnd::Error(err) => format!("error `{}`", err.tag),
-                        TaskEnd::Trapped(trap) => format!("trap({})", trap.kind),
-                        TaskEnd::Ub(finding) => format!("ub({})", finding.anchor()),
-                        TaskEnd::Unsupported(_) => "unsupported".to_owned(),
-                        TaskEnd::Cancelled => "cancelled".to_owned(),
-                        TaskEnd::Killed => "killed".to_owned(),
-                    }
-                ),
+                "task `{name}` (task {me}) completes: {}",
+                match &end {
+                    TaskEnd::Value(_) => "ok".to_owned(),
+                    TaskEnd::Error(err) => format!("error `{}`", err.tag),
+                    TaskEnd::Trapped(trap) => format!("trap({})", trap.kind),
+                    TaskEnd::Ub(finding) => format!("ub({})", finding.anchor()),
+                    TaskEnd::Unsupported(_) => "unsupported".to_owned(),
+                    TaskEnd::Cancelled => "cancelled".to_owned(),
+                    TaskEnd::Killed => "killed".to_owned(),
+                }
             );
             state.tasks[me].state = TaskState::Done;
             state.tasks[me].outcome = Some(end.clone());
@@ -2006,13 +2039,12 @@ impl Sched {
                         .filter(|sibling| *sibling != me)
                         .collect();
                     let name = state.tasks[me].name.clone();
-                    state.note(
+                    note!(
+                        state,
                         Rule::TaskFail,
-                        format!(
-                            "`{name}` failed: cancelling {} sibling(s); the failure re-raises at \
+                        "`{name}` failed: cancelling {} sibling(s); the failure re-raises at \
                              the scope exit",
-                            siblings.len()
-                        ),
+                        siblings.len()
                     );
                     for sibling in siblings {
                         state.cancel_task(sibling);
@@ -2030,13 +2062,12 @@ impl Sched {
                         && state.tasks[owner].state == TaskState::Blocked
                     {
                         let owner_name = state.tasks[owner].name.clone();
-                        state.note(
+                        note!(
+                            state,
                             Rule::TaskFailOwner,
-                            format!(
-                                "the failure's cancellation reaches the blocked scope owner \
+                            "the failure's cancellation reaches the blocked scope owner \
                                  `{owner_name}` (task {owner}) too; the failure still re-raises \
                                  at the scope exit, after the join"
-                            ),
                         );
                         state.cancel_task(owner);
                     }
@@ -2112,18 +2143,17 @@ impl Sched {
             sends: 0,
             recvs: 0,
         });
-        state.note(
+        note!(
+            state,
             Rule::ChanBuf,
-            format!(
-                "channel#{id} created, {}",
-                if cap == 0 {
-                    "rendezvous (cap 0)".to_owned()
-                } else if cap == usize::MAX {
-                    "unbounded (monitor mailbox)".to_owned()
-                } else {
-                    format!("bounded cap {cap}")
-                }
-            ),
+            "channel#{id} created, {}",
+            if cap == 0 {
+                "rendezvous (cap 0)".to_owned()
+            } else if cap == usize::MAX {
+                "unbounded (monitor mailbox)".to_owned()
+            } else {
+                format!("bounded cap {cap}")
+            }
         );
         id
     }
@@ -2137,9 +2167,10 @@ impl Sched {
                 return Resolved::Killed;
             }
             if state.tasks[me].cancelled {
-                state.note(
+                note!(
+                    state,
                     Rule::CancelPoint,
-                    format!("cancellation delivered to task {me} at channel#{chan} send"),
+                    "cancellation delivered to task {me} at channel#{chan} send"
                 );
                 return Resolved::Err(cancelled_error());
             }
@@ -2147,9 +2178,10 @@ impl Sched {
             state.op(me, ObjKey::Chan(chan), true);
             if state.chans[chan].closed {
                 // Never UB, never a fault: an error value ([conc.chan.close]).
-                state.note(
+                note!(
+                    state,
                     Rule::ChanClose,
-                    format!("send on closed channel#{chan} returns the closed error"),
+                    "send on closed channel#{chan} returns the closed error"
                 );
                 return Resolved::Err(closed_error());
             }
@@ -2169,9 +2201,10 @@ impl Sched {
                 };
             }
             let name = state.tasks[me].name.clone();
-            state.note(
+            note!(
+                state,
                 Rule::ChanBuf,
-                format!("`{name}` blocks sending on channel#{chan} (full or rendezvous)"),
+                "`{name}` blocks sending on channel#{chan} (full or rendezvous)"
             );
         }
         match self.park(me) {
@@ -2192,9 +2225,10 @@ impl Sched {
                 return Resolved::Killed;
             }
             if state.tasks[me].cancelled {
-                state.note(
+                note!(
+                    state,
                     Rule::CancelPoint,
-                    format!("cancellation delivered to task {me} at channel#{chan} recv"),
+                    "cancellation delivered to task {me} at channel#{chan} recv"
                 );
                 return Resolved::Err(cancelled_error());
             }
@@ -2214,9 +2248,10 @@ impl Sched {
                 };
             }
             let name = state.tasks[me].name.clone();
-            state.note(
+            note!(
+                state,
                 Rule::ChanBuf,
-                format!("`{name}` blocks receiving on channel#{chan} (empty)"),
+                "`{name}` blocks receiving on channel#{chan} (empty)"
             );
         }
         match self.park(me) {
@@ -2239,13 +2274,14 @@ impl Sched {
         let actor = state.actor();
         state.op(actor, ObjKey::Chan(chan), true);
         state.chans[chan].closed = true;
-        state.note(Rule::ChanClose, format!("channel#{chan} closes"));
+        note!(state, Rule::ChanClose, "channel#{chan} closes");
         // Blocked senders can no longer complete: closed error for each.
         let senders = std::mem::take(&mut state.chans[chan].senders);
         for (sender, _) in senders {
-            state.note(
+            note!(
+                state,
                 Rule::ChanClose,
-                format!("blocked send on channel#{chan} returns the closed error"),
+                "blocked send on channel#{chan} returns the closed error"
             );
             state.make_ready(sender, Wake::Closed);
         }
@@ -2270,9 +2306,10 @@ impl Sched {
                 return Err(Resolved::Killed);
             }
             if state.tasks[me].cancelled {
-                state.note(
+                note!(
+                    state,
                     Rule::CancelPoint,
-                    format!("cancellation delivered to task {me} at `select`"),
+                    "cancellation delivered to task {me} at `select`"
                 );
                 return Err(Resolved::Err(cancelled_error()));
             }
@@ -2298,11 +2335,10 @@ impl Sched {
             if !ready.is_empty() {
                 let pick = state.decide(DecisionKind::Arm, ready.clone());
                 let arm = ready[pick];
-                state.note(
+                note!(
+                    state,
                     Rule::SchedSelect,
-                    format!(
-                        "select in task {me}: ready set {ready:?}, seeded choice commits arm {arm}"
-                    ),
+                    "select in task {me}: ready set {ready:?}, seeded choice commits arm {arm}"
                 );
                 if let Some((t_arm, _)) = timeout
                     && t_arm == arm
@@ -2317,12 +2353,11 @@ impl Sched {
                 if state.chans[chan].buf.is_empty() && state.chans[chan].senders.is_empty() {
                     // Ready because drained-closed ([conc.select.closed]):
                     // the closed error value is the delivery.
-                    state.note(
+                    note!(
+                        state,
                         Rule::SelectClosed,
-                        format!(
-                            "select arm {arm} ready because channel#{chan} is drained-closed; \
+                        "select arm {arm} ready because channel#{chan} is drained-closed; \
                              the arm receives the closed error value"
-                        ),
                     );
                     return Ok((arm, Some(closed_error())));
                 }
@@ -2330,9 +2365,10 @@ impl Sched {
                 state.chans[chan].recvs += 1;
                 let k = state.chans[chan].recvs;
                 state.hb_edge(&vc, me);
-                state.note(
+                note!(
+                    state,
                     Rule::SchedChan,
-                    format!("channel#{chan} recv k={k} pairs inside the committed arm"),
+                    "channel#{chan} recv k={k} pairs inside the committed arm"
                 );
                 return Ok((arm, Some(value)));
             }
@@ -2349,15 +2385,17 @@ impl Sched {
                     task: me,
                     arm,
                 });
-                state.note(
+                note!(
+                    state,
                     Rule::SchedTimer,
-                    format!("timer set for select arm {arm} at {deadline}ns (virtual)"),
+                    "timer set for select arm {arm} at {deadline}ns (virtual)"
                 );
             }
             let name = state.tasks[me].name.clone();
-            state.note(
+            note!(
+                state,
                 Rule::SchedSelect,
-                format!("`{name}` blocks in `select`: no arm ready"),
+                "`{name}` blocks in `select`: no arm ready"
             );
         }
         match self.park(me) {
@@ -2394,9 +2432,10 @@ impl Sched {
                 return Resolved::Killed;
             }
             if state.tasks[me].cancelled {
-                state.note(
+                note!(
+                    state,
                     Rule::CancelPoint,
-                    format!("cancellation delivered to task {me} at mutex#{mx} acquisition"),
+                    "cancellation delivered to task {me} at mutex#{mx} acquisition"
                 );
                 return Resolved::Err(cancelled_error());
             }
@@ -2408,18 +2447,20 @@ impl Sched {
                 let n = state.mutexes[mx].acquisitions;
                 let vc = state.mutexes[mx].vc.clone();
                 state.hb_edge(&vc, me);
-                state.note(
+                note!(
+                    state,
                     Rule::SchedAcquire,
-                    format!("mutex#{mx} acquired by task {me} (n={n})"),
+                    "mutex#{mx} acquired by task {me} (n={n})"
                 );
                 let value = state.mutexes[mx].value.clone();
                 return Resolved::Value(value);
             }
             state.mutexes[mx].waiters.push_back(me);
             let name = state.tasks[me].name.clone();
-            state.note(
+            note!(
+                state,
                 Rule::SchedAcquire,
-                format!("`{name}` blocks acquiring mutex#{mx}"),
+                "`{name}` blocks acquiring mutex#{mx}"
             );
         }
         match self.park(me) {
@@ -2442,9 +2483,10 @@ impl Sched {
         let vc = state.task_vc(me);
         State::merge_vc(&mut state.mutexes[mx].vc, &vc);
         state.tick(me);
-        state.note(
+        note!(
+            state,
             Rule::SchedAcquire,
-            format!("mutex#{mx} released by task {me}"),
+            "mutex#{mx} released by task {me}"
         );
         if let Some(next) = state.mutexes[mx].waiters.pop_front() {
             state.mutexes[mx].holder = Some(next);
@@ -2452,9 +2494,10 @@ impl Sched {
             let n = state.mutexes[mx].acquisitions;
             let vc = state.mutexes[mx].vc.clone();
             state.hb_edge(&vc, next);
-            state.note(
+            note!(
+                state,
                 Rule::SchedAcquire,
-                format!("mutex#{mx} granted to waiting task {next} (n={n})"),
+                "mutex#{mx} granted to waiting task {next} (n={n})"
             );
             let value = state.mutexes[mx].value.clone();
             state.make_ready(next, Wake::Ok(value));
@@ -2478,12 +2521,11 @@ impl Sched {
                 exited: None,
             });
             state.op(parent, ObjKey::Proc(id), true);
-            state.note(
+            note!(
+                state,
                 Rule::ProcModel,
-                format!(
-                    "proc#{id} `{name}` spawns under the root supervisor, owning region #{region}; \
+                "proc#{id} `{name}` spawns under the root supervisor, owning region #{region}; \
                      its only cross-proc surface is typed channels"
-                ),
             );
             id
         };
@@ -2502,9 +2544,10 @@ impl Sched {
         state.op(actor, ObjKey::Proc(proc), true);
         state.procs[proc].monitors.push(chan);
         let name = state.procs[proc].name.clone();
-        state.note(
+        note!(
+            state,
             Rule::ProcMonitor,
-            format!("monitor on proc#{proc} `{name}` → channel#{chan}"),
+            "monitor on proc#{proc} `{name}` → channel#{chan}"
         );
         if let Some(reason) = state.procs[proc].exited.clone() {
             let label = reason.label();
@@ -2519,9 +2562,10 @@ impl Sched {
             let vc = state.task_vc(root);
             state.chans[chan].buf.push_back((message, vc));
             state.chans[chan].sends += 1;
-            state.note(
+            note!(
+                state,
                 Rule::ProcMonitor,
-                format!("proc#{proc} already exited {label}; the reason delivers immediately"),
+                "proc#{proc} already exited {label}; the reason delivers immediately"
             );
         }
         chan
@@ -2539,9 +2583,10 @@ impl Sched {
         if !state.procs[b].links.contains(&a) {
             state.procs[b].links.push(a);
         }
-        state.note(
+        note!(
+            state,
             Rule::ProcLink,
-            format!("link proc#{a} ⇄ proc#{b}: either side's abnormal exit kills the other"),
+            "link proc#{a} ⇄ proc#{b}: either side's abnormal exit kills the other"
         );
     }
 
@@ -2570,12 +2615,11 @@ impl Sched {
         let actor = state.actor();
         state.op(actor, ObjKey::Proc(proc), true);
         let name = state.procs[proc].name.clone();
-        state.note(
+        note!(
+            state,
             Rule::ProcCancel,
-            format!(
-                "cancel proc#{proc} `{name}`: structured cancellation, cooperative at blocking \
+            "cancel proc#{proc} `{name}`: structured cancellation, cooperative at blocking \
                  points; defers run"
-            ),
         );
         let members: Vec<TaskId> = state
             .tasks
@@ -2620,16 +2664,15 @@ impl Sched {
             seed,
             rng: seed | 1,
         };
-        state.note(
+        note!(
+            state,
             Rule::SchedSeed,
-            format!(
-                "sched-ev/0 generator re-seeded; seed={seed} ({}) from here on",
-                if seed == 0 {
-                    "strict FIFO"
-                } else {
-                    "seeded pseudo-random"
-                }
-            ),
+            "sched-ev/0 generator re-seeded; seed={seed} ({}) from here on",
+            if seed == 0 {
+                "strict FIFO"
+            } else {
+                "seeded pseudo-random"
+            }
         );
     }
 
@@ -2662,9 +2705,10 @@ impl Sched {
                 other_task: format!("`{}` (task {other})", state.tasks[other].name),
                 other_write,
             };
-            state.note(
+            note!(
+                state,
                 Rule::RaceDetect,
-                format!("RACE on {key:?}: tasks {me} and {other} conflict unordered"),
+                "RACE on {key:?}: tasks {me} and {other} conflict unordered"
             );
             return Some(report);
         }
@@ -2728,9 +2772,10 @@ impl Sched {
                 other_task: format!("`{}` (task {other})", state.tasks[other].name),
                 other_write,
             };
-            state.note(
+            note!(
+                state,
                 Rule::RaceDetect,
-                format!("RACE on {key:?}: atomic access by task {me} and a plain one by task {other} unordered"),
+                "RACE on {key:?}: atomic access by task {me} and a plain one by task {other} unordered"
             );
             return Some(report);
         }
@@ -2776,9 +2821,10 @@ impl Sched {
                 let Some((id, name, proc)) = found else {
                     break;
                 };
-                state.note(
+                note!(
+                    state,
                     Rule::TaskRoot,
-                    format!("shutdown: root supervisor reaps `{name}` (task {id}, proc#{proc})"),
+                    "shutdown: root supervisor reaps `{name}` (task {id}, proc#{proc})"
                 );
                 if proc != 0 && state.procs[proc].exited.is_none() {
                     regions.extend(state.kill_proc(proc));

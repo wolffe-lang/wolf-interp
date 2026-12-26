@@ -1042,7 +1042,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`os_set_core_limit` yields the `{tag}` row"),
+                        format_args!("`os_set_core_limit` yields the `{tag}` row"),
                     );
                     Ok(error_value("os_set_core_limit", tag))
                 }
@@ -1056,7 +1056,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`os_core_off` yields the `{tag}` row"),
+                    format_args!("`os_core_off` yields the `{tag}` row"),
                 );
                 Ok(error_value("os_core_off", tag))
             }
@@ -1228,7 +1228,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`os_spawn_with` yields the `{tag}` row"),
+                        format_args!("`os_spawn_with` yields the `{tag}` row"),
                     );
                     Ok(error_value("os_spawn_with", tag))
                 }
@@ -1368,7 +1368,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`os_exec` yields the `{tag}` row"),
+                        format_args!("`os_exec` yields the `{tag}` row"),
                     );
                     Ok(error_value("os_exec", tag))
                 }
@@ -1398,7 +1398,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `io` row"),
+                    format_args!("`{name}` yields the `io` row"),
                 );
                 return Ok(error_value(name, "io"));
             }
@@ -1409,7 +1409,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `unsupported` row"),
+                    format_args!("`{name}` yields the `unsupported` row"),
                 );
                 return Ok(error_value(name, "unsupported"));
             }
@@ -1443,7 +1443,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `io` row"),
+                    format_args!("`{name}` yields the `io` row"),
                 );
                 return Ok(error_value(name, "io"));
             }
@@ -1481,7 +1481,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `unsupported` row"),
+                    format_args!("`{name}` yields the `unsupported` row"),
                 );
                 return Ok(error_value(name, "unsupported"));
             }
@@ -1682,7 +1682,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `invalid` row"),
+                    format_args!("`{name}` yields the `invalid` row"),
                 );
                 return Ok(error_value(name, "invalid"));
             }
@@ -1693,7 +1693,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `unsupported` row"),
+                    format_args!("`{name}` yields the `unsupported` row"),
                 );
                 return Ok(error_value(name, "unsupported"));
             }
@@ -1741,7 +1741,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `invalid` row"),
+                    format_args!("`{name}` yields the `invalid` row"),
                 );
                 return Ok(error_value(name, "invalid"));
             }
@@ -1749,7 +1749,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `unsupported` row"),
+                    format_args!("`{name}` yields the `unsupported` row"),
                 );
                 return Ok(error_value(name, "unsupported"));
             }
@@ -1853,7 +1853,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`{name}` yields the `{tag}` row"),
+                        format_args!("`{name}` yields the `{tag}` row"),
                     );
                     Ok(error_value(name, tag))
                 }
@@ -1926,7 +1926,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `unsupported` row"),
+                    format_args!("`{name}` yields the `unsupported` row"),
                 );
                 return Ok(error_value(name, "unsupported"));
             }
@@ -1984,7 +1984,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`os_term_restore_at_exit` yields the `{tag}` row"),
+                    format_args!("`os_term_restore_at_exit` yields the `{tag}` row"),
                 );
                 return Ok(error_value(name, tag));
             }
@@ -2030,7 +2030,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `{tag}` row"),
+                    format_args!("`{name}` yields the `{tag}` row"),
                 );
                 return Ok(error_value(name, tag));
             }
@@ -2103,7 +2103,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `{tag}` row"),
+                    format_args!("`{name}` yields the `{tag}` row"),
                 );
                 return Ok(error_value(name, tag));
             }
@@ -2178,7 +2178,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`os_wait_ready` yields the `{tag}` row"),
+                    format_args!("`os_wait_ready` yields the `{tag}` row"),
                 );
                 return Ok(error_value(name, tag));
             }
@@ -2239,7 +2239,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             machine.note(
                 Rule::ErrUnion,
                 span,
-                &format!("`{name}` yields the `{tag}` row"),
+                format_args!("`{name}` yields the `{tag}` row"),
             );
             Ok(error_value(name, tag))
         }
@@ -2291,7 +2291,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`os_signal_wait_fds` yields the `{tag}` row"),
+                    format_args!("`os_signal_wait_fds` yields the `{tag}` row"),
                 );
                 return Ok(error_value(name, tag));
             }
@@ -2387,7 +2387,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`os_spawn_session` yields the `{tag}` row"),
+                    format_args!("`os_spawn_session` yields the `{tag}` row"),
                 );
                 return Ok(error_value(name, tag));
             }
@@ -2415,7 +2415,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ErrUnion,
                     span,
-                    &format!("`{name}` yields the `unsupported` row"),
+                    format_args!("`{name}` yields the `unsupported` row"),
                 );
                 return Ok(error_value(name, "unsupported"));
             }
@@ -2487,7 +2487,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`os_spawn_job` yields the `{tag}` row"),
+                        format_args!("`os_spawn_job` yields the `{tag}` row"),
                     );
                     Ok(error_value("os_spawn_job", tag))
                 }
@@ -2547,7 +2547,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`os_spawn_fds` yields the `{tag}` row"),
+                        format_args!("`os_spawn_fds` yields the `{tag}` row"),
                     );
                     Ok(error_value("os_spawn_fds", tag))
                 }
@@ -2587,7 +2587,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`os_spawn` yields the `{tag}` row"),
+                        format_args!("`os_spawn` yields the `{tag}` row"),
                     );
                     Ok(error_value("os_spawn", tag))
                 }
@@ -2612,7 +2612,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`{name}` yields the `{tag}` row"),
+                        format_args!("`{name}` yields the `{tag}` row"),
                     );
                     Ok(error_value(name, tag))
                 }
@@ -2760,7 +2760,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     machine.note(
                         Rule::ErrUnion,
                         span,
-                        &format!("`{name}` yields the `{tag}` row"),
+                        format_args!("`{name}` yields the `{tag}` row"),
                     );
                     Ok(error_value(name, tag))
                 }
@@ -2890,7 +2890,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             machine.note(
                 Rule::HandleTwoPhase,
                 span,
-                &format!("pool#{pool} built; slots are reserved then initialized"),
+                format_args!("pool#{pool} built; slots are reserved then initialized"),
             );
             Ok(Value::PoolRef(pool))
         }
@@ -3000,7 +3000,9 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             machine.note(
                 Rule::SchedAcquire,
                 span,
-                &format!("mutex#{id} created; acquisitions are totally ordered per sync object"),
+                format_args!(
+                    "mutex#{id} created; acquisitions are totally ordered per sync object"
+                ),
             );
             Ok(Value::MutexRef(id))
         }
@@ -3044,7 +3046,9 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             machine.note(
                 Rule::BoundaryFfi,
                 span,
-                &format!("`{name}` allocates {size} byte(s) → {ptr}, exposed per the FFI posture"),
+                format_args!(
+                    "`{name}` allocates {size} byte(s) → {ptr}, exposed per the FFI posture"
+                ),
             );
             Ok(Value::Raw(ptr))
         }
@@ -3057,7 +3061,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                 machine.note(
                     Rule::ProvRegion,
                     span,
-                    &format!("`c.free({ptr})`: the allocation's whole tag tree is Disabled"),
+                    format_args!("`c.free({ptr})`: the allocation's whole tag tree is Disabled"),
                 );
                 return Ok(Value::Unit);
             }
@@ -3093,7 +3097,9 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             machine.note(
                 Rule::BoundaryFfi,
                 span,
-                &format!("`c.memset({ptr}, {byte}, {len})` — a checked write of the whole range"),
+                format_args!(
+                    "`c.memset({ptr}, {byte}, {len})` — a checked write of the whole range"
+                ),
             );
             Ok(Value::Unit)
         }
@@ -3180,7 +3186,7 @@ pub fn property(machine: &mut Machine, receiver: &Value, name: &str, span: Span)
                     ));
                 }
             };
-            machine.note(Rule::SharedRc, span, &format!("shared#{cell}.{field}"));
+            machine.note(Rule::SharedRc, span, format_args!("shared#{cell}.{field}"));
             property(machine, &payload, field, span)
         }
         (
@@ -3973,7 +3979,7 @@ pub fn method(
             machine.note(
                 Rule::ProvExpose,
                 span,
-                &format!("{ptr}.addr exposes its tag"),
+                format_args!("{ptr}.addr exposes its tag"),
             );
             Ok(Value::Int(as_int_bits(address), IntTy::INT))
         }
@@ -3985,7 +3991,7 @@ pub fn method(
             machine.note(
                 Rule::ProvExpose,
                 span,
-                &format!("{ptr}.expose exposes its tag"),
+                format_args!("{ptr}.expose exposes its tag"),
             );
             Ok(Value::Int(as_int_bits(address), IntTy::INT))
         }
@@ -4005,7 +4011,7 @@ pub fn method(
             machine.note(
                 Rule::ProvExpose,
                 span,
-                &format!("{ptr}.with_addr keeps its provenance at {moved}"),
+                format_args!("{ptr}.with_addr keeps its provenance at {moved}"),
             );
             Ok(Value::Raw(moved))
         }
@@ -4020,7 +4026,7 @@ pub fn method(
             machine.note(
                 Rule::ProvExpose,
                 span,
-                &format!("with_exposed: {word} becomes {made} with wildcard provenance"),
+                format_args!("with_exposed: {word} becomes {made} with wildcard provenance"),
             );
             Ok(Value::Raw(made))
         }
@@ -4151,7 +4157,7 @@ pub fn method(
             machine.note(
                 Rule::HandleTwoPhase,
                 span,
-                &format!("reserve pool#{pool}[{index}] at generation {generation}"),
+                format_args!("reserve pool#{pool}[{index}] at generation {generation}"),
             );
             Ok(Value::Handle(HandleValue {
                 pool,
@@ -4175,7 +4181,7 @@ pub fn method(
                 machine.note(
                     Rule::HandleTwoPhase,
                     span,
-                    &format!("init pool#{pool}[{}]", handle.index),
+                    format_args!("init pool#{pool}[{}]", handle.index),
                 );
                 Ok(Value::Unit)
             } else {
@@ -4196,7 +4202,7 @@ pub fn method(
                 machine.note(
                     Rule::HandleStale,
                     span,
-                    &format!(
+                    format_args!(
                         "pool#{pool}[{}] freed; its generation bumped and every outstanding \
                          handle to it is now stale",
                         handle.index
@@ -4291,7 +4297,7 @@ pub fn method(
                 machine.note(
                     Rule::SharedRc,
                     span,
-                    &format!("shared#{cell} cloned: one more strong owner"),
+                    format_args!("shared#{cell} cloned: one more strong owner"),
                 );
                 Ok(Value::Shared(cell))
             } else {
@@ -4304,7 +4310,7 @@ pub fn method(
             machine.note(
                 Rule::SharedWeak,
                 span,
-                &format!("shared#{cell} downgraded: a weak edge keeps nothing alive"),
+                format_args!("shared#{cell} downgraded: a weak edge keeps nothing alive"),
             );
             Ok(Value::Weak(cell))
         }
@@ -4318,7 +4324,7 @@ pub fn method(
                 machine.note(
                     Rule::SharedWeak,
                     span,
-                    &format!("weak#{cell} upgraded: the payload is still alive"),
+                    format_args!("weak#{cell} upgraded: the payload is still alive"),
                 );
                 Ok(Value::Shared(cell))
             } else {
@@ -4331,7 +4337,7 @@ pub fn method(
                 machine.note(
                     Rule::SharedWeak,
                     span,
-                    &format!("weak#{cell} upgraded to nothing: the payload is gone"),
+                    format_args!("weak#{cell} upgraded to nothing: the payload is gone"),
                 );
                 Ok(error("None"))
             }
@@ -4340,12 +4346,11 @@ pub fn method(
         // -- Tier 1: region values (`[mem.region]`) -------------------------
         (Value::Region(handle), "is_closed") => {
             let state = machine.store().state(handle.id);
-            let label = machine.store().label(handle.id);
-            let detail = format!(
-                "{label} is {}",
-                state.map_or_else(|| "gone".to_owned(), |state| state.to_string())
-            );
-            machine.note(Rule::RegionOpen, span, &detail);
+            if machine.keeps(Rule::RegionOpen) {
+                let label = machine.store().label(handle.id);
+                let state = state.map_or_else(|| "gone".to_owned(), |state| state.to_string());
+                machine.note(Rule::RegionOpen, span, format_args!("{label} is {state}"));
+            }
             Ok(Value::Bool(!matches!(
                 state,
                 Some(super::region::RegionState::Open)
