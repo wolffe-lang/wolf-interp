@@ -1022,8 +1022,12 @@ impl Provenance {
         self.places.retain(|key, entry| {
             let keep = key
                 .strip_prefix(&prefix)
-                .and_then(|rest| rest.split_once(':'))
-                .and_then(|(f, _)| f.parse::<usize>().ok())
+                .and_then(|rest| {
+                    // The separator is ASCII, so its byte index is also a
+                    // UTF-8 boundary. Keep the search in this hot predicate.
+                    let end = rest.as_bytes().iter().position(|&byte| byte == b':')?;
+                    rest.get(..end)?.parse::<usize>().ok()
+                })
                 .is_none_or(|f| f < frame);
             if !keep && dirty.last() != Some(&entry.0) {
                 // The dying binding's tag may be unreachable now.
