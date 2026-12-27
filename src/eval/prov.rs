@@ -1769,6 +1769,37 @@ mod tests {
     }
 
     #[test]
+    fn drop_frame_keeps_exact_task_and_frame_key_rules() {
+        let kept = [
+            "t1:9:caller",
+            "t10:10:different_task_prefix",
+            "t2:11:different_task",
+            "t1:10",
+            "t1::empty_frame",
+            "t1:é:non_decimal_frame",
+            "t1:999999999999999999999999999999999999:overflowing_frame",
+        ];
+        let removed = [
+            "t1:10:current",
+            "t1:11:nested",
+            "t1:010:path:with:colons",
+            "t1:+10:résumé",
+        ];
+        let mut prov = Provenance::new();
+        let (alloc, tag) = prov.retag_place(kept[0], RetagKind::Mutable, false, span());
+        for key in kept.into_iter().chain(removed) {
+            prov.bind_place(key, alloc, tag);
+        }
+        prov.drop_frame(1, 10);
+        for key in kept {
+            assert!(prov.place(key).is_some(), "must keep {key}");
+        }
+        for key in removed {
+            assert!(prov.place(key).is_none(), "must remove {key}");
+        }
+    }
+
+    #[test]
     fn the_transition_table_is_the_one_the_clause_prints() {
         // `[mem.prov.state]`, row by row. This is the spec-extracted table made
         // executable; a change here is a spec change.
