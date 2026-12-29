@@ -4000,6 +4000,24 @@ impl Machine {
             body: Some(body.span),
             ret_int: decl.ret.as_ref().and_then(|ret| int_of_type(&ret.ty)),
         });
+        // A selected function is a file-local binding to a declaration,
+        // not a copy of the declaration in this module. Keep its qualified
+        // identity so calls from its body reach its own private helpers.
+        // Parameters and subsequent lexical bindings shadow these names.
+        let program = Arc::clone(&self.shared.program);
+        if let Some(home) = program.modules.get(module)
+            && !home.use_paths.is_empty()
+            && let Some(scope) = home.function_scope(decl)
+        {
+            for import in &scope.uses {
+                if let Some((owner, item)) = &import.function
+                    && import.name != "assert"
+                    && matches!(program.lookup(owner, item, true), Some(Def::Fn(_)))
+                {
+                    self.declare(&import.name, Slot::live(Value::Fn(qualify(owner, item))));
+                }
+            }
+        }
         let retags = std::mem::take(&mut self.pending_retags);
         let frame = self.frames.len() - 1;
         for (index, (param, value)) in decl.params.iter().zip(args).enumerate() {

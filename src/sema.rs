@@ -71,6 +71,8 @@ pub struct UseRef {
     /// (the counterparty spans the statement including its newline, observed
     /// through the spec/06 protocol at pin 67c977f).
     pub decl_span: Span,
+    /// Selected function: declaring module key and original name, never its alias.
+    pub(crate) function: Option<(String, String)>,
 }
 
 /// A dotted-path reference as one file wrote it: `alpha.ping`, `vault.secret`.
@@ -284,6 +286,28 @@ pub struct Module {
     pub standalone: Vec<StandaloneSibling>,
 }
 
+impl Module {
+    /// Function imports belong to the file that defined a body, not the
+    /// file that happened to call it. Methods are not top-level items.
+    pub(crate) fn function_scope(&self, decl: &FnDecl) -> Option<&FileScope> {
+        if let Some(file) = self.item_files.get(&decl.name.name)
+            && matches!(self.items.get(&decl.name.name), Some((Def::Fn(f), _)) if f.span == decl.span)
+        {
+            return self.scopes.iter().find(|scope| &scope.file == file);
+        }
+        self.units.iter().zip(&self.scopes).find_map(|(unit, scope)| {
+            unit.unit.items.iter().any(|item| {
+                let members = match &item.kind {
+                    ItemKind::Trait(block) => &block.members,
+                    ItemKind::Impl(block) => &block.members,
+                    _ => return false,
+                };
+                members.iter().any(|member| matches!(&member.kind, ItemKind::Fn(f) if **f == *decl))
+            }).then_some(scope)
+        })
+    }
+}
+
 /// One file that opted out of its directory's module: the spelling it
 /// used, and the top-level names it defines (empty when the file does not
 /// parse — a standalone sibling's syntax is its own program's problem).
@@ -476,6 +500,7 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
     // is file-scoped upstream, and two files importing one module is the
     // ordinary case.
     let mut resolved: BTreeMap<String, PathBuf> = BTreeMap::new();
+    let mut selections = Vec::new();
 
     loop {
         while let Some((name, dir, entry, from_std)) = queue.pop() {
@@ -529,7 +554,7 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
                         }
                     }
                 };
-            for (bound, segments) in &module.use_paths {
+            for (index, (bound, segments)) in module.use_paths.iter().enumerate() {
                 // `use std.X[.Y]` against a configured root: `<root>/X[/Y]/`.
                 if let Some(root) = std_root
                     && segments.len() >= 2
@@ -569,6 +594,35 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
                         queued.push(bound.clone());
                     }
                     continue;
+                }
+                // A complete directory path wins. Only a final *item* may
+                // instead require loading its parent, including for a
+                // grouped or renamed import. Never treat the bound alias
+                // as a directory when the source path selected a function.
+                if let Some((item, prefix)) = segments.split_last()
+                    && !prefix.is_empty()
+                    && prefix != ["std"]
+                {
+                    let is_std = prefix[0] == "std";
+                    let mut parent = if is_std {
+                        let Some(root) = std_root else { continue };
+                        root.to_path_buf()
+                    } else {
+                        package_root.clone()
+                    };
+                    for part in &prefix[usize::from(is_std)..] {
+                        parent.push(part);
+                    }
+                    if parent.is_dir() {
+                        let owner = prefix.join(".");
+                        claim(&owner, &parent, &module)?;
+                        if !loaded.contains(&owner) && !queued.contains(&owner) {
+                            queue.push((owner.clone(), parent, None, is_std));
+                            queued.push(owner.clone());
+                        }
+                        selections.push((name.clone(), index, owner, item.clone()));
+                        continue;
+                    }
                 }
                 let candidate = package_root.join(bound);
                 if candidate.is_dir() {
@@ -639,6 +693,15 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
     }
 
     expand_foreign_aliases(&mut program);
+    // Alias expansion can rebuild the scopes. Attach the resolved target
+    // afterwards, in the same file/declaration order as collect_use.
+    for (module, index, owner, name) in selections {
+        if matches!(program.lookup(&owner, &name, false), Some(Def::Fn(_))) {
+            let scope_use = program.modules.get_mut(&module).unwrap().scopes.iter_mut()
+                .flat_map(|scope| &mut scope.uses).nth(index).unwrap();
+            scope_use.function = Some((owner, name));
+        }
+    }
     Ok(program)
 }
 
@@ -1433,6 +1496,7 @@ fn collect_use(
             name: name.clone(),
             name_span,
             decl_span,
+            function: None,
         });
         module.use_paths.push((name.clone(), segments));
         module.uses.push(name);
@@ -3230,6 +3294,16 @@ fn member_dup_check(program: &Program) -> Vec<Diag> {
 fn private_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
         for scope in &module.scopes {
+            for used in &scope.uses {
+                if let Some((owner, item)) = &used.function
+                    && program.lookup(owner, item, true).is_none()
+                {
+                    return Some(Diag::new(
+                        "E0304", used.name_span, "mod.vis.private",
+                        format!("`{item}` is private to `{owner}`; import a public function instead"),
+                    ).in_file(scope.file.clone()));
+                }
+            }
             for reference in &scope.refs {
                 let Some((member, member_span)) = &reference.tail else {
                     continue;
@@ -3289,7 +3363,7 @@ fn unused_check(program: &Program) -> Option<Diag> {
                     .iter()
                     .find(|(bound, _)| *bound == used.name)
                     .map(|(_, segments)| segments.as_slice());
-                let resolved = match path {
+                let resolved = used.function.is_some() || match path {
                     Some([head, _, ..]) => program.modules.contains_key(head),
                     _ => program.modules.contains_key(&used.name),
                 };
