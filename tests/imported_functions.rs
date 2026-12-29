@@ -41,7 +41,11 @@ fn selected_calls_keep_their_own_module() {
         fixture(
             case,
             &format!("use {import}\nfn seed() -> int {{ 1 }}\nfn main() -> int {{ {name}() }}\n"),
-            &[("math/a.lu", BODY), ("outer/math/b.lu", BODY), ("std/math/c.lu", BODY)],
+            &[
+                ("math/a.lu", BODY),
+                ("outer/math/b.lu", BODY),
+                ("std/math/c.lu", BODY),
+            ],
             Verdict::Exit(84),
         );
     }
@@ -52,7 +56,10 @@ fn a_directory_wins_over_a_same_named_item() {
     fixture(
         "longest",
         "use math.twice\nfn main() -> int { twice.answer() }\n",
-        &[("math/a.lu", BODY), ("math/twice/from.lu", "pub fn answer() -> int { 7 }\n")],
+        &[
+            ("math/a.lu", BODY),
+            ("math/twice/from.lu", "pub fn answer() -> int { 7 }\n"),
+        ],
         Verdict::Exit(7),
     );
 }
