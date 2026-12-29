@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+An import can select a public function. `use math.twice`, `use math.{twice}`
+and `use math.twice as double` bind the function in that file. Call it as
+`twice()` or `double()`. The function still sees its own module’s private
+helpers. A call such as `twice.twice()` reports E0403 instead (#314).
+
 **The bits of a float.** `f64_bits(x: f64) -> u64` answers the IEEE 754
 encoding of `x`, and `f64_from_bits(b: u64) -> f64` the `f64` an encoding
 names (`[type.float.bits]`, wolf-std#103). Both keep every bit, a NaN's sign,
