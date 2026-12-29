@@ -295,16 +295,25 @@ impl Module {
         {
             return self.scopes.iter().find(|scope| &scope.file == file);
         }
-        self.units.iter().zip(&self.scopes).find_map(|(unit, scope)| {
-            unit.unit.items.iter().any(|item| {
-                let members = match &item.kind {
-                    ItemKind::Trait(block) => &block.members,
-                    ItemKind::Impl(block) => &block.members,
-                    _ => return false,
-                };
-                members.iter().any(|member| matches!(&member.kind, ItemKind::Fn(f) if **f == *decl))
-            }).then_some(scope)
-        })
+        self.units
+            .iter()
+            .zip(&self.scopes)
+            .find_map(|(unit, scope)| {
+                unit.unit
+                    .items
+                    .iter()
+                    .any(|item| {
+                        let members = match &item.kind {
+                            ItemKind::Trait(block) => &block.members,
+                            ItemKind::Impl(block) => &block.members,
+                            _ => return false,
+                        };
+                        members
+                            .iter()
+                            .any(|member| matches!(&member.kind, ItemKind::Fn(f) if **f == *decl))
+                    })
+                    .then_some(scope)
+            })
     }
 }
 
@@ -697,8 +706,15 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
     // afterwards, in the same file/declaration order as collect_use.
     for (module, index, owner, name) in selections {
         if matches!(program.lookup(&owner, &name, false), Some(Def::Fn(_))) {
-            let scope_use = program.modules.get_mut(&module).unwrap().scopes.iter_mut()
-                .flat_map(|scope| &mut scope.uses).nth(index).unwrap();
+            let scope_use = program
+                .modules
+                .get_mut(&module)
+                .unwrap()
+                .scopes
+                .iter_mut()
+                .flat_map(|scope| &mut scope.uses)
+                .nth(index)
+                .unwrap();
             scope_use.function = Some((owner, name));
         }
     }
@@ -3122,17 +3138,18 @@ fn cycle_check(program: &Program) -> Option<Diag> {
         let module = program.modules.get(name)?;
         for scope in &module.scopes {
             for used in &scope.uses {
-                if !program.modules.contains_key(&used.name) {
+                let target = used
+                    .function
+                    .as_ref()
+                    .map_or(&used.name, |(owner, _)| owner);
+                if !program.modules.contains_key(target) {
                     // The ambient prelude (`use std.fs`), not a directory.
                     continue;
                 }
-                match marks.get(&used.name).copied().unwrap_or(Mark::White) {
+                match marks.get(target).copied().unwrap_or(Mark::White) {
                     Mark::Gray => {
                         // The back-edge: this `use` closes the cycle.
-                        let start = path
-                            .iter()
-                            .position(|at| at == &used.name)
-                            .unwrap_or_default();
+                        let start = path.iter().position(|at| at == target).unwrap_or_default();
                         let cycle = path[start..]
                             .iter()
                             .map(|at| format!("`{at}`"))
@@ -3146,7 +3163,7 @@ fn cycle_check(program: &Program) -> Option<Diag> {
                                 format!(
                                     "this import completes a cycle: {cycle} → `{}` (in `{}`); \
                                  imports between modules must form a DAG (D32)",
-                                    used.name, scope.file
+                                    target, scope.file
                                 ),
                             )
                             .in_file(scope.file.clone()),
@@ -3154,7 +3171,7 @@ fn cycle_check(program: &Program) -> Option<Diag> {
                     }
                     Mark::Black => {}
                     Mark::White => {
-                        if let Some(diag) = walk(program, &used.name, marks, path) {
+                        if let Some(diag) = walk(program, target, marks, path) {
                             return Some(diag);
                         }
                     }
@@ -3298,10 +3315,17 @@ fn private_check(program: &Program) -> Option<Diag> {
                 if let Some((owner, item)) = &used.function
                     && program.lookup(owner, item, true).is_none()
                 {
-                    return Some(Diag::new(
-                        "E0304", used.name_span, "mod.vis.private",
-                        format!("`{item}` is private to `{owner}`; import a public function instead"),
-                    ).in_file(scope.file.clone()));
+                    return Some(
+                        Diag::new(
+                            "E0304",
+                            used.name_span,
+                            "mod.vis.private",
+                            format!(
+                                "`{item}` is private to `{owner}`; import a public function instead"
+                            ),
+                        )
+                        .in_file(scope.file.clone()),
+                    );
                 }
             }
             for reference in &scope.refs {
@@ -3363,10 +3387,11 @@ fn unused_check(program: &Program) -> Option<Diag> {
                     .iter()
                     .find(|(bound, _)| *bound == used.name)
                     .map(|(_, segments)| segments.as_slice());
-                let resolved = used.function.is_some() || match path {
-                    Some([head, _, ..]) => program.modules.contains_key(head),
-                    _ => program.modules.contains_key(&used.name),
-                };
+                let resolved = used.function.is_some()
+                    || match path {
+                        Some([head, _, ..]) => program.modules.contains_key(head),
+                        _ => program.modules.contains_key(&used.name),
+                    };
                 if !resolved {
                     continue;
                 }
@@ -5507,6 +5532,7 @@ fn body_walk(
                     refusal: None,
                 }),
                 modes: sigs.clone().map(|sigs| ModeCtx {
+                    file: module.function_scope(decl).map(|scope| scope.file.clone()),
                     module: module.name.clone(),
                     sigs,
                     nested: Vec::new(),
@@ -5536,6 +5562,7 @@ fn body_walk(
                     scopes: vec![globals.clone()],
                     raise: None,
                     modes: sigs.clone().map(|sigs| ModeCtx {
+                        file: None,
                         module: module.name.clone(),
                         sigs,
                         nested: Vec::new(),
@@ -5678,6 +5705,7 @@ type SigMap = BTreeMap<(String, String), Vec<SigParam>>;
 /// declared `(mode, parameter name)` row of the signature.
 #[derive(Clone)]
 struct ModeCtx {
+    file: Option<String>,
     module: String,
     sigs: SigMap,
     /// The nested fns declared so far on the walked line (wolf-interp#169):
@@ -6532,10 +6560,69 @@ fn check_call_modes(callee: &Expr, args: &[Arg], env: &Env) -> Option<Diag> {
     {
         return None;
     }
+    let module = env.tests.module;
+    let program = env.tests.program;
+    let scope = ctx
+        .file
+        .as_ref()
+        .and_then(|file| module.scopes.iter().find(|s| &s.file == file));
+    let selected = |name: &str| {
+        scope?
+            .uses
+            .iter()
+            .find(|u| u.name == name)?
+            .function
+            .as_ref()
+    };
+    if let [head, method] = path.segments.as_slice() {
+        let imported = selected(&head.name);
+        let (owner, item) = if let Some(binding) = imported {
+            (&binding.0, &binding.1)
+        } else {
+            (&module.name, &head.name)
+        };
+        // Only a certain named function is ours. A same-named method on a
+        // blanket implementation needs real type dispatch; leave it alone.
+        if let Some(Def::Fn(decl)) = program.lookup(owner, item, imported.is_some())
+            && !program.modules.values().any(|m| {
+                m.methods.values().any(|methods| {
+                    methods
+                        .get(&method.name)
+                        .is_some_and(|defs| defs.iter().any(|d| !d.impl_generics.is_empty()))
+                })
+            })
+        {
+            let home = program.modules.get(owner)?;
+            let file = home.item_files.get(item)?;
+            let source = &home.units.iter().find(|unit| &unit.file == file)?.source;
+            let location = decl.name.span.position(source);
+            let bound = &head.name;
+            let note = if imported.is_some() {
+                let leaf = owner.rsplit('.').next()?;
+                format!(
+                    "`{bound}` is a function of `{owner}`, not a module. Call `{bound}(…)` directly, or write `use {owner}` and call `{leaf}.{item}(…)`."
+                )
+            } else {
+                format!("`{bound}` is a function, not a module. Call `{bound}(…)` directly.")
+            };
+            let mut diagnostic = Diag::new(
+                "E0403",
+                method.span,
+                "type.method.resolve",
+                format!("{note} `{item}` is declared at {file}:{location}."),
+            );
+            if let Some(scope) = scope {
+                diagnostic = diagnostic.in_file(scope.file.clone());
+            }
+            return Some(diagnostic);
+        }
+    }
     let (fn_name, key) = match path.segments.as_slice() {
         [single] => (
             single.name.as_str(),
-            (ctx.module.clone(), single.name.clone()),
+            selected(&single.name)
+                .cloned()
+                .unwrap_or_else(|| (ctx.module.clone(), single.name.clone())),
         ),
         // `module.fn` — the head must actually be a module for the lookup to
         // land; a trait-qualified call (`Speak.speak(d)`) or an enum path
