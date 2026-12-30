@@ -721,6 +721,7 @@ impl Session {
         }
         // A new or replaced fn can change any inferred row (#177).
         program.inferred_rows = std::sync::OnceLock::new();
+        program.twins = std::sync::OnceLock::new();
     }
 
     /// Sweeps and removes an about-to-be-shadowed root binding

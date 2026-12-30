@@ -61,6 +61,7 @@ pub mod sema;
 pub mod sha256;
 pub mod statics;
 pub mod trap;
+pub mod twins;
 mod variadic;
 
 use std::collections::BTreeMap;

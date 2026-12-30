@@ -6572,6 +6572,8 @@ impl Machine {
                     let types = self.shared.repl_types.lock().expect("repl types lock");
                     if let Some(generation) = types.get(&name) {
                         name = format!("{name}#{generation}");
+                    } else {
+                        name = self.nominal_here(path.segments.iter().map(|s| &s.name));
                     }
                 }
                 let mut built = Vec::with_capacity(fields.len());
@@ -6588,14 +6590,15 @@ impl Machine {
                     Rule::EvalStrictOrder,
                     expr.span,
                     format_args!(
-                        "`{name}`'s {} field(s) evaluated in written order",
+                        "`{}`'s {} field(s) evaluated in written order",
+                        crate::twins::shown(&name),
                         built.len()
                     ),
                 );
                 self.fire(
                     Rule::Alloc,
                     expr.span,
-                    format_args!("struct literal `{name}`"),
+                    format_args!("struct literal `{}`", crate::twins::shown(&name)),
                 );
                 // An allocation site (`[mem.model.alloc]`) lands in the current
                 // region (`[mem.region.create.3]`), and every reference it
@@ -6603,7 +6606,7 @@ impl Machine {
                 // applies to each one.
                 let owner = self.allocate(
                     expr.span,
-                    format_args!("struct literal `{name}`"),
+                    format_args!("struct literal `{}`", crate::twins::shown(&name)),
                     region::ledger::alloc_bytes(built.len() as u64),
                 )?;
                 // #276 (wolf-interp#271; wolf-lang#824, `[mem.region.scalar]`): a
@@ -8724,7 +8727,7 @@ impl Machine {
     /// type, if any — trait conformance is by name (`[mem.iter.impl]`), so an
     /// inherent `next` does not qualify.
     fn iter_next_of(&self, value: &Value) -> Option<(String, Arc<FnDecl>)> {
-        let (module, defs) = self.method_defs_of(value, "next")?;
+        let (module, defs) = self.method_defs_of(value, "next", None)?;
         defs.iter()
             .find(|def| def.trait_name.as_deref() == Some("Iter"))
             .map(|def| (module, def.decl.clone()))
@@ -8734,7 +8737,7 @@ impl Machine {
     /// resolution order: the type's own impl wins over a trait's — no
     /// fallback chains (`[ty.method.order]`).
     fn method_of(&self, value: &Value, method: &str) -> Option<(String, Arc<FnDecl>)> {
-        let (module, defs) = self.method_defs_of(value, method)?;
+        let (module, defs) = self.method_defs_of(value, method, None)?;
         defs.iter()
             .find(|def| def.trait_name.is_none())
             .or_else(|| defs.first())
@@ -8757,20 +8760,20 @@ impl Machine {
         method: &str,
         value: &Value,
     ) -> Option<(String, Arc<FnDecl>)> {
-        let (module, defs) = self.method_defs_of(value, method).or_else(|| {
+        let wanted = Some(trait_name);
+        let (module, defs) = self.method_defs_of(value, method, wanted).or_else(|| {
             prim_type_names(value)
                 .into_iter()
-                .find_map(|name| self.method_defs_named(&name, method))
+                .find_map(|name| self.method_defs_named(&name, method, wanted))
         })?;
-        defs.iter()
-            .find(|def| def.trait_name.as_deref() == Some(trait_name))
-            .map(|def| (module, def.decl.clone()))
+        defs.first().map(|def| (module, def.decl.clone()))
     }
 
     fn method_defs_of(
         &self,
         value: &Value,
         method: &str,
+        wanted: Option<&str>,
     ) -> Option<(String, Cow<'_, [MethodDef]>)> {
         let owned;
         let name: &str = match value {
@@ -8789,7 +8792,7 @@ impl Machine {
             }
             _ => return None,
         };
-        self.method_defs_named(name, method)
+        self.method_defs_named(name, method, wanted)
     }
 
     /// The enum a variant VALUE belongs to: the qualifier of a dotted tag
@@ -8798,17 +8801,22 @@ impl Machine {
     /// (the same order every nominal lookup walks).
     fn enum_of_variant(&self, e: &ErrorValue) -> Option<String> {
         if let Some((owner, _)) = e.tag.split_once('.') {
-            return Some(owner.to_owned());
+            let module = e.enum_module.as_deref().unwrap_or_default();
+            return Some(self.shared.program.nominal(module, owner));
         }
         let current = self
             .frames
             .last()
             .map(|f| f.module.clone())
             .unwrap_or_default();
+        let first = e.enum_module.as_ref().unwrap_or(&current);
         let modules = &self.shared.program.modules;
-        std::iter::once(&current)
-            .chain(modules.keys().filter(|k| **k != current))
-            .find_map(|m| modules.get(m)?.variants.get(&e.tag)?.first().cloned())
+        std::iter::once(first)
+            .chain(modules.keys().filter(|k| *k != first))
+            .find_map(|m| {
+                let owner = modules.get(m)?.variants.get(&e.tag)?.first()?;
+                Some(self.shared.program.nominal(m, owner))
+            })
     }
 
     /// [`Machine::method_defs_of`] by the type's NAME alone — the nominal
@@ -8818,23 +8826,45 @@ impl Machine {
     ///
     /// The methods stay where the program keeps them: a call asks several
     /// times, and takes one (wolf-interp#466).
+    ///
+    /// `wanted` is the trait a trait-qualified call names; without one any
+    /// impl answers. A name with a twin in another module says which it means
+    /// ([`crate::twins`]), and only impls about that one count.
     fn method_defs_named(
         &self,
         name: &str,
         method: &str,
+        wanted: Option<&str>,
     ) -> Option<(String, Cow<'_, [MethodDef]>)> {
+        let program = &self.shared.program;
+        let marked = crate::twins::is_marked;
         // REPL generations (`Point#2`) impl under their base name.
-        let name = name.split('#').next().unwrap_or(name);
+        let base = name.split('#').next().unwrap_or(name);
         let current = self
             .frames
             .last()
             .map(|f| f.module.clone())
             .unwrap_or_default();
-        let modules = &self.shared.program.modules;
+        let modules = &program.modules;
         let order = || std::iter::once(&current).chain(modules.keys().filter(|k| **k != current));
+        let is_subject =
+            |m: &str, path: &[String]| !marked(name) || program.nominal_of(m, path) == name;
+        let is_wanted = |m: &str, path: &[String]| match wanted {
+            None => true,
+            Some(wanted) if marked(wanted) => program.nominal_of(m, path) == wanted,
+            Some(wanted) => path.last().is_some_and(|last| last == wanted),
+        };
         if let Some(hit) = order().find_map(|m| {
-            let defs = modules.get(m)?.methods.get(name)?.get(method)?;
-            Some((m.clone(), Cow::Borrowed(defs.as_slice())))
+            let defs = modules.get(m)?.methods.get(base)?.get(method)?;
+            if wanted.is_none() && !marked(name) {
+                return Some((m.clone(), Cow::Borrowed(defs.as_slice())));
+            }
+            let defs: Vec<MethodDef> = defs
+                .iter()
+                .filter(|def| is_subject(m, &def.subject) && is_wanted(m, &def.trait_path))
+                .cloned()
+                .collect();
+            (!defs.is_empty()).then(|| (m.clone(), Cow::Owned(defs)))
         }) {
             return Some(hit);
         }
@@ -8844,25 +8874,32 @@ impl Machine {
         // file implementing an imported trait), so both lookups walk the
         // module order independently. The synthesized MethodDef carries the
         // trait's name — the same shape an explicit `impl` method records.
-        let implemented: Vec<String> = order()
-            .filter_map(|m| modules.get(m)?.trait_impls.get(name))
-            .flatten()
-            .cloned()
-            .collect();
-        for trait_name in implemented {
-            if let Some((m, decl)) = order().find_map(|m| {
-                let decl = modules
-                    .get(m)?
-                    .trait_defaults
-                    .get(&trait_name)?
-                    .get(method)?;
-                Some((m.clone(), decl.clone()))
+        let links = order().flat_map(|m| {
+            let links = modules.get(m).and_then(|home| home.trait_links.get(base));
+            links.into_iter().flatten().map(move |link| (m, link))
+        });
+        for (m, (subject, path)) in links {
+            let Some(trait_name) = path.last() else {
+                continue;
+            };
+            if !is_subject(m, subject) || !is_wanted(m, path) {
+                continue;
+            }
+            let named = program.nominal_of(m, path);
+            if let Some((home, decl)) = order().find_map(|home| {
+                if marked(&named) && program.nominal(home, trait_name) != named {
+                    return None;
+                }
+                let defaults = modules.get(home)?.trait_defaults.get(trait_name)?;
+                Some((home.clone(), defaults.get(method)?.clone()))
             }) {
                 return Some((
-                    m,
+                    home,
                     Cow::Owned(vec![MethodDef {
                         decl,
-                        trait_name: Some(trait_name),
+                        trait_name: Some(trait_name.clone()),
+                        subject: subject.clone(),
+                        trait_path: path.clone(),
                         // A trait DEFAULT body, borrowed for a type that
                         // implements the trait: it came from no impl block,
                         // so there are no impl generics to carry.
@@ -8872,6 +8909,17 @@ impl Machine {
             }
         }
         None
+    }
+
+    /// The type or trait a path names in the running module, marked if its
+    /// name has a twin ([`crate::twins`]).
+    fn nominal_here<S: std::borrow::Borrow<String>>(
+        &self,
+        path: impl Iterator<Item = S>,
+    ) -> String {
+        let module = self.frames.last().map_or("", |frame| &frame.module);
+        let path: Vec<String> = path.map(|segment| segment.borrow().clone()).collect();
+        self.shared.program.nominal_of(module, &path)
     }
 
     fn eval_closure(&mut self, params: &[ClosureParam], body: &Expr, span: Span) -> EResult<Value> {
@@ -9231,6 +9279,7 @@ impl Machine {
                     .last()
                     .map(|s| s.name.as_str())
                     .unwrap_or_default();
+                let name = crate::twins::shown(name);
                 if want != name.rsplit('.').next().unwrap_or(name) {
                     return Ok(false);
                 }
@@ -9471,7 +9520,8 @@ impl Machine {
                         self.shared.program.lookup(&head, &trait_name, true),
                         Some(Def::Opaque("trait"))
                     );
-                (trait_name, path.segments[2].name.clone(), via_module)
+                let named = self.shared.program.nominal(&head, &trait_name);
+                (named, path.segments[2].name.clone(), via_module)
             } else {
                 let is_trait = matches!(
                     self.shared.program.lookup(&module, &head, false),
@@ -9495,13 +9545,15 @@ impl Machine {
                             Some(Def::Opaque("trait"))
                         )
                     });
-                (head, path.segments[1].name.clone(), is_trait)
+                let named = self.nominal_here(std::iter::once(&head));
+                (named, path.segments[1].name.clone(), is_trait)
             };
             if is_trait {
                 let evaluated = self.eval_args(args)?;
+                let shown = crate::twins::shown(&head);
                 let Some(first) = evaluated.values.first() else {
                     return unsupported(format!(
-                        "`{head}.{method}` is a trait-qualified call; the receiver is the \
+                        "`{shown}.{method}` is a trait-qualified call; the receiver is the \
                          first argument, and there is none"
                     ));
                 };
@@ -9511,7 +9563,7 @@ impl Machine {
                         self.call_fn(&decl, &impl_module, evaluated.values.clone(), span)
                     }
                     None => unsupported(format!(
-                        "`{head}.{method}` does not resolve to an `impl {head} for …` \
+                        "`{shown}.{method}` does not resolve to an `impl {shown} for …` \
                          method of {}",
                         first.kind()
                     )),
@@ -10023,7 +10075,7 @@ impl Machine {
                 return (decl.params.first()?.mode == Some(ParamMode::Mut)).then_some(None);
             }
         };
-        let (_, defs) = self.method_defs_named(&type_name, method)?;
+        let (_, defs) = self.method_defs_named(&type_name, method, None)?;
         let decl = defs
             .iter()
             .find(|def| def.trait_name.is_none())
@@ -11361,7 +11413,7 @@ impl Machine {
                     format_args!("adapter cast renames `{base}` to `{target}` — layout identity"),
                 );
                 return Ok(Value::Struct {
-                    name: target,
+                    name: self.nominal_here(crate::sema::type_path(ty).iter()),
                     fields: fields.clone(),
                     home: *home,
                 });
@@ -12271,6 +12323,7 @@ fn check_struct_pattern(
         .map(|s| s.name.as_str())
         .unwrap_or_default();
     // A qualified value name (`Shape.Point`) answers to its last segment.
+    let value_name = crate::twins::shown(value_name);
     let value_last = value_name.rsplit('.').next().unwrap_or(value_name);
     if want != value_last {
         return unsupported(format!(

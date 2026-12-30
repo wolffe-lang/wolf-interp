@@ -76,6 +76,8 @@ pub struct UseRef {
     pub decl_span: Span,
     /// Selected function: declaring module key and original name, never its alias.
     pub(crate) function: Option<(String, String)>,
+    /// The same for a selected item of any kind.
+    pub(crate) item: Option<(String, String)>,
 }
 
 /// A dotted-path reference as one file wrote it: `alpha.ping`, `vault.secret`.
@@ -191,6 +193,9 @@ pub struct SourceUnit {
     pub from_std: bool,
 }
 
+/// The paths of an `impl Trait for Subject`, as written: subject, then trait.
+pub type ImplPaths = (Vec<String>, Vec<String>);
+
 /// One module: a directory's worth of `.lu` files.
 #[derive(Debug, Clone, Default)]
 pub struct Module {
@@ -274,6 +279,10 @@ pub struct Module {
     /// method comes from the defaults and the `methods` table alone cannot
     /// even name the subject.
     pub trait_impls: BTreeMap<String, Vec<String>>,
+    /// The same impls with both paths as written: subject name → each
+    /// (subject path, trait path). Which of two declarations a name means
+    /// ([`crate::twins`]) is read from these.
+    pub trait_links: BTreeMap<String, Vec<ImplPaths>>,
     /// Every lowercase tag a function signature of this module declares in an
     /// error row (return rows and postfix rows alike). The pattern-resolution
     /// rule (issue #12, the interpreter half of wolf-lang#4): a lowercase
@@ -339,6 +348,9 @@ pub struct StandaloneSibling {
 pub struct MethodDef {
     pub decl: Arc<FnDecl>,
     pub trait_name: Option<String>,
+    /// The impl block's subject and trait, as written.
+    pub subject: Vec<String>,
+    pub trait_path: Vec<String>,
     /// The impl block's own generic parameters, by name —
     /// `impl[K, V] Pair[K, V] { … }` records `["K", "V"]`.
     ///
@@ -377,6 +389,9 @@ pub struct Program {
     /// its body (`rowinfer`), computed on first read. Anything that changes
     /// the program's items after that resets it (the REPL's `install_def`).
     pub inferred_rows: std::sync::OnceLock<crate::rowinfer::Rows>,
+    /// The type and trait names more than one module declares, computed on
+    /// first read and reset with the rows above.
+    pub twins: std::sync::OnceLock<crate::twins::Twins>,
 }
 
 impl Program {
@@ -490,6 +505,7 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
         homes: BTreeMap::new(),
         std_configured: std_root.is_some(),
         inferred_rows: std::sync::OnceLock::new(),
+        twins: std::sync::OnceLock::new(),
     };
     // `[type.method.root]`: a home module is loaded when some method call in
     // the program names one of its `pub fn`s, and not otherwise. The ones not
@@ -622,17 +638,22 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
     // Alias expansion can rebuild the scopes. Attach the resolved target
     // afterwards, in the same file/declaration order as collect_use.
     for (module, index, owner, name) in selections {
-        if matches!(program.lookup(&owner, &name, false), Some(Def::Fn(_))) {
-            let scope_use = program
-                .modules
-                .get_mut(&module)
-                .unwrap()
-                .scopes
-                .iter_mut()
-                .flat_map(|scope| &mut scope.uses)
-                .nth(index)
-                .unwrap();
-            scope_use.function = Some((owner, name));
+        let Some(def) = program.lookup(&owner, &name, false) else {
+            continue;
+        };
+        let function = matches!(def, Def::Fn(_));
+        let scope_use = program
+            .modules
+            .get_mut(&module)
+            .unwrap()
+            .scopes
+            .iter_mut()
+            .flat_map(|scope| &mut scope.uses)
+            .nth(index)
+            .unwrap();
+        scope_use.item = Some((owner, name));
+        if function {
+            scope_use.function.clone_from(&scope_use.item);
         }
     }
     Ok(program)
@@ -1045,6 +1066,7 @@ pub fn load_source(name: &str, source: &str) -> Result<Program, LoadError> {
         homes: BTreeMap::new(),
         std_configured: false,
         inferred_rows: std::sync::OnceLock::new(),
+        twins: std::sync::OnceLock::new(),
     })
 }
 
@@ -1249,12 +1271,17 @@ pub fn head_name(ty: &Type) -> Option<String> {
 }
 
 fn type_head_name(ty: &Type) -> Option<String> {
+    type_path(ty).pop()
+}
+
+/// The path that names a type, as written; empty where none does.
+pub(crate) fn type_path(ty: &Type) -> Vec<String> {
     match &*ty.kind {
-        TypeKind::Path { path, .. } => path.segments.last().map(|s| s.name.clone()),
+        TypeKind::Path { path, .. } => path.segments.iter().map(|s| s.name.clone()).collect(),
         TypeKind::Prefixed { ty, .. }
         | TypeKind::ErrorUnion(ty)
-        | TypeKind::Fallible { ty, .. } => type_head_name(ty),
-        _ => None,
+        | TypeKind::Fallible { ty, .. } => type_path(ty),
+        _ => Vec::new(),
     }
 }
 
@@ -1512,8 +1539,18 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                     .is_some()
                     .then(|| type_head_name(&def.trait_or_subject))
                     .flatten();
+                let subject_path = type_path(subject);
+                let trait_path = match &def.subject {
+                    Some(_) => type_path(&def.trait_or_subject),
+                    None => Vec::new(),
+                };
                 if let Some(subject) = type_head_name(subject) {
                     if let Some(trait_name) = &trait_name {
+                        module
+                            .trait_links
+                            .entry(subject.clone())
+                            .or_default()
+                            .push((subject_path.clone(), trait_path.clone()));
                         let traits = module.trait_impls.entry(subject.clone()).or_default();
                         if !traits.contains(trait_name) {
                             traits.push(trait_name.clone());
@@ -1531,6 +1568,8 @@ fn collect(unit: &Unit, module: &mut Module, file: &str, source: &str) {
                                 .push(MethodDef {
                                     decl: Arc::new((**decl).clone()),
                                     trait_name: trait_name.clone(),
+                                    subject: subject_path.clone(),
+                                    trait_path: trait_path.clone(),
                                     impl_generics: def
                                         .generics
                                         .iter()
@@ -1580,6 +1619,7 @@ fn collect_use(
             name_span,
             decl_span,
             function: None,
+            item: None,
         });
         module.use_paths.push((name.clone(), segments));
         module.uses.push(name);

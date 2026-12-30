@@ -869,7 +869,7 @@ impl Value {
             Value::Byte(_) => "byte".to_owned(),
             Value::Str(_) => "str".to_owned(),
             Value::Tuple(items) => format!("a {}-tuple", items.len()),
-            Value::Struct { name, .. } => name.clone(),
+            Value::Struct { name, .. } => crate::twins::shown(name).to_owned(),
             Value::List(..) => "List".to_owned(),
             Value::Map(..) => "Map".to_owned(),
             Value::Range { .. } => "a range".to_owned(),
@@ -968,7 +968,7 @@ impl fmt::Display for Value {
                 f.write_str(")")
             }
             Value::Struct { name, fields, .. } => {
-                write!(f, "{name} {{")?;
+                write!(f, "{} {{", crate::twins::shown(name))?;
                 for (i, (field, slot)) in fields.iter().enumerate() {
                     if i > 0 {
                         f.write_str(",")?;
