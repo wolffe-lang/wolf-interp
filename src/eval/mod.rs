@@ -13150,6 +13150,8 @@ pub fn run_source_seeded(
 #[cfg(test)]
 mod hidden_ub;
 #[cfg(test)]
+mod long_regions;
+#[cfg(test)]
 mod quiet_trace;
 #[cfg(test)]
 mod shared_definitions;

@@ -8,6 +8,13 @@
 use std::collections::BTreeMap;
 use std::ops::{Index, IndexMut};
 
+#[cfg(test)]
+thread_local! {
+    /// Entries looked at by a walk over any of these tables, for the rows
+    /// about long runs.
+    pub(super) static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Entries by number. Numbers count up from 0 and are never used again.
 #[derive(Debug, Clone)]
 pub(crate) struct Numbered<T> {
@@ -63,6 +70,9 @@ impl<T> Numbered<T> {
 
     /// The entries held, by number.
     pub(crate) fn iter(&self) -> impl Iterator<Item = &T> {
+        #[cfg(test)]
+        return self.live.values().inspect(|_| WALKED.set(WALKED.get() + 1));
+        #[cfg(not(test))]
         self.live.values()
     }
 }
