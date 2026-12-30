@@ -1,6 +1,7 @@
 //! A program that keeps nothing stays the size it was, and as fast.
 //!
-//! The deterministic rows are beside the code (`eval::prov`, `eval::region`).
+//! The deterministic rows are beside the code (`eval::prov`, `eval::region`,
+//! `eval::long_regions`).
 //! These run whole programs, long enough to see, so they are for a release
 //! build and asked for by name:
 //! `cargo test --release --test long_run -- --ignored --test-threads=1`.
@@ -69,14 +70,13 @@ fn dropped_values_leave_nothing_behind() {
     assert!(long <= short + 1024, "{short} KiB, then {long} KiB");
 }
 
-/// wolf-interp#459: four times the regions take about four times as long.
+/// wolf-interp#459: what stays of a dead region is its number and its name.
+/// What a region costs is counted, not timed, in `eval::long_regions`.
 #[test]
 #[ignore = "a release build's row"]
-fn regions_cost_the_same_late_as_early() {
-    let (small, first) = run("regions-short", &regions(10_000));
-    let (large, second) = run("regions-long", &regions(40_000));
-    assert!(second < first * 6, "{first:?}, then {second:?}");
-    // What stays of a dead region is its number and its name.
+fn dead_regions_leave_little_behind() {
+    let (small, _) = run("regions-short", &regions(10_000));
+    let (large, _) = run("regions-long", &regions(40_000));
     assert!(large <= small + 1024, "{small} KiB, then {large} KiB");
 }
 
