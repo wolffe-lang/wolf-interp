@@ -4138,7 +4138,13 @@ impl Machine {
             return unsupported("call depth exceeded 512 frames".to_owned());
         }
 
-        self.fire(Rule::Call, span, format_args!("call `{}`", decl.name.name));
+        // A function of another module is named with it.
+        let dot = if module.is_empty() { "" } else { "." };
+        self.fire(
+            Rule::Call,
+            span,
+            format_args!("call `{module}{dot}{}`", decl.name.name),
+        );
         // `[mem.tier0.mode.read]`: parameters whose mode is unwritten
         // are read bindings — immutable for the whole call. The frame carries
         // the watch list for the callee-side write barrier in `write_path`.
