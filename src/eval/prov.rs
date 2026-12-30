@@ -599,7 +599,8 @@ pub const REGION_BLOCK_SIZE: usize = 4096;
 /// The size of an [`Origin::Place`] allocation.
 const PLACE_SIZE: usize = 1;
 
-/// How many tags of a C allocation's borrow tree a finding prints.
+/// How many tags of a C allocation's or a region block's borrow tree a finding
+/// prints.
 const SHOWN: usize = 32;
 
 /// One allocation and its tag tree.
@@ -620,7 +621,8 @@ pub struct Alloc {
     /// `[mem.prov.expose]`'s exposed set — the candidates a wildcard resolves
     /// among.
     pub exposed: Vec<TagId>,
-    /// A C allocation's borrow tree and its states. A place's are in `tags`
+    /// The borrow tree of a C allocation or a region's block, and its states.
+    /// A place's are in `tags`
     /// and in the tags themselves ([`Tag::perms`]).
     borrows: Option<Box<Borrows>>,
     pub label: String,
@@ -634,7 +636,8 @@ pub struct Tag {
     pub alloc: AllocId,
     pub parent: Option<TagId>,
     /// One permission per byte of the allocation (`[mem.prov.state]`: "per
-    /// allocation range"). A C allocation's tag has none: its states are kept
+    /// allocation range"). A C allocation's or a region block's tag has
+    /// none: its states are kept
     /// by the byte ([`super::borrows`]).
     pub perms: Vec<Perm>,
     /// Protected for a call's extent. `[mem.prov.state]`: a protected tag
@@ -691,7 +694,8 @@ impl RetagKind {
 pub struct Provenance {
     /// The allocations something can still reach. A place's allocation goes,
     /// with its tags, when no place names it any more ([`Provenance::prune`]);
-    /// a C allocation stays, because pointer values carry its number.
+    /// a C allocation or a region's block stays, because pointer values carry
+    /// its number.
     allocs: Numbered<Alloc>,
     tags: Numbered<Tag>,
     /// Place key (`"<frame>:<path>"`) → the tag reads and writes of that place
@@ -1073,7 +1077,8 @@ impl Provenance {
     ///
     /// A place's tags are then forgotten, and its allocation too once only an
     /// unnamed root is left: nothing outside the place table ever holds their
-    /// numbers. A C allocation's tags stay: a pointer value may carry one, and
+    /// numbers. The tags of a C allocation or a region's block
+    /// stay: a pointer value may carry one, and
     /// what happens to the allocation meanwhile still decides what that
     /// pointer may do. They cost an access nothing ([`super::borrows`]).
     pub fn prune(&mut self) {
@@ -1088,7 +1093,7 @@ impl Provenance {
             let Some(alloc) = self.allocs.get(index) else {
                 continue;
             };
-            // A C allocation stays, whatever names it.
+            // A C allocation or a region's block stays, whatever names it.
             if alloc.borrows.is_some() {
                 continue;
             }
@@ -1780,7 +1785,8 @@ impl Provenance {
     }
 
     /// [`Provenance::tree`], for a finding about an access through `tag`, or
-    /// about the tag that refused it. A C allocation may have
+    /// about the tag that refused it. A C allocation or a
+    /// region's block may have
     /// had any number of borrows, so of more than [`SHOWN`] tags only that
     /// one, those above it and the root are printed.
     fn tree_about(&self, alloc: AllocId, tag: Option<TagId>) -> Vec<String> {
