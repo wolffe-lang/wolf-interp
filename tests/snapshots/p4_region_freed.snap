@@ -9,7 +9,7 @@ what:      access to an allocation whose region was freed
 licenses:  O3b: one alias-scope domain per region — pointers into distinct regions never alias; O4: regions not open in the current scope yield `invariant.load`
 message:   read at alloc#0[0], whose owning region #1 was freed wholesale
 access:    `p[0]`
-tag from:  `c.malloc(8)`
+tag from:  `r as *u8`
 tree:
-  alloc#0 `c.malloc(8)` 8 byte(s), live, owned by region #1
-    tag#0 c.malloc(8)#root Disabled exposed
+  alloc#0 `region #1's block` 4096 byte(s), live, owned by region #1
+    tag#0 region #1's block#root Disabled

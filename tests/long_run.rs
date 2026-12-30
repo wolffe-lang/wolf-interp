@@ -149,10 +149,10 @@ fn a_call_costs_the_same_whatever_its_function_holds() {
 fn borrows_cost_the_same_late_as_early() {
     let borrows = |turns: u32| {
         format!(
-            "import c \"stdlib.h\"\nfn main() -> !int {{\n    var sum = 0\n    region r {{\n        \
-             unsafe {{\n            let p = c.malloc(8) as *u8\n            p[0] = 1\n            \
+            "fn main() -> !int {{\n    var sum = 0\n    region r {{\n        \
+             unsafe {{\n            let p = r as *u8\n            p[0] = 1\n            \
              for _ in 0..{turns} {{\n                let q = borrow r from p\n                \
-             sum += q[0] as int\n            }}\n            c.free(p)\n        }}\n    }}\n    \
+             sum += q[0] as int\n            }}\n        }}\n    }}\n    \
              print(\"{{sum}}\")\n    0\n}}\n"
         )
     };
@@ -168,10 +168,10 @@ fn borrows_cost_the_same_late_as_early() {
 fn a_chain_costs_by_its_length() {
     let chain = |turns: u32| {
         format!(
-            "import c \"stdlib.h\"\nfn main() -> !int {{\n    var sum = 0\n    region r {{\n        \
-             unsafe {{\n            let p = c.malloc(8) as *u8\n            p[0] = 1\n            \
+            "fn main() -> !int {{\n    var sum = 0\n    region r {{\n        \
+             unsafe {{\n            let p = r as *u8\n            p[0] = 1\n            \
              var q = p\n            for _ in 0..{turns} {{\n                q = borrow r from q\n                \
-             sum += q[0] as int\n            }}\n            c.free(p)\n        }}\n    }}\n    \
+             sum += q[0] as int\n            }}\n        }}\n    }}\n    \
              print(\"{{sum}}\")\n    0\n}}\n"
         )
     };
@@ -186,13 +186,13 @@ fn a_chain_costs_by_its_length() {
 fn borrowing_a_large_buffer_often_holds_little() {
     let borrows = |turns: u32| {
         format!(
-            "import c \"stdlib.h\"\nfn main() -> !int {{\n    region r {{\n        unsafe {{\n            \
-             let p = c.malloc(1048576) as *u8\n            p[0] = 1\n            \
+            "fn main() -> !int {{\n    region r {{\n        unsafe {{\n            \
+             let p = r as *u8\n            p[0] = 1\n            \
              for _ in 0..{turns} {{\n                let q = borrow r from p\n                \
-             q[0] = 2\n            }}\n            c.free(p)\n        }}\n    }}\n    0\n}}\n"
+             q[0] = 2\n            }}\n        }}\n    }}\n    0\n}}\n"
         )
     };
     let (once, _) = run("buffer-once", &borrows(1));
-    let (often, _) = run("buffer-often", &borrows(100));
+    let (often, _) = run("buffer-often", &borrows(4_000));
     assert!(often <= once + 4096, "{once} KiB, then {often} KiB");
 }

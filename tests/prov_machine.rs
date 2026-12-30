@@ -153,13 +153,12 @@ import c \"stdlib.h\"
 fn main() -> !int {
     let r = region()
     unsafe {
-        let p = in r { c.malloc(4) as *u8 }
+        let p = r as *u8
         c.memset(p, 1, 4)
         let b = borrow r from p
         let seen = p[0] as int
         b[0] = 9
         let after = p[0] as int
-        c.free(p)
         if seen == 1 && after == 9 { 0 } else { 1 }
     }
 }
@@ -186,7 +185,7 @@ fn main() -> !int {
     let r = region()
     var total = 0
     unsafe {
-        let p = in r { c.malloc(4) as *u8 }
+        let p = r as *u8
         c.memset(p, 2, 4)
         let b = borrow r from p
         total = total + p[0] as int
@@ -194,7 +193,6 @@ fn main() -> !int {
         total = total + p[0] as int
         b[0] = 4
         total = total + p[0] as int
-        c.free(p)
     }
     if total == 10 { 0 } else { 1 }
 }

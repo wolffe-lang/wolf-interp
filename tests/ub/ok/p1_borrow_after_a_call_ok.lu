@@ -5,15 +5,13 @@
 //! call, and `p` only reads. A foreign read freezes `q` and does not disable
 //! it, so `q` may still read.
 
-import c "stdlib.h"
-
 fn nop(n: int) -> int { n }
 
 fn main() -> !int {
     var out = 1
     region r {
         unsafe {
-            let p = c.malloc(8) as *u8
+            let p = r as *u8
             p[0] = 1
             let q = borrow r from p
             q[0] = 21
@@ -21,7 +19,6 @@ fn main() -> !int {
             let a = p[0] as int
             let b = q[0] as int
             if a + b == 42 { out = 0 }
-            c.free(p)
         }
     }
     out

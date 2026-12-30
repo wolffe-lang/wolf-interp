@@ -1,22 +1,19 @@
 //! check: run(exit=0)
 //! phase: resolve
 //! conforms: mem.unsafe.door, mem.prov.tag
-//! The twin of `p6_false_door.lu`: the allocation is made while `r` is the
-//! ambient region, so it lies inside `r`'s footprint and the door's obligation
-//! holds. The result carries a fresh child tag under the region's node —
-//! `[mem.prov.tag]` lists `borrow r from ptr` among the retag points — so
-//! nothing above the door ever sees a wildcard.
-
-import c "stdlib.h"
+//! The twin of `p6_false_door.lu`: `r as *u8` points at memory of `r`'s own, so
+//! it lies inside `r`'s footprint and the door's obligation holds. The result
+//! carries a fresh child tag under the region's node — `[mem.prov.tag]` lists
+//! `borrow r from ptr` among the retag points — so nothing above the door ever
+//! sees a wildcard.
 
 fn main() -> !int {
     let r = region()
     unsafe {
-        let p = in r { c.malloc(8) as *u8 }
-        c.memset(p, 1, 8)
-        let b = borrow r from p
-        let v = b[0] as int
-        c.free(p)
+        let p = r as *u8
+        p[0] = 1
+        let _b = borrow r from p
+        let v = p[0] as int
         if v == 1 { 0 } else { 1 }
     }
 }

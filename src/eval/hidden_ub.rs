@@ -1,7 +1,7 @@
 //! A call or a block that ends hides no undefined behaviour
 //! (wolf-interp#462).
 //!
-//! Each program borrows a C allocation again, uses the first pointer, and
+//! Each program borrows its region's own block again, uses the first pointer, and
 //! then uses the borrow in a way that use has ruled out. What stands between
 //! has nothing to do with either pointer.
 
@@ -45,11 +45,11 @@ const BETWEEN: [(&str, &str); 3] = [
 /// The finding's row, sentence and borrow tree, or how the run ended.
 fn found(before: &str, between: &str, after: &str) -> Result<(UbRow, String, Vec<String>), String> {
     let source = format!(
-        "import c \"stdlib.h\"\nfn nop(n: int) -> int {{ n }}\nfn main() -> !int {{\n    \
+        "fn nop(n: int) -> int {{ n }}\nfn main() -> !int {{\n    \
          var out = 0\n    region r {{\n        unsafe {{\n            \
-         let p = c.malloc(8) as *u8\n            p[0] = 1\n            \
+         let p = r as *u8\n            p[0] = 1\n            \
          let q = borrow r from p\n            {before}\n            {between}\n            \
-         {after}\n            c.free(p)\n        }}\n    }}\n    out\n}}\n"
+         {after}\n        }}\n    }}\n    out\n}}\n"
     );
     let program = crate::sema::load_source("t.lu", &source).expect("the row parses");
     match Machine::new(&program).run().outcome {
