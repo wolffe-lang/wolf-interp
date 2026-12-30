@@ -3501,20 +3501,30 @@ fn unused_check(program: &Program) -> Option<Diag> {
 /// Judged only where the rung is certain: the head of a dotted value or type
 /// path names a module this program loaded because another file of the same
 /// module imports it under that name, while this file binds the name in no
-/// `use` of its own and in no parameter, local or item. A head no file of the
-/// module imports is not this check's (that module is never loaded, and the
-/// program is declined as before).
+/// `use` of its own and in no parameter, local or item. A module's own name is
+/// in scope inside it by an import alone, too: another module may be loaded
+/// under that name, and must not answer (wolf-interp#485). Any other head no
+/// file of the module imports is not this check's.
 fn use_scope_check(program: &Program) -> Option<Diag> {
     for module in program.modules.values() {
-        for scope in &module.scopes {
+        for (scope, unit) in module.scopes.iter().zip(&module.units) {
+            // The library's own files spell builtin types that share a
+            // module's name (`str`, `list`); the root module has no name.
+            let own = (!unit.from_std && !module.name.is_empty())
+                .then(|| Path::new(&scope.file).parent()?.file_name()?.to_str())
+                .flatten();
             let mut earliest: Option<Diag> = None;
             for (head, span) in &scope.dotted_heads {
                 let imported_here = scope.uses.iter().any(|used| used.name == *head);
-                let imported_elsewhere = module.use_paths.iter().any(|(bound, _)| bound == head);
+                // The path's last segment too: a rewritten import's own name.
+                let imported_elsewhere = module
+                    .use_paths
+                    .iter()
+                    .any(|(bound, path)| bound == head || path.last() == Some(head));
+                let is_own = own == Some(head);
                 if imported_here
-                    || !imported_elsewhere
-                    || !program.modules.contains_key(head)
-                    || *head == module.name
+                    || !(imported_elsewhere || is_own)
+                    || !(is_own || program.modules.contains_key(head))
                     || scope.binders.contains(head)
                     || module.items.contains_key(head)
                 {
