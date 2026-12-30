@@ -1,0 +1,11 @@
+pub trait Score {
+    fn score(self) -> int {
+        3
+    }
+}
+
+pub struct Shape {
+    pub n: int,
+}
+
+impl Score for Shape {}

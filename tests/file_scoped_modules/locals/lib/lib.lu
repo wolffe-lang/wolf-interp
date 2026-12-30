@@ -1,0 +1,27 @@
+use lib.other
+use lib.view
+
+struct Pane {
+    view: int,
+}
+
+fn held(view: Pane) -> int {
+    view.view
+}
+
+fn opened(pane: Pane) -> int {
+    let Pane { view } = pane
+    view + 1
+}
+
+fn doubled(pane: Pane) -> int {
+    let view = pane.view
+    view * 2
+}
+
+pub fn answer() -> int {
+    let theirs = view.theirs()
+    let held = held(Pane { view: theirs })
+    let opened = opened(Pane { view: theirs })
+    held * 100 + opened * 10 + doubled(Pane { view: theirs }) + other.more()
+}

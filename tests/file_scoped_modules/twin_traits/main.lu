@@ -1,0 +1,8 @@
+use lib.view as other
+use view
+
+fn main() {
+    let a = view.Shape { n: 0 }
+    let b = other.Shape { n: 0 }
+    print("{view.Score.score(a)} {other.Score.score(b)}")
+}

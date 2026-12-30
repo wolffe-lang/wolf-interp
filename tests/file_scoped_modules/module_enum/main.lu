@@ -1,0 +1,12 @@
+use view
+
+fn read(mark: view.Mark) -> int {
+    match mark {
+        view.Mark.Cold => 0,
+        view.Mark.Warm(n) => n,
+    }
+}
+
+fn main() {
+    print("{read(view.Mark.Cold)} {read(view.Mark.Warm(7))}")
+}

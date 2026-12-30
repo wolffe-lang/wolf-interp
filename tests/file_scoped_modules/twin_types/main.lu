@@ -1,0 +1,8 @@
+use east
+use west
+
+fn main() {
+    let a = west.Shape { n: 3 }
+    let b = east.Shape { n: 3 }
+    print("{a.sides()} {b.sides()} {west.warm(4).heat()} {east.warm(4).heat()}")
+}

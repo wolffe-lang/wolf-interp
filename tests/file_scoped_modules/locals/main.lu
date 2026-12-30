@@ -1,0 +1,6 @@
+use lib
+use view
+
+fn main() {
+    print("{view.mine()} {lib.answer()}")
+}

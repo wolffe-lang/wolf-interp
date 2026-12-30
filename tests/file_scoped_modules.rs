@@ -93,6 +93,30 @@ fn the_std_view_does_not_claim_the_packages_view() {
     runs("std_twin", "1 2\n", false);
 }
 
+/// Both views at once, in one file, under two names.
+#[test]
+fn a_default_body_comes_from_the_trait_that_was_implemented() {
+    runs("twin_traits", "3 7\n", false);
+}
+
+/// Two modules of different names, each with a `Shape` and a `Mark`.
+#[test]
+fn a_method_comes_from_the_type_that_was_built() {
+    runs("twin_types", "31 32 41 42\n", false);
+}
+
+/// The importing file also calls a parameter, a field, a pattern and a local
+/// `view`.
+#[test]
+fn a_local_with_the_imports_name_stays_a_local() {
+    runs("locals", "1 239\n", false);
+}
+
+#[test]
+fn a_variant_is_built_through_its_module() {
+    runs("module_enum", "0 7\n", false);
+}
+
 #[test]
 fn two_names_in_one_file_still_report_the_same_e0306() {
     let out = invoke("same_file", &["conform-run", "main.lu", "--json"]);

@@ -1,0 +1,3 @@
+pub fn more() -> int {
+    5
+}
