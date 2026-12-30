@@ -1,0 +1,27 @@
+struct Point {
+    x: int,
+    y: int,
+}
+
+fn replace(mut points: List[Point], p: Point) {
+    points[0] = copy p
+}
+
+fn main() {
+    let p = Point { x: 9, y: 2 }
+    var charged: int = 0
+    var turn: int = 0
+    var sum: int = 0
+    region outer {
+        var points = List[Point]()
+        (mut points).push(Point { x: 0, y: 0 })
+        let before = region_bytes(outer)
+        region scratch {
+            replace(mut points, p)
+            turn = region_bytes(scratch)
+        }
+        charged = region_bytes(outer) - before
+        sum = points[0].x + points[0].y
+    }
+    print("copied {sum}; outer {charged}; turn {turn}")
+}

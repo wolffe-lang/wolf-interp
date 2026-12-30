@@ -1,0 +1,38 @@
+struct Cell {
+    base: int,
+    width: int,
+    written: bool,
+}
+
+fn fill(mut cells: List[Cell], n: int) {
+    (mut cells).reserve(n)
+    var i = 0
+    while i < n {
+        (mut cells).push(Cell { base: 65 + i % 26, width: 1, written: false })
+        i += 1
+    }
+}
+
+fn main() {
+    var outer: int = 0
+    var inner: int = 0
+    var own: int = 0
+    var last: int = 0
+    region owner(cap: 16777216) {
+        var cells = List[Cell]()
+        let before = region_bytes(owner)
+        region turn(cap: 16777216) {
+            fill(mut cells, 1920)
+            inner = region_bytes(turn)
+        }
+        outer = region_bytes(owner) - before
+        last = cells[1919].base
+    }
+    region same(cap: 16777216) {
+        var cells = List[Cell]()
+        let before = region_bytes(same)
+        fill(mut cells, 1920)
+        own = region_bytes(same) - before
+    }
+    print("owner charged {outer > 0}; turn {inner}; same bill {outer == own}; last {last}")
+}

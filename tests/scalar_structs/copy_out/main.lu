@@ -1,0 +1,17 @@
+struct Point {
+    x: int,
+    y: int,
+}
+
+fn main() {
+    var held: int = 0
+    var sum: int = 0
+    region outer {
+        let p = copy region scratch {
+            Point { x: 9, y: 2 }
+        }
+        held = region_bytes(outer)
+        sum = p.x + p.y
+    }
+    print("copied {sum}; charged {held}")
+}

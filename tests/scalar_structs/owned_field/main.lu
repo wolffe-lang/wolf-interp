@@ -1,0 +1,17 @@
+struct Package {
+    values: List[int],
+}
+
+fn main() {
+    var charged: int = 0
+    var last: int = 0
+    region owner {
+        var values = List[int]()
+        (mut values).push(9)
+        let before = region_bytes(owner)
+        let item = Package { values }
+        charged = region_bytes(owner) - before
+        last = item.values[0]
+    }
+    print("owned wrapper {charged}; last {last}")
+}

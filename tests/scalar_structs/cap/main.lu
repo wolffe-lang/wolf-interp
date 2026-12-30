@@ -1,0 +1,12 @@
+struct Point {
+    x: int,
+    y: int,
+}
+
+fn main() {
+    var p = Point { x: 0, y: 0 }
+    region work(cap: 4096) {
+        for i in 0..1000 { p = Point { x: p.x + 1, y: p.y } }
+    }
+    print("moved to {p.x}")
+}
