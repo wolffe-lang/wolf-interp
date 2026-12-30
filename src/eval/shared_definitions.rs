@@ -113,6 +113,28 @@ fn a_call_into_another_module_copies_no_function() {
     assert_eq!(each, 0, "copies for each call");
 }
 
+#[test]
+fn a_selected_function_call_copies_no_body() {
+    let dir =
+        std::env::temp_dir().join(format!("lupin-selected-definitions-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("geo")).expect("a directory");
+    std::fs::write(
+        dir.join("geo/geo.lu"),
+        "fn private(a: int) -> int { a + 1 }\npub fn f(a: int) -> int { private(a) }\n",
+    )
+    .expect("the module");
+    let counts = [1, 11].map(|times| {
+        let source = calling(
+            ("", "use geo.f as selected", "let g = selected", "g(0)"),
+            times,
+        );
+        std::fs::write(dir.join("main.lu"), source).expect("the program");
+        copied(&crate::sema::load(&dir.join("main.lu")).expect("the row loads"))
+    });
+    std::fs::remove_dir_all(&dir).expect("the directory goes");
+    assert_eq!(counts[0], counts[1], "copy counts at one and eleven calls");
+}
+
 /// A closure is marked with what the call it is written in has claimed, and
 /// the mark must reach the closure the call receives.
 #[test]
