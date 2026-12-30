@@ -130,16 +130,17 @@ wolf> :quit
 `tests/repl/region_lifecycle.transcript` is the committed exemplar: the
 region lifecycle as a book chapter would stage it.
 
-1. `struct Config { limit: int }` defines a type for the session
+1. `struct Config { limits: List[int] }` defines a type for the session
    (`defined type `Config``).
 2. `let r = region(rc)` then `:regions`. The region exists (`rc`,
    `state=suspended`, 0 objects): creating a region does not open it.
-3. `let cfg = in r { Config { limit: 42 } }` then `:mem`. The open window
-   allocated into it (`objects=1`), and it is suspended again after the
+3. `let cfg = in r { Config { limits: [42] } }` then `:mem`. The open window
+   allocated the list and its holder into it (`objects=2`; a struct of numbers
+   alone would take no storage from the region), and it is suspended again after the
    block: `[mem.region.open.1]` live.
 4. `let frozen = freeze r` then `:mem`, and `state=frozen`. The affine
    region value was *consumed* (`[mem.region.freeze.1]`). Reading
-   `cfg.limit` still answers 42, because frozen data is readable forever
+   `cfg.limits[0]` still answers 42, because frozen data is readable forever
    (`[mem.region.edge.imm]`), including after `frozen` is rebound away.
 5. A second region `q` is built and then dropped by rebinding
    (`[repl.let.rebind]`), and `:regions` shows it gone. A region dies as a
