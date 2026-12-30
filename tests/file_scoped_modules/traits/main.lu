@@ -1,0 +1,7 @@
+use lib
+use view
+
+fn main() {
+    let s = view.Shape { n: 0 }
+    print("{view.Score.score(s)} {lib.answer()}")
+}

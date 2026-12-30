@@ -1,0 +1,8 @@
+pub struct Cell {
+    pub value: int,
+}
+
+pub enum Mark {
+    Cold,
+    Warm(int),
+}

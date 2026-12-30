@@ -1,0 +1,6 @@
+use lib.view as renamed
+use view
+
+fn main() {
+    print("{view.number()} {renamed.through_self()}")
+}

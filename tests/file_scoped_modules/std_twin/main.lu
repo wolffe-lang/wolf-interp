@@ -1,0 +1,6 @@
+use lib
+use view
+
+fn main() {
+    print("{view.number()} {lib.answer()}")
+}

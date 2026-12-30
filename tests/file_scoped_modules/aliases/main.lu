@@ -1,0 +1,7 @@
+use lib.view as other
+use lib.view as renamed
+use view
+
+fn main() {
+    print("{view.number()} {renamed.number()} {other.number()}")
+}

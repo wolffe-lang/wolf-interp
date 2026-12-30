@@ -1,0 +1,7 @@
+pub fn number() -> int {
+    2
+}
+
+pub fn through_self() -> int {
+    view.number()
+}

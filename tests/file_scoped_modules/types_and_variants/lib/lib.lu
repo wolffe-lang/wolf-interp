@@ -1,0 +1,12 @@
+use lib.view
+
+fn read(c: view.Cell, mark: view.Mark) -> int {
+    match mark {
+        view.Mark.Cold => c.value,
+        view.Mark.Warm(n) => c.value + n,
+    }
+}
+
+pub fn answer() -> int {
+    read(view.Cell { value: 20 }, view.Mark.Warm(2))
+}

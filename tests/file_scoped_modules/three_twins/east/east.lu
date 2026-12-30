@@ -1,0 +1,5 @@
+use east.view
+
+pub fn answer() -> int {
+    view.number()
+}

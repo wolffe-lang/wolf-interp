@@ -1,0 +1,5 @@
+//! member: true
+
+pub fn number() -> int {
+    2
+}

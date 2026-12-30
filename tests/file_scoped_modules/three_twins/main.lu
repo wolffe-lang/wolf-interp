@@ -1,0 +1,7 @@
+use east
+use view
+use west
+
+fn main() {
+    print("{view.number()} {west.answer()} {east.answer()}")
+}

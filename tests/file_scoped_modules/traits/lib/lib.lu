@@ -1,0 +1,13 @@
+use lib.view
+
+struct Local {
+    n: int,
+}
+
+impl view.Score for Local {}
+
+pub fn answer() -> int {
+    let a = view.Shape { n: 0 }
+    let b = Local { n: 0 }
+    view.Score.score(a) + view.Score.score(b)
+}

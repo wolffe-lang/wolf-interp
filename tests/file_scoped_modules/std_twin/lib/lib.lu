@@ -1,0 +1,5 @@
+use std.view
+
+pub fn answer() -> int {
+    view.number()
+}

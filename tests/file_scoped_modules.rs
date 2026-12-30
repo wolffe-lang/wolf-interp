@@ -1,0 +1,106 @@
+//! #485: module identity and the spelling a file imports are separate.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use serde_json::Value;
+
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/file_scoped_modules")
+        .join(name)
+}
+
+fn invoke(name: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_lupin"))
+        .args(args)
+        .current_dir(fixture(name))
+        .env_remove("LUPIN_STD")
+        .output()
+        .expect("lupin starts")
+}
+
+fn runs(name: &str, expected: &str, trace: bool) -> String {
+    let mut args = vec!["conform-run", "main.lu", "--json"];
+    if trace {
+        args.push("--trace");
+    }
+    let output = invoke(name, &args);
+    let record: Value = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|err| panic!("{name}: {err}: {output:?}"));
+    println!(
+        "485 witness {name}: verdict={} stdout={}",
+        record["verdict"], record["stdout_inline"]
+    );
+    assert_eq!(record["verdict"], "exit(0)", "{name}: {record}");
+    assert_eq!(record["stdout_inline"], expected, "{name}: {record}");
+    assert!(output.status.success(), "{name}: {output:?}");
+    String::from_utf8(output.stderr).expect("the trace is UTF-8")
+}
+
+#[test]
+fn issue_485_calls_the_two_views() {
+    runs("issue", "1 2\n", false);
+}
+
+#[test]
+fn sibling_files_bind_the_two_views_independently() {
+    runs("sibling_files", "1 2\n", false);
+}
+
+#[test]
+fn types_and_variant_constructors_follow_the_file() {
+    runs("types_and_variants", "11 22\n", false);
+}
+
+#[test]
+fn trait_defaults_and_impls_follow_the_file() {
+    runs("traits", "3 14\n", false);
+}
+
+#[test]
+fn three_directories_can_end_in_view() {
+    runs("three_twins", "1 2 3\n", false);
+}
+
+#[test]
+fn trace_names_the_three_defining_directories() {
+    let trace = runs("three_twins", "1 2 3\n", true);
+    for name in ["view.number", "west.view.number", "east.view.number"] {
+        assert!(trace.contains(&format!("call `{name}`")), "{trace}");
+    }
+}
+
+#[test]
+fn a_modules_own_name_is_not_an_importers_alias() {
+    runs("self_name", "1 2\n", false);
+}
+
+#[test]
+fn aliases_can_name_either_module_and_share_a_target() {
+    runs("aliases", "1 2 2\n", false);
+}
+
+#[test]
+fn the_std_view_does_not_claim_the_packages_view() {
+    runs("std_twin", "1 2\n", false);
+}
+
+#[test]
+fn two_names_in_one_file_still_report_the_same_e0306() {
+    let out = invoke("same_file", &["conform-run", "main.lu", "--json"]);
+    let record: Value = serde_json::from_slice(&out.stdout).expect("a conformance record");
+    assert_eq!(record["verdict"], "fail(E0306)", "{record}");
+    let out = invoke("same_file", &["run", "main.lu"]);
+    assert_eq!(out.status.code(), Some(2), "{out:?}");
+    let stderr = String::from_utf8(out.stderr).expect("diagnostic text");
+    assert!(
+        stderr.replace('\\', "/").contains(concat!(
+            "E0306: `view` is already bound to the module at `./view`; ",
+            "this import names `./lib/view` — module identity is the full path ",
+            "(#39), so give one side its own name with `use … as` ",
+            "[gram.item.use] at 2:9"
+        )),
+        "{stderr}"
+    );
+}
