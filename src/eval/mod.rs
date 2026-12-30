@@ -11508,8 +11508,21 @@ impl Machine {
                     );
                     Ok(Value::Raw(ptr))
                 }
+                region @ Value::Region(_) => {
+                    let id = self.region_id_of(&region, span, "`r as *T`")?;
+                    let frozen = self.store().state(id) == Some(RegionState::Frozen);
+                    let base = self.prov().region_block(id, frozen, span);
+                    self.drain_prov();
+                    Ok(Value::Raw(RawPtr {
+                        elem,
+                        signed,
+                        kind,
+                        strukt,
+                        ..base
+                    }))
+                }
                 other => unsupported(format!(
-                    "a `*T` cast takes a raw pointer or an integer address, got {}",
+                    "a `*T` cast takes a raw pointer, a region or an integer address, got {}",
                     other.kind()
                 )),
             };

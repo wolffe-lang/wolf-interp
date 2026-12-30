@@ -581,10 +581,20 @@ pub enum Origin {
     /// against an implicit region borrowed for the call's extent", so it is
     /// still *owned* by the region that was current — see `owner`.
     HostC,
+    /// The block a region's own base points at (`r as *T`), which the region
+    /// owns: see [`Provenance::region_block`].
+    Region,
     /// A Tier-0 place: the storage behind a local, a field, an element. Size 1,
     /// because the unit of a Tier-0 place is the place.
     Place,
 }
+
+/// The bytes a region's own block holds ([`Provenance::region_block`]).
+///
+/// The specification gives no number. This is the size this machine chose, the
+/// one the compiler's checked machine has, so that both say the same of an
+/// offset. It bounds what `r as *T` can reach here, not what a region holds.
+pub const REGION_BLOCK_SIZE: usize = 4096;
 
 /// The size of an [`Origin::Place`] allocation.
 const PLACE_SIZE: usize = 1;
@@ -714,6 +724,8 @@ pub struct Provenance {
     /// beyond one each. Only a C allocation can be so large, and its record is
     /// kept for the whole run too.
     wide: Vec<(AllocId, i128)>,
+    /// Each region's own block, once something has asked for its base.
+    region_blocks: BTreeMap<RegionId, AllocId>,
     /// Which rules the trace keeps: the only ones noted.
     tracing: Trace,
     /// Rule firings waiting for the machine to drain into `--trace`.
@@ -811,7 +823,7 @@ impl Provenance {
             alloc: id,
             parent: None,
             perms: match origin {
-                Origin::HostC => Vec::new(),
+                Origin::HostC | Origin::Region => Vec::new(),
                 Origin::Place => vec![root_perm; size],
             },
             protected: false,
@@ -829,7 +841,7 @@ impl Provenance {
             root,
             tags: vec![root],
             exposed: Vec::new(),
-            borrows: (origin == Origin::HostC).then(|| Box::new(Borrows::new(root))),
+            borrows: (origin != Origin::Place).then(|| Box::new(Borrows::new(root))),
             label,
             span,
         });
@@ -865,6 +877,52 @@ impl Provenance {
             alloc: Some(id),
             offset: 0,
             prov: Prov::Tag(root),
+            elem: 1,
+            signed: false,
+            kind: Pointee::Other,
+            strukt: None,
+        }
+    }
+
+    /// `r as *T`: the base of region `region`'s own block, made and zeroed at
+    /// the first cast and the same at every later one.
+    ///
+    /// The region owns it, so the region's end is §7/P4 for it, a freeze is
+    /// §7/P2 for a write, and `borrow r from` its base discharges the door.
+    /// `frozen` says that the region froze before anything asked. What the
+    /// region's values hold is not in it: `docs/approximation-contract.md`
+    /// §7.9.
+    pub fn region_block(&mut self, region: RegionId, frozen: bool, span: Span) -> RawPtr {
+        let id = match self.region_blocks.get(&region) {
+            Some(id) => *id,
+            None => {
+                let id = self.new_alloc(
+                    REGION_BLOCK_SIZE,
+                    Origin::Region,
+                    Some(region),
+                    format!("region #{region}'s block"),
+                    span,
+                    Perm::Active,
+                );
+                let block = &mut self.allocs[id];
+                block.init.fill(true);
+                if frozen && let Some(borrows) = &mut block.borrows {
+                    borrows.freeze();
+                }
+                self.region_blocks.insert(region, id);
+                note!(
+                    self,
+                    Rule::UnsafeRaw,
+                    span,
+                    "alloc#{id}: region #{region}'s own block, {REGION_BLOCK_SIZE} zeroed bytes"
+                );
+                id
+            }
+        };
+        RawPtr {
+            alloc: Some(id),
+            offset: 0,
+            prov: Prov::Tag(self.allocs[id].root),
             elem: 1,
             signed: false,
             kind: Pointee::Other,
