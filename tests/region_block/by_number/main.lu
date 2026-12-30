@@ -1,0 +1,11 @@
+fn main() {
+    let r = region()
+    // # Safety: the address is inside the region's own block.
+    unsafe {
+        let p = r as *u8
+        let n = p as u64
+        let q = (n + 5) as *u8
+        q[0] = 6
+        print("{p[5] as int} {n == r as *u8 as u64}")
+    }
+}

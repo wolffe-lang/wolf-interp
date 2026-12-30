@@ -1,0 +1,12 @@
+fn main() {
+    let r = region()
+    // # Safety: the first write is at the block's last byte. The second is
+    // past it, and none is claimed for it.
+    unsafe {
+        let p = r as *u8
+        for at in [0, 4095, 4096] {
+            p[at] = 5
+            print("{at}: {p[at] as int}")
+        }
+    }
+}

@@ -1,0 +1,12 @@
+fn main() {
+    let r = region()
+    // # Safety: every access is inside the region's own block, and aligned.
+    unsafe {
+        let p = r as *u8
+        p[40] = 1
+        let q = r as *i64
+        print("{q[1]} {q as u64 == p as u64}")
+        q[1] = 77
+        print("{p[8] as int} {q[1]} {p[40] as int}")
+    }
+}

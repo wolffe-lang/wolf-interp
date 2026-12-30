@@ -1,0 +1,10 @@
+fn main() {
+    // # Safety: none is claimed; the region is gone at the read.
+    unsafe {
+        let p = region r {
+            let xs = [1, 2]
+            r as *u8
+        }
+        print("{p[0] as int}")
+    }
+}

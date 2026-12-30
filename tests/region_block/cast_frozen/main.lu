@@ -1,0 +1,11 @@
+fn main() {
+    let r = region()
+    // # Safety: a read of the region's own block.
+    unsafe {
+        let f = freeze r
+        let p = f as *u8
+        print("{p[0] as int}")
+        p[0] = 1
+        print("wrote")
+    }
+}

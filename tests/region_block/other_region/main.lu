@@ -1,0 +1,10 @@
+fn main() {
+    let r = region()
+    let s = region()
+    // # Safety: none is claimed; the block is s's.
+    unsafe {
+        let p = s as *u8
+        let v = borrow r from p
+        print("{v as int}")
+    }
+}

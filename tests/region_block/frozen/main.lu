@@ -1,0 +1,12 @@
+fn main() {
+    let r = region()
+    // # Safety: none is claimed for the write after the freeze.
+    unsafe {
+        let p = r as *u8
+        p[0] = 5
+        let f = freeze r
+        print("{p[0] as int}")
+        p[0] = 6
+        print("wrote")
+    }
+}

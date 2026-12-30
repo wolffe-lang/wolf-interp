@@ -1,0 +1,16 @@
+fn main() {
+    // # Safety: a read of the inner region's block after the outer froze.
+    unsafe {
+        let p = region outer {
+            region inner {
+                let q = inner as *u8
+                q[0] = 4
+            }
+            let q = outer as *u8
+            q[0] = 5
+            print("{q[0] as int}")
+            q
+        }
+        print("{p[4095] as int}")
+    }
+}

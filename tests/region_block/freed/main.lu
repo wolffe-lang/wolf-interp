@@ -1,0 +1,11 @@
+import c "stdlib.h"
+
+fn main() {
+    let r = region()
+    // # Safety: none is claimed; the block is no C allocation.
+    unsafe {
+        let p = r as *u8
+        c.free(p)
+        print("freed")
+    }
+}

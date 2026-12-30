@@ -1,0 +1,10 @@
+fn main() {
+    let r = region()
+    // # Safety: p is r's own base, live for the whole block.
+    unsafe {
+        let p = r as *u8
+        p[0] = 5
+        let _v = borrow r from p
+        print("{p[0] as int}")
+    }
+}

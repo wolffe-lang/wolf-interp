@@ -1,0 +1,5 @@
+fn main() {
+    let r = region()
+    let p = r as *u8
+    print("made")
+}
