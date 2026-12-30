@@ -1,0 +1,11 @@
+import c "stdlib.h"
+
+fn main() {
+    // The address is in no block: five past the end of the first.
+    unsafe {
+        let base = c.calloc(200000, 1) as u64
+        let next = c.calloc(8, 1) as u64
+        let p = (base + 200005) as *u8
+        print("{next > base} {p[0] as int}")
+    }
+}

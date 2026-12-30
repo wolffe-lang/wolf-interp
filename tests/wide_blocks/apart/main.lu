@@ -1,0 +1,25 @@
+import c "stdlib.h"
+
+fn main() {
+    // # Safety: both blocks are zeroed and 200,000 bytes long, and every
+    // offset is inside of its own.
+    unsafe {
+        let first = c.calloc(200000, 1) as u64
+        let second = c.calloc(200000, 1) as u64
+        for at in [0, 65536, 131072, 199999] {
+            let p = (first + at as u64) as *u8
+            p[0] = 1
+        }
+        for at in [0, 65536, 131072, 199999] {
+            let q = (second + at as u64) as *u8
+            print("{at}: {q[0] as int}")
+            q[0] = 2
+        }
+        for at in [0, 65536, 131072, 199999] {
+            let p = (first + at as u64) as *u8
+            print("{at}: {p[0] as int}")
+        }
+        c.free(first as *u8)
+        c.free(second as *u8)
+    }
+}

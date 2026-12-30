@@ -1,0 +1,15 @@
+import c "stdlib.h"
+
+fn main() {
+    // # Safety: calloc gives null or a zeroed block of this size, and each
+    // offset is inside of it.
+    unsafe {
+        let base = c.calloc(200000, 1) as u64
+        for at in [0, 65535, 65536, 131072, 199999] {
+            let p = (base + at as u64) as *u8
+            p[0] = 7
+            print("{at}: {p[0] as int}")
+        }
+        c.free(base as *u8)
+    }
+}

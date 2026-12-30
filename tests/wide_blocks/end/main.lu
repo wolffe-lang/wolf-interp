@@ -1,0 +1,13 @@
+import c "stdlib.h"
+
+fn main() {
+    // # Safety: a pointer one past the end is made and compared, never read.
+    unsafe {
+        let base = c.calloc(65536, 1) as u64
+        let next = c.calloc(8, 1) as u64
+        let end = (base + 65536) as *u8
+        print("{end as u64 == base + 65536} {end as u64 == next}")
+        c.free(base as *u8)
+        c.free(next as *u8)
+    }
+}
