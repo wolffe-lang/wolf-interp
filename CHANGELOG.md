@@ -81,6 +81,13 @@ module's own name needs an import, as in the compiler (E0301), and
 `view.Mark.Warm(1)` builds a variant through its module. A trace names the
 module of a function it calls: ``call `view.number` ``.
 
+A struct whose fields are all scalars is charged to no region (#431). Each
+literal, copy and copied-out value took a header and its fields from the region
+that was current, 64 bytes for two fields, so a function that returned a small
+struct used up its caller's cap, and a turn paid for what it pushed into a list
+of another region. The compiler's machines charge nothing for these. A struct
+that holds a list, a `str` or anything else with storage is charged as before.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
