@@ -11,5 +11,5 @@ message:   write of 1 byte(s) at alloc#0[16], which holds 8
 access:    `p[16] = 1`
 tag from:  `c.malloc(8)`
 tree:
-  alloc#0 `c.malloc(8)` 8 byte(s), live, owned by region #0
+  alloc#0 `c.malloc(8)` 8 byte(s), live
     tag#0 c.malloc(8)#root Active exposed

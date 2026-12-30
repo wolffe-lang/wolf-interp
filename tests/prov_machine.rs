@@ -263,7 +263,7 @@ fn main() -> !int {
     // the same write merely Disables the tag.
     let span = wolf_interp::diag::Span::new(0, 1);
     let mut prov = Provenance::new();
-    let root = prov.host_alloc(4, 0, span);
+    let root = prov.host_alloc(4, span);
     prov.init_range(root, 4);
     let (Some(alloc), Prov::Tag(root_tag)) = (root.alloc, root.prov) else {
         panic!("a host allocation carries a root tag: {root:?}")

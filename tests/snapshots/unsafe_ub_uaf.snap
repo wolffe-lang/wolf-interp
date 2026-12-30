@@ -11,5 +11,5 @@ message:   read through tag#0 (c.malloc(8)#root), which is Disabled at alloc#0[0
 access:    `p[0]`
 tag from:  `c.malloc(8)`
 tree:
-  alloc#0 `c.malloc(8)` 8 byte(s), FREED, owned by region #0
+  alloc#0 `c.malloc(8)` 8 byte(s), FREED
     tag#0 c.malloc(8)#root Disabled exposed

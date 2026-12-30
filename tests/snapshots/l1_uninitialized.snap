@@ -11,5 +11,5 @@ message:   read of alloc#0[0], which nothing has written
 access:    `p[0]`
 tag from:  `c.malloc(8)`
 tree:
-  alloc#0 `c.malloc(8)` 8 byte(s), live, owned by region #0
+  alloc#0 `c.malloc(8)` 8 byte(s), live
     tag#0 c.malloc(8)#root Active exposed

@@ -5,7 +5,7 @@
 //! states the obligation — "`ptr` addresses a live allocation wholly inside
 //! region `r`'s footprint" — and states where the UB lands: "at the *door*, not
 //! later — the safe tier stays safe by construction". The allocation below
-//! belongs to the ambient program region, not to `r`. O6 is the entitlement
+//! is C's and lies in no region, so not in `r`. O6 is the entitlement
 //! this buys: safe code *after* the door keeps O1–O4 and re-checks nothing.
 
 import c "stdlib.h"

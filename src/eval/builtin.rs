@@ -486,10 +486,9 @@ pub fn ambient(name: &str) -> Option<Value> {
 /// claims. `docs/approximation-contract.md` §8 is the contract; the set is
 /// deliberately small, and a C name outside it is `unsupported`, never guessed.
 ///
-/// `[mem.boundary.ffi]` is what makes the ownership honest: "a C call executes
-/// against an implicit region borrowed for the call's extent", so a host
-/// allocation is owned by the region that was current when it was made, and
-/// `[mem.prov.region]` then decides what a region free does to it (§7/P4).
+/// A block from the C allocator is C's until `c.free`: no region owns it,
+/// whichever was current at the call (wolf-interp#487). The region that
+/// `[mem.boundary.ffi]` lends a C call lasts for the call.
 /// `[mem.prov.expose]`'s "wildcard pointers from FFI behave as exposed" is why
 /// the root tag is exposed the moment it exists.
 #[must_use]
@@ -3036,8 +3035,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             } else {
                 c_size(&args, name)?
             };
-            let region = machine.current_region();
-            let ptr = machine.prov().host_alloc(size, region, span);
+            let ptr = machine.prov().host_alloc(size, span);
             if name == "c.calloc" {
                 // `calloc` zeroes, which is *observable* here: §7/L1 is a read
                 // of memory nothing wrote, and calloc wrote.

@@ -11,5 +11,5 @@ message:   `read_volatile` of a 4-byte pointee at address 0x10002, which is not 
 access:    `q.read_volatile()`
 tag from:  `c.calloc(1, 16)`
 tree:
-  alloc#0 `c.malloc(16)` 16 byte(s), live, owned by region #0
+  alloc#0 `c.malloc(16)` 16 byte(s), live
     tag#0 c.malloc(16)#root Active exposed

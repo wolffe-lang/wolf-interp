@@ -577,9 +577,8 @@ impl fmt::Display for RawPtr {
 /// Where an allocation came from — which decides who kills it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
-    /// A `c.malloc` allocation. `[mem.boundary.ffi]` says "a C call executes
-    /// against an implicit region borrowed for the call's extent", so it is
-    /// still *owned* by the region that was current — see `owner`.
+    /// A `c.malloc` allocation: C's until `c.free`. No region owns it
+    /// (wolf-interp#487).
     HostC,
     /// The block a region's own base points at (`r as *T`), which the region
     /// owns: see [`Provenance::region_block`].
@@ -859,11 +858,11 @@ impl Provenance {
     /// says "wildcard pointers from FFI behave as exposed" and a malloc result
     /// is exactly that — the wolf side receives a pointer the C library also
     /// holds.
-    pub fn host_alloc(&mut self, size: usize, owner: RegionId, span: Span) -> RawPtr {
+    pub fn host_alloc(&mut self, size: usize, span: Span) -> RawPtr {
         let id = self.new_alloc(
             size,
             Origin::HostC,
-            Some(owner),
+            None,
             format!("c.malloc({size})"),
             span,
             Perm::Active,
@@ -874,8 +873,7 @@ impl Provenance {
             self,
             Rule::BoundaryFfi,
             span,
-            "alloc#{id}: {size} byte(s) from the C heap, owned by region #{owner} for the \
-                 call's extent; root tag#{root} exposed"
+            "alloc#{id}: {size} byte(s) from the C heap, in no region; root tag#{root} exposed"
         );
         RawPtr {
             alloc: Some(id),
@@ -2015,11 +2013,36 @@ mod tests {
         Span::new(0, 1)
     }
 
-    /// A four-byte host allocation whose bytes are already written, so a test
-    /// about the *tag tree* is not also a test about §7/L1.
+    /// An allocation that region `owner` owns, its root exposed as C's are. No
+    /// size but a block's own can come from a program ([`REGION_BLOCK_SIZE`]).
+    fn region_alloc(prov: &mut Provenance, size: usize, owner: RegionId) -> RawPtr {
+        let label = format!("region({size})");
+        let id = prov.new_alloc(
+            size,
+            Origin::Region,
+            Some(owner),
+            label,
+            span(),
+            Perm::Active,
+        );
+        let root = prov.allocs[id].root;
+        prov.allocs[id].exposed.push(root);
+        RawPtr {
+            alloc: Some(id),
+            offset: 0,
+            prov: Prov::Tag(root),
+            elem: 1,
+            signed: false,
+            kind: Pointee::Other,
+            strukt: None,
+        }
+    }
+
+    /// A four-byte allocation of region 0 whose bytes are already written, so a
+    /// test about the *tag tree* is not also a test about §7/L1.
     fn machine() -> (Provenance, RawPtr) {
         let mut prov = Provenance::new();
-        let ptr = prov.host_alloc(4, 0, span());
+        let ptr = region_alloc(&mut prov, 4, 0);
         prov.init_range(ptr, 4);
         prov.take_notes();
         (prov, ptr)
@@ -2254,7 +2277,7 @@ mod tests {
     fn region_composition_disables_and_freezes_whole_trees() {
         // `[mem.prov.region]`, both halves.
         let mut prov = Provenance::new();
-        let ptr = prov.host_alloc(2, 7, span());
+        let ptr = region_alloc(&mut prov, 2, 7);
         let Prov::Tag(root) = ptr.prov else {
             unreachable!()
         };
@@ -2266,7 +2289,7 @@ mod tests {
         assert_eq!(write.row, UbRow::P2);
 
         let mut prov = Provenance::new();
-        let ptr = prov.host_alloc(2, 7, span());
+        let ptr = region_alloc(&mut prov, 2, 7);
         let Prov::Tag(root) = ptr.prov else {
             unreachable!()
         };
@@ -2293,7 +2316,7 @@ mod tests {
         // A *fresh* allocation is uninitialized; `machine()` writes its bytes,
         // so L1 needs one that has not been through it.
         let mut fresh = Provenance::new();
-        let untouched = fresh.host_alloc(4, 0, span());
+        let untouched = fresh.host_alloc(4, span());
         assert_eq!(
             fresh
                 .access(untouched, 1, AccessKind::Read, span())
@@ -2325,8 +2348,8 @@ mod tests {
     #[test]
     fn the_address_space_round_trips_and_stops_at_the_allocation() {
         let mut prov = Provenance::new();
-        let a = prov.host_alloc(8, 0, span());
-        let b = prov.host_alloc(8, 0, span());
+        let a = prov.host_alloc(8, span());
+        let b = prov.host_alloc(8, span());
         assert_ne!(prov.address_of(a), prov.address_of(b));
         assert_eq!(prov.resolve_address(prov.address_of(a)), Some((0, 0)));
         let inside = RawPtr { offset: 5, ..a };
@@ -2348,7 +2371,7 @@ mod tests {
         let mut prov = Provenance::new();
         let blocks: Vec<RawPtr> = sizes
             .iter()
-            .map(|size| prov.host_alloc(*size, 0, span()))
+            .map(|size| prov.host_alloc(*size, span()))
             .collect();
         let mut reached = 0;
         for (number, (ptr, size)) in blocks.iter().zip(sizes).enumerate() {
@@ -2479,6 +2502,22 @@ mod tests {
     }
 
     #[test]
+    fn no_regions_end_or_freeze_reaches_a_block_of_cs() {
+        let mut prov = Provenance::new();
+        let ptr = prov.host_alloc(4, span());
+        assert_eq!(prov.alloc(0).expect("an alloc").owner, None);
+        prov.region_frozen(&[0, 1], span());
+        assert_eq!(prov.access(ptr, 4, AccessKind::Write, span()), Ok(()));
+        prov.region_freed(&[0, 1], span());
+        assert_eq!(prov.access(ptr, 4, AccessKind::Read, span()), Ok(()));
+        assert!(prov.host_free(ptr, span()));
+        let found = prov
+            .access(ptr, 1, AccessKind::Read, span())
+            .expect_err("C freed it");
+        assert_eq!(found.row, UbRow::P1);
+    }
+
+    #[test]
     fn a_raw_pointers_tag_outlives_every_prune() {
         // A tag a pointer value carries is reachable, although no place names
         // it.
@@ -2588,8 +2627,10 @@ mod tests {
         }
     }
 
-    /// Random borrows, accesses of one to three bytes, exposures, protected
-    /// tags and a freeze. `deep` makes chains of them, not bushes.
+    /// Random borrows, accesses of one to three bytes, exposures and protected
+    /// tags. Every other run has a region's block, which freezes and ends with
+    /// its region; the rest have a block of C's. `deep` makes chains of borrows,
+    /// not bushes.
     fn answers_as_the_table_says(mut seed: u64, deep: bool) {
         let mut below = |n: usize| {
             seed ^= seed << 13;
@@ -2600,7 +2641,15 @@ mod tests {
         let borrows = if deep { 20 } else { 14 };
         let mut refused = 0;
         for run in 0..300 {
-            let (mut prov, root) = machine();
+            let regions = run % 2 == 0;
+            let (mut prov, root) = if regions {
+                machine()
+            } else {
+                let mut prov = Provenance::new();
+                let ptr = prov.host_alloc(4, span());
+                prov.init_range(ptr, 4);
+                (prov, ptr)
+            };
             let mut table = Table::new();
             let mut pointers = vec![root];
             let (mut protected, mut exposed) = (Vec::new(), vec![0]);
@@ -2613,7 +2662,7 @@ mod tests {
                     below(last + 1)
                 };
                 let mut ptr = pointers[nth];
-                if step == freeze_at {
+                if regions && step == freeze_at {
                     prov.region_frozen(&[0], span());
                     for state in table.perms.iter_mut().flatten() {
                         if *state != Perm::Disabled {
@@ -2695,13 +2744,21 @@ mod tests {
             }
             // Every tag there is dies with the allocation. One made later is
             // new, and the root refuses for it.
-            assert!(prov.host_free(root, span()));
+            if regions {
+                prov.region_freed(&[0], span());
+            } else {
+                assert!(prov.host_free(root, span()));
+            }
             let late = child(&mut prov, 0, RetagKind::Mutable, false);
             assert_eq!(perm(&prov, 0), Perm::Disabled);
             assert_eq!(perm(&prov, pointers.len()), Perm::Reserved);
             let told = Err((Perm::Disabled, false, 0, 0));
             let found = prov.access(late, 1, AccessKind::Read, span());
-            assert!(agree(&found, &told, AccessKind::Read), "{found:?}");
+            if regions {
+                assert_eq!(found.expect_err("its region ended").row, UbRow::P4);
+            } else {
+                assert!(agree(&found, &told, AccessKind::Read), "{found:?}");
+            }
         }
         assert!(refused > 10_000, "{refused} accesses refused");
     }
@@ -2719,7 +2776,7 @@ mod tests {
         // 64 KiB of states.
         let size = 64 << 10;
         let mut prov = Provenance::new();
-        let ptr = prov.host_alloc(size, 0, span());
+        let ptr = prov.host_alloc(size, span());
         for _ in 0..100 {
             let borrow = child(&mut prov, 0, RetagKind::Mutable, false);
             assert_eq!(prov.access(borrow, 1, AccessKind::Write, span()), Ok(()));

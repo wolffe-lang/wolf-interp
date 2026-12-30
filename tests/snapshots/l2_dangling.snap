@@ -11,5 +11,5 @@ message:   read through an exposed pointer into alloc#0, which was freed
 access:    `q[0]`
 tag from:  `c.malloc(8)`
 tree:
-  alloc#0 `c.malloc(8)` 8 byte(s), FREED, owned by region #0
+  alloc#0 `c.malloc(8)` 8 byte(s), FREED
     tag#0 c.malloc(8)#root Disabled exposed
