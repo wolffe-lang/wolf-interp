@@ -301,7 +301,9 @@ carry the region charged at their allocation site (`Value::Struct::home`;
 `[mem.model.alloc]` lands in the current region), and `write_path` refuses a
 write whose path passes through a container homed in a `Frozen` region. That is
 the value-path half of the check the granule paths always ran, and it faults
-`region-fault [mem.region.freeze.1]` before anything is mutated. Reads stay
+`region-fault [mem.region.freeze.1]` before anything is mutated. A struct whose
+fields are all scalars reaches no storage and carries no region
+(`[mem.region.scalar]`); §6.15 says what that means for the ledger. Reads stay
 legal forever. Rebinding the *binding* stays legal too, since it replaces what
 the binding holds and touches no frozen storage.
 `tests/faults/region_freeze_value_write.lu` and its twin
@@ -730,13 +732,13 @@ arena (`src/eval/region.rs::ledger`):
 | charge | model |
 |---|---|
 | grain | every charge rounds up to **16 bytes** |
-| allocation header | **32 bytes**, on every allocation site |
-| value slot | **16 bytes** per struct field or container element |
+| allocation header | **32 bytes**, on every allocation site; a struct of scalars is none |
+| value slot | **16 bytes** per field of a struct that reaches storage, or container element |
 | `str` payload | its UTF-8 length in bytes |
 | container capacity | powers of two from **4** slots up, this machine's own growth policy — not Rust's `Vec` |
 | growth | a capacity step charges the **whole new buffer**; the abandoned one is never discharged |
 
-Two consequences worth stating out loud:
+Three consequences worth stating out loud:
 
 1. It is a high-water accounting, not an occupancy one. It answers "how
    much storage has this region been asked for", which is the monotone
@@ -752,6 +754,14 @@ Two consequences worth stating out loud:
    words anticipate it: "programs must not read this clause as `str` never
    charges". The two witnesses print relation *booleans* so the three lanes
    compare where they agree.
+3. A struct whose fields are all scalars charges nothing, whether it is a
+   literal, a copy or a value copied out of a region. Its words are its own
+   wherever it is held (`[mem.region.scalar]`), and `[mem.model.alloc]` makes
+   it no site for the ledger's rules. In a list it takes the list's slots,
+   which the list's own region pays for. Through lupin 0.1.64 each one charged a
+   header and its fields to the region that was current, so a cap could be
+   spent on values that take no storage on the compiler's machines
+   (wolf-interp#431). A trace still names each literal as one.
 
 `live_region_bytes()`'s granularity here is the exact charge: the sum of every
 unfreed named region's ledger. The process-root arena is never counted
