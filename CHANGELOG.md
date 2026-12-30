@@ -91,6 +91,11 @@ A pool now pays for each new slot and a map for each new entry, out of the
 region it was made in; lupin charged neither for growing, so a cap on a pool or
 a map of numbers never held.
 
+A C block of 65,536 bytes or more no longer shares addresses with the blocks
+after it (#497). An address in such a block, made from an integer, was refused
+as nobody's, or was another block's, and a write through it went there without
+a word.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
