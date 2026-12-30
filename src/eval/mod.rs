@@ -3628,7 +3628,7 @@ impl Machine {
                 let home = self.allocate_into(
                     into,
                     span,
-                    &format!("a copied-out `{name}`"),
+                    &format!("a copied-out `{}`", crate::twins::shown(&name)),
                     region::ledger::alloc_bytes(copied.len() as u64),
                 )?;
                 // `[mem.region.scalar]` (#276): a scalar-only copy names no
@@ -5994,7 +5994,7 @@ impl Machine {
                     Some(_) => Some(self.allocate_into(
                         into,
                         span,
-                        &format!("a plain store's copy of `{name}`"),
+                        &format!("a plain store's copy of `{}`", crate::twins::shown(&name)),
                         region::ledger::alloc_bytes(copied.len() as u64),
                     )?),
                     None => None,
