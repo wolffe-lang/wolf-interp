@@ -96,10 +96,10 @@ fn two_names_in_one_file_still_report_the_same_e0306() {
     let stderr = String::from_utf8(out.stderr).expect("diagnostic text");
     assert!(
         stderr.replace('\\', "/").contains(concat!(
-            "E0306: `view` is already bound to the module at `./view`; ",
-            "this import names `./lib/view` — module identity is the full path ",
+            "E0306: `view` is already bound to the module at `./lib/view`; ",
+            "this import names `./view` — module identity is the full path ",
             "(#39), so give one side its own name with `use … as` ",
-            "[gram.item.use] at 2:9"
+            "[gram.item.use] at 2:5"
         )),
         "{stderr}"
     );

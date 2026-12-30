@@ -1,5 +1,5 @@
-use view
 use lib.view
+use view
 
 fn main() {
     print("{view.number()}")
