@@ -503,14 +503,11 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
         false,
     )];
     let mut loaded: Vec<String> = Vec::new();
-    // #39 (module identity is the FULL path): every binding's resolved
-    // directory, program-wide. Two `use` decls binding the same name to
-    // DIFFERENT directories used to single-bind silently — the first won and
-    // the second's calls answered through the wrong module. That is an
-    // honest error now (the compiler's E0306 shape; `use … as` is the fix
-    // the message names). Same name to the SAME directory stays legal: `use`
-    // is file-scoped upstream, and two files importing one module is the
-    // ordinary case.
+    // #39 (module identity is the FULL path): the directory of every module
+    // key, program-wide. A key is the name the first file to import the
+    // directory gave it. A later file whose name for a directory is already
+    // another one's key is rewritten to a key of its own ([`rebind`],
+    // wolf-interp#485); one file that gives two directories one name is E0306.
     let mut resolved: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut selections = Vec::new();
 
@@ -524,125 +521,33 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
             }
             loaded.push(name.clone());
 
-            let module = load_module(&name, &dir, entry.as_deref(), &mut program.files, from_std)?;
+            let mut module =
+                load_module(&name, &dir, entry.as_deref(), &mut program.files, from_std)?;
+            let targets: Vec<Option<Import>> = module
+                .use_paths
+                .iter()
+                .map(|(bound, segments)| import(bound, segments, &package_root, std_root))
+                .collect();
+            if rebind(&mut module, &targets, &mut resolved)? {
+                // In the same order: `targets` still stands beside the names.
+                recollect(&mut module);
+            }
             let mut queued: Vec<String> = Vec::new();
-            let mut claim =
-                |bound: &str, candidate: &Path, module: &Module| -> Result<(), LoadError> {
-                    match resolved.get(bound) {
-                        None => {
-                            resolved.insert(bound.to_owned(), candidate.to_path_buf());
-                            Ok(())
-                        }
-                        Some(first) if same_dir(first, candidate) => Ok(()),
-                        Some(first) => {
-                            // The later decl's own span, from this module's scopes.
-                            let (span, file) = module
-                                .scopes
-                                .iter()
-                                .flat_map(|scope| {
-                                    scope
-                                        .uses
-                                        .iter()
-                                        .filter(|used| used.name == bound)
-                                        .map(|used| (used.name_span, scope.file.clone()))
-                                })
-                                .next_back()
-                                .unwrap_or((Span::new(0, 0), module.name.clone()));
-                            Err(LoadError::Syntax {
-                                file,
-                                diag: Box::new(Diag::new(
-                                    "E0306",
-                                    span,
-                                    "gram.item.use",
-                                    format!(
-                                        "`{bound}` is already bound to the module at `{}`; this \
-                                 import names `{}` — module identity is the full path \
-                                 (#39), so give one side its own name with `use … as`",
-                                        first.display(),
-                                        candidate.display()
-                                    ),
-                                )),
-                            })
-                        }
-                    }
+            for (index, (target, (bound, _))) in
+                targets.into_iter().zip(&module.use_paths).enumerate()
+            {
+                let Some(target) = target else { continue };
+                let key = match &target.item {
+                    None => bound.clone(),
+                    // The owner is named in no file: any key will do.
+                    Some(_) => claim(&target, &mut resolved),
                 };
-            for (index, (bound, segments)) in module.use_paths.iter().enumerate() {
-                // `use std.X[.Y]` against a configured root: `<root>/X[/Y]/`.
-                if let Some(root) = std_root
-                    && segments.len() >= 2
-                    && segments[0] == "std"
-                {
-                    let mut candidate = root.to_path_buf();
-                    for segment in &segments[1..] {
-                        candidate.push(segment);
-                    }
-                    if candidate.is_dir() {
-                        claim(bound, &candidate, &module)?;
-                        if !loaded.contains(bound) && !queued.contains(bound) {
-                            queue.push((bound.clone(), candidate, None, true));
-                            queued.push(bound.clone());
-                        }
-                        continue;
-                    }
+                if !loaded.contains(&key) && !queued.contains(&key) {
+                    queue.push((key.clone(), target.dir, None, target.from_std));
+                    queued.push(key.clone());
                 }
-                // #39: a dotted `use` names the directory at its FULL path —
-                // `use fmt.float` is `<package root>/fmt/float`, and two leaves
-                // spelled `float` coexist under distinct bound names. The flat
-                // `<package root>/<bound>` spelling stays as the fallback, which
-                // keeps single-segment imports and flat mirrors working
-                // unchanged.
-                let mut full = package_root.clone();
-                for segment in segments {
-                    full.push(segment);
-                }
-                // An alias names the directory its path spells, one segment
-                // or more (`use math as renamed`, wolf-interp#299): the bound
-                // name is not a directory of its own.
-                let aliased = segments.last().is_some_and(|last| last != bound);
-                if (segments.len() >= 2 || aliased) && full.is_dir() {
-                    claim(bound, &full, &module)?;
-                    if !loaded.contains(bound) && !queued.contains(bound) {
-                        queue.push((bound.clone(), full, None, false));
-                        queued.push(bound.clone());
-                    }
-                    continue;
-                }
-                // A complete directory path wins. Only a final *item* may
-                // instead require loading its parent, including for a
-                // grouped or renamed import. Never treat the bound alias
-                // as a directory when the source path selected a function.
-                if let Some((item, prefix)) = segments.split_last()
-                    && !prefix.is_empty()
-                    && prefix != ["std"]
-                {
-                    let is_std = prefix[0] == "std";
-                    let mut parent = if is_std {
-                        let Some(root) = std_root else { continue };
-                        root.to_path_buf()
-                    } else {
-                        package_root.clone()
-                    };
-                    for part in &prefix[usize::from(is_std)..] {
-                        parent.push(part);
-                    }
-                    if parent.is_dir() {
-                        let owner = prefix.join(".");
-                        claim(&owner, &parent, &module)?;
-                        if !loaded.contains(&owner) && !queued.contains(&owner) {
-                            queue.push((owner.clone(), parent, None, is_std));
-                            queued.push(owner.clone());
-                        }
-                        selections.push((name.clone(), index, owner, item.clone()));
-                        continue;
-                    }
-                }
-                let candidate = package_root.join(bound);
-                if candidate.is_dir() {
-                    claim(bound, &candidate, &module)?;
-                    if !loaded.contains(bound) && !queued.contains(bound) {
-                        queue.push((bound.clone(), candidate, None, false));
-                        queued.push(bound.clone());
-                    }
+                if let Some(item) = target.item {
+                    selections.push((name.clone(), index, key, item));
                 }
             }
             // The heads of dotted `use` paths (`std` in `use std.prelude`) sit in
@@ -650,7 +555,16 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
             // directory by that name is still a module of this program.
             for used in &module.uses {
                 let candidate = package_root.join(used);
-                if candidate.is_dir() && !loaded.contains(used) && !queued.contains(used) {
+                if candidate.is_dir()
+                    && !loaded.contains(used)
+                    && !queued.contains(used)
+                    && same_dir(
+                        resolved
+                            .entry(used.clone())
+                            .or_insert_with(|| candidate.clone()),
+                        &candidate,
+                    )
+                {
                     queue.push((used.clone(), candidate, None, false));
                     queued.push(used.clone());
                 }
@@ -722,6 +636,156 @@ pub fn load_with(entry: &Path, std_root: Option<&Path>) -> Result<Program, LoadE
         }
     }
     Ok(program)
+}
+
+/// What one `use` names: a module's directory, and the item of it when the
+/// path went one segment further.
+struct Import {
+    /// The key the module gets if no other directory has it.
+    name: String,
+    /// The path that names the directory, dotted.
+    path: String,
+    dir: PathBuf,
+    from_std: bool,
+    item: Option<String>,
+}
+
+/// The directory a `use` path names, if there is one. A complete directory
+/// path wins; only a final item may instead name its parent.
+fn import(
+    bound: &str,
+    segments: &[String],
+    package_root: &Path,
+    std_root: Option<&Path>,
+) -> Option<Import> {
+    let module = |dir: PathBuf, from_std: bool| Import {
+        name: bound.to_owned(),
+        path: segments.join("."),
+        dir,
+        from_std,
+        item: None,
+    };
+    // `use std.X[.Y]` against a configured root: `<root>/X[/Y]/`.
+    if let Some(root) = std_root
+        && segments.len() >= 2
+        && segments[0] == "std"
+    {
+        let dir = segments[1..]
+            .iter()
+            .fold(root.to_path_buf(), |dir, segment| dir.join(segment));
+        if dir.is_dir() {
+            return Some(module(dir, true));
+        }
+    }
+    // #39: a dotted `use` names the directory at its FULL path — `use
+    // fmt.float` is `<package root>/fmt/float`. The flat `<package
+    // root>/<bound>` spelling stays as the fallback, which keeps
+    // single-segment imports and flat mirrors working unchanged.
+    let full = segments
+        .iter()
+        .fold(package_root.to_path_buf(), |dir, segment| dir.join(segment));
+    // An alias names the directory its path spells, one segment or more
+    // (`use math as renamed`, wolf-interp#299): the bound name is not a
+    // directory of its own.
+    let aliased = segments.last().is_some_and(|last| last != bound);
+    if (segments.len() >= 2 || aliased) && full.is_dir() {
+        return Some(module(full, false));
+    }
+    // Never treat the bound alias as a directory when the source path
+    // selected a function.
+    if let Some((item, prefix)) = segments.split_last()
+        && !prefix.is_empty()
+        && prefix != ["std"]
+    {
+        let from_std = prefix[0] == "std";
+        let root = if from_std { std_root? } else { package_root };
+        let dir = prefix[usize::from(from_std)..]
+            .iter()
+            .fold(root.to_path_buf(), |dir, segment| dir.join(segment));
+        if dir.is_dir() {
+            let path = prefix.join(".");
+            return Some(Import {
+                name: path.clone(),
+                path,
+                dir,
+                from_std,
+                item: Some(item.clone()),
+            });
+        }
+    }
+    let flat = package_root.join(bound);
+    flat.is_dir().then(|| module(flat, false))
+}
+
+/// The key of the import's module: its name, or, where another directory has
+/// that, its whole path, or the directory itself.
+fn claim(import: &Import, resolved: &mut BTreeMap<String, PathBuf>) -> String {
+    let dir = crate::slash_path(&import.dir);
+    let key = [&import.name, &import.path, &dir]
+        .into_iter()
+        .find(|key| {
+            resolved
+                .get(*key)
+                .is_none_or(|held| same_dir(held, &import.dir))
+        })
+        .unwrap_or(&dir)
+        .clone();
+    resolved
+        .entry(key.clone())
+        .or_insert_with(|| import.dir.clone());
+    key
+}
+
+/// Gives every module this one's files import its key, and rewrites a file
+/// whose own name for one is another module's key. Answers whether any was.
+///
+/// # Errors
+///
+/// E0306: one file gives two directories the same name.
+fn rebind(
+    module: &mut Module,
+    targets: &[Option<Import>],
+    resolved: &mut BTreeMap<String, PathBuf>,
+) -> Result<bool, LoadError> {
+    let mut targets = targets.iter();
+    let mut changed = false;
+    for (scope, unit) in module.scopes.iter().zip(&mut module.units) {
+        let mut here: BTreeMap<&str, &Path> = BTreeMap::new();
+        let mut keys: BTreeMap<String, String> = BTreeMap::new();
+        for (used, target) in scope.uses.iter().zip(&mut targets) {
+            let Some(target) = target.as_ref().filter(|target| target.item.is_none()) else {
+                continue;
+            };
+            let first = *here.entry(&used.name).or_insert(&target.dir);
+            if !same_dir(first, &target.dir) {
+                return Err(LoadError::Syntax {
+                    file: scope.file.clone(),
+                    diag: Box::new(Diag::new(
+                        "E0306",
+                        used.name_span,
+                        "gram.item.use",
+                        format!(
+                            "`{}` is already bound to the module at `{}`; this import names \
+                             `{}` — module identity is the full path (#39), so give one side \
+                             its own name with `use … as`",
+                            used.name,
+                            first.display(),
+                            target.dir.display()
+                        ),
+                    )),
+                });
+            }
+            let key = claim(target, resolved);
+            if key != used.name {
+                keys.insert(used.name.clone(), key);
+            }
+        }
+        if !keys.is_empty() {
+            crate::rebind::rebind(&mut unit.unit, &keys);
+            changed = true;
+        }
+    }
+    Ok(changed)
 }
 
 /// `[type.err.alias.qualified]` across a module boundary (wolf-interp#302):

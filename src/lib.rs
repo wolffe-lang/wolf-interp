@@ -52,6 +52,7 @@ pub mod patnames;
 pub mod phase;
 pub mod protocol;
 pub mod rawops;
+pub(crate) mod rebind;
 pub mod recursion;
 pub mod rowinfer;
 pub mod rowmatch;
