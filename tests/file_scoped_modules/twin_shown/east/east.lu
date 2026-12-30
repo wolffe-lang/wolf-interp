@@ -1,0 +1,4 @@
+pub struct Crate {
+    pub ns: List[int],
+    pub n: int,
+}

@@ -1,0 +1,12 @@
+use east
+use west
+
+fn main() {
+    let other = east.Crate { ns: [2], n: 1 }
+    region small(cap: 120) {
+        let kept = copy region inner {
+            west.Crate { ns: [1] }
+        }
+        print("{kept.ns.len + other.n}")
+    }
+}

@@ -112,6 +112,15 @@ fn a_local_with_the_imports_name_stays_a_local() {
     runs("locals", "1 239\n", false);
 }
 
+/// What tells two `Crate`s apart is the machine's own, not the reader's.
+#[test]
+fn a_message_names_a_type_as_the_program_does() {
+    let out = invoke("twin_shown", &["run", "main.lu"]);
+    let said = String::from_utf8(out.stderr).expect("diagnostic text");
+    println!("485 witness twin_shown: {said}");
+    assert!(said.contains("a copied-out `Crate` would charge"), "{said}");
+}
+
 #[test]
 fn a_variant_is_built_through_its_module() {
     runs("module_enum", "0 7\n", false);
