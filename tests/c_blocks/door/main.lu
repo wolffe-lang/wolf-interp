@@ -1,0 +1,13 @@
+import c "stdlib.h"
+
+fn main() {
+    region r {
+        // # Safety: none is claimed; the block is C's.
+        unsafe {
+            let p = c.calloc(8, 1) as *u8
+            let v = borrow r from p
+            print("{v as int}")
+            c.free(p)
+        }
+    }
+}

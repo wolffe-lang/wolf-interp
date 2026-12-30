@@ -1,0 +1,13 @@
+import c "stdlib.h"
+
+fn main() {
+    let r = region()
+    // # Safety: a zeroed block of C's, freed once, after the last use.
+    unsafe {
+        let p = in r { c.calloc(8, 1) as *u8 }
+        let _f = freeze r
+        p[0] = 4
+        print("{p[0] as int}")
+        c.free(p)
+    }
+}

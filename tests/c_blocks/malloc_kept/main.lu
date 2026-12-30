@@ -1,0 +1,16 @@
+import c "stdlib.h"
+
+fn main() {
+    // # Safety: malloc's bytes are written before they are read, and the block
+    // is freed once, after the last use.
+    unsafe {
+        let p = region turn {
+            let inner = c.malloc(8) as *u8
+            c.memset(inner, 5, 8)
+            inner
+        }
+        p[7] = 6
+        print("{p[0] as int} {p[7] as int}")
+        c.free(p)
+    }
+}

@@ -1,0 +1,15 @@
+import c "stdlib.h"
+
+fn main() {
+    var billed = 1
+    region r(cap: 64) {
+        // # Safety: a zeroed block of C's, freed once, after the last use.
+        unsafe {
+            let p = c.calloc(1000, 1) as *u8
+            p[999] = 1
+            billed = region_bytes(r) + p[999] as int
+            c.free(p)
+        }
+    }
+    print("{billed}")
+}

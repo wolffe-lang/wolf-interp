@@ -1,0 +1,15 @@
+import c "stdlib.h"
+
+fn main() {
+    var kept: u64 = 0
+    region turn {
+        // # Safety: calloc gives null or a zeroed block of this size.
+        kept = unsafe { c.calloc(16, 1) as u64 }
+    }
+    // # Safety: the block is still allocated; nothing has freed it.
+    unsafe {
+        let p = kept as *u8
+        print("{p[0] as int}")
+        c.free(p)
+    }
+}

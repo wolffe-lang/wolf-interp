@@ -1,0 +1,11 @@
+import c "stdlib.h"
+
+fn main() {
+    // # Safety: none is claimed for the read after the free.
+    unsafe {
+        let p = region turn { c.calloc(8, 1) as *u8 }
+        print("{p[0] as int}")
+        c.free(p)
+        print("{p[0] as int}")
+    }
+}
