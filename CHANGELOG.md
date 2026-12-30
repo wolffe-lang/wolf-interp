@@ -103,6 +103,12 @@ region now has a block of its own for it: 4,096 zeroed bytes, made at the first
 cast, that end and freeze with the region. What the region holds does not show
 through it, as it may in a compiled program.
 
+A block from `c.malloc` or `c.calloc` belongs to C until `c.free` (#487). It
+belonged to the region that was current at the call, so a correct program that
+kept one past that region's end was reported as undefined behaviour, and so was
+a write after a freeze. `borrow r from p` with such a block is now row P6: it is
+in no region. The compiler's checked machine answers the same.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
