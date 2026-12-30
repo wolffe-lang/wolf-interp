@@ -97,6 +97,12 @@ as nobody's, or was another block's, and a write through it went there without
 a word. The address after a block's end is now nobody's for every size: after
 65,535 bytes it was the next block's first.
 
+`r as *T` points into region `r` (#487). Lupin refused the cast, so it could not
+run a program that reads a region's memory after the region is gone. Each
+region now has a block of its own for it: 4,096 zeroed bytes, made at the first
+cast, that end and freeze with the region. What the region holds does not show
+through it, as it may in a compiled program.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
