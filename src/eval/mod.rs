@@ -7320,6 +7320,29 @@ impl Machine {
         let tail = path.segments[1].name.clone();
         if self.shared.program.modules.contains_key(&head) {
             let program = Arc::clone(&self.shared.program);
+            // `view.Mark.Warm`: a variant, through its enum and its module.
+            if let [_, _, case] = path.segments.as_slice()
+                && matches!(
+                    program.lookup(&head, &tail, true),
+                    Some(Def::Opaque("enum"))
+                )
+                && let Some(enums) = program.modules[&head].variants.get(&case.name)
+                && enums.contains(&tail)
+            {
+                let tag = format!("{tail}.{}", case.name);
+                self.fire(
+                    Rule::ErrRows,
+                    expr.span,
+                    format_args!("enum variant `{tag}`"),
+                );
+                return Ok(Value::Error(Box::new(ErrorValue {
+                    tag,
+                    payload: Vec::new(),
+                    enum_variant: true,
+                    enum_module: Some(head),
+                    row: Vec::new(),
+                })));
+            }
             return match program.lookup(&head, &tail, true) {
                 Some(def) => self.value_of_def(def, &head, &tail, expr.span),
                 None => {
