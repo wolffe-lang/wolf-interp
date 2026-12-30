@@ -709,6 +709,11 @@ pub struct Provenance {
     /// consecutive-duplicate suppression at the insert and sort+dedup at
     /// the prune, because the insert sits on the per-retag hot path.
     dirty: Vec<AllocId>,
+    /// The allocations that take more than one stride of the address space,
+    /// by number, each with the strides that it and those before it take
+    /// beyond one each. Only a C allocation can be so large, and its record is
+    /// kept for the whole run too.
+    wide: Vec<(AllocId, i128)>,
     /// Which rules the trace keeps: the only ones noted.
     tracing: Trace,
     /// Rule firings waiting for the machine to drain into `--trace`.
@@ -794,6 +799,11 @@ impl Provenance {
         root_perm: Perm,
     ) -> AllocId {
         let id = self.allocs.next_number();
+        let more = size as i128 / Provenance::STRIDE;
+        if more > 0 {
+            let before = self.wide.last().map_or(0, |(_, strides)| *strides);
+            self.wide.push((id, before + more));
+        }
         let root = self.tags.next_number();
         self.tags.push(Tag {
             id: root,
@@ -1807,22 +1817,33 @@ impl Provenance {
 
     // -- the address space (`[mem.prov.expose]`) ---------------------------
 
-    /// Bytes between one modelled allocation's base and the next.
+    /// The unit of the modelled address space: every base is a multiple.
     ///
     /// A reference interpreter has no addresses to report, and the protocol
     /// says so: `[proto.cmp.defined-divergence]` lists "unspecified layout
     /// observations (Tier-3 address inspection)" among the things that are
     /// **never** divergences. So this is a deterministic implementation-
-    /// specified layout, wide enough that no modelled allocation reaches the
-    /// next one, and its only job is to make `ptr as int as *T` round-trip.
+    /// specified layout, and its only job is to make `ptr as int as *T`
+    /// round-trip. An allocation takes as many strides as hold it and the
+    /// address one past its end ([`Provenance::wide`]), so none reaches the
+    /// next.
     pub const STRIDE: i128 = 0x1_0000;
+
+    /// The strides that the wide allocations before `alloc` take beyond one
+    /// each.
+    fn widened(&self, alloc: AllocId) -> i128 {
+        let before = self.wide.partition_point(|(wide, _)| *wide < alloc);
+        before.checked_sub(1).map_or(0, |last| self.wide[last].1)
+    }
 
     /// The integer a ptr→int cast yields.
     #[must_use]
     pub fn address_of(&self, ptr: RawPtr) -> i128 {
         match ptr.alloc {
             None => ptr.offset,
-            Some(alloc) => (alloc as i128 + 1) * Provenance::STRIDE + ptr.offset,
+            Some(alloc) => {
+                (alloc as i128 + 1 + self.widened(alloc)) * Provenance::STRIDE + ptr.offset
+            }
         }
     }
 
@@ -1832,8 +1853,29 @@ impl Provenance {
         if address <= 0 {
             return None;
         }
-        let alloc = usize::try_from(address / Provenance::STRIDE - 1).ok()?;
-        let offset = address % Provenance::STRIDE;
+        let stride = address / Provenance::STRIDE - 1;
+        // The last wide allocation that starts at or before this stride. The
+        // address is in it, or in one of the narrow ones after it.
+        let start = |at: usize| {
+            let before = at.checked_sub(1).map_or(0, |before| self.wide[before].1);
+            self.wide[at].0 as i128 + before
+        };
+        let mut low = 0;
+        let mut high = self.wide.len();
+        while low < high {
+            let middle = low.midpoint(high);
+            if start(middle) <= stride {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        let alloc = match low.checked_sub(1) {
+            None => stride,
+            Some(last) => (self.wide[last].0 as i128).max(stride - self.wide[last].1),
+        };
+        let alloc = usize::try_from(alloc).ok()?;
+        let offset = address - (alloc as i128 + 1 + self.widened(alloc)) * Provenance::STRIDE;
         // Off the end of every allocation is still "no allocation", which is
         // what makes §7/L2 reachable from a stale integer.
         let size = match self.allocs.get(alloc) {
@@ -2231,6 +2273,40 @@ mod tests {
         assert_eq!(prov.resolve_address(prov.address_of(past)), None);
         assert_eq!(prov.resolve_address(0), None);
         assert_eq!(prov.resolve_address(-1), None);
+    }
+
+    #[test]
+    fn allocations_of_any_size_have_addresses_of_their_own() {
+        // wolf-interp#497, at the sizes where a stride fills up.
+        let sizes = [
+            8, 65_535, 65_536, 1, 65_537, 131_071, 131_072, 0, 200_000, 200_000, 3,
+        ];
+        let mut prov = Provenance::new();
+        let blocks: Vec<RawPtr> = sizes
+            .iter()
+            .map(|size| prov.host_alloc(*size, 0, span()))
+            .collect();
+        let mut reached = 0;
+        for (number, (ptr, size)) in blocks.iter().zip(sizes).enumerate() {
+            let base = prov.address_of(*ptr);
+            assert_eq!(base % Provenance::STRIDE, 0);
+            assert!(base > reached, "#{number} starts at {base}, inside another");
+            for offset in [0, size / 2, size.saturating_sub(1), size] {
+                let offset = offset as i128;
+                assert_eq!(
+                    prov.resolve_address(base + offset),
+                    Some((number, offset)),
+                    "#{number} of {size} at {offset}"
+                );
+            }
+            reached = base + size as i128;
+            // The address after that is nobody's, or the next one's own start.
+            let after = prov.resolve_address(reached + 1);
+            assert!(
+                matches!(after, None | Some((_, 0))),
+                "past #{number}: {after:?}"
+            );
+        }
     }
 
     #[test]
