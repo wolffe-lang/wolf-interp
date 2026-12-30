@@ -962,9 +962,11 @@ fn the_pin_and_the_counts_are_the_ones_this_sprint_recorded() {
     // and its twin to `tests/ub` — both counts by two, the corpus unmoved.
     // #296 and #303: 223 corpus programs / 208 entry records added, none lost.
     // #312 / b16353e8: 14 corpus programs, 14 entry records, none lost.
+    // Two UB triggers and a defined twin for borrows surviving a call or block
+    // add three programs and three records without moving the corpus pin.
     assert_eq!(summary.pin, "5f1f1c949582f53121e4047bc83c86f23ff72240");
-    assert_eq!(summary.programs, 1295);
-    assert_eq!(summary.records, 1233);
+    assert_eq!(summary.programs, 1298);
+    assert_eq!(summary.records, 1236);
     assert_eq!(summary.anchors_total, ANCHORS_TOTAL);
 }
 

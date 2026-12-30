@@ -132,9 +132,9 @@ On Unix hosts:
 
 ```console unix
 $ lupin conformance export --out target/bundle --json
-{"anchors_covered":395,"anchors_total":724,"bundle_sha256":"…","files":1315,"forward_tags":109,"out":"target/bundle","pin":"5f1f1c949582f53121e4047bc83c86f23ff72240","programs":1295,"records":1233}
+{"anchors_covered":395,"anchors_total":724,"bundle_sha256":"…","files":1318,"forward_tags":109,"out":"target/bundle","pin":"5f1f1c949582f53121e4047bc83c86f23ff72240","programs":1298,"records":1236}
 $ lupin conformance check target/bundle --replay target/bundle/expected/records.jsonl
-differential: 1233 entries compared, 0 member(s) exercised through their entries
+differential: 1236 entries compared, 0 member(s) exercised through their entries
 divergences: 0
 conservatism ledger: 180 entries
   unsupported(counterparty): 90
@@ -148,7 +148,8 @@ program. Pool place and accessor support makes six previously unsupported
 programs runnable: the five accepted Pool programs and one program that remains
 static conservatism against the compiler. Unsupported observations therefore
 fall from 96 to 90 on each side, removing twelve ledger items (192 to 180).
-The number compared stays 1233 because the bundle's program set did not change.
+The bundle also includes three tests of borrows that outlive a call or block,
+bringing the number compared to 1236.
 This self-replay ledger is distinct from the corpus's static-conservatism count.
 
 The self-replay ledger size differs by host because host-dependent corpus
@@ -157,9 +158,9 @@ Linux reference target; the Windows transcript elides those counts:
 
 ```console windows
 $ lupin conformance export --out target/bundle --json
-{"anchors_covered":395,"anchors_total":724,"bundle_sha256":"…","files":1315,"forward_tags":109,"out":"target/bundle","pin":"5f1f1c949582f53121e4047bc83c86f23ff72240","programs":1295,"records":1233}
+{"anchors_covered":395,"anchors_total":724,"bundle_sha256":"…","files":1318,"forward_tags":109,"out":"target/bundle","pin":"5f1f1c949582f53121e4047bc83c86f23ff72240","programs":1298,"records":1236}
 $ lupin conformance check target/bundle --replay target/bundle/expected/records.jsonl
-differential: 1233 entries compared, 0 member(s) exercised through their entries
+differential: 1236 entries compared, 0 member(s) exercised through their entries
 divergences: 0
 conservatism ledger: … entries
   unsupported(counterparty): …
