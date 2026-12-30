@@ -72,6 +72,15 @@ borrows there are. A finding about an allocation with more than 32 borrows
 prints the borrow it is about and those above it, and says how many it leaves
 out. No verdict changes.
 
+An import belongs to the file that wrote it, so two files may each say `view`
+and mean two directories (#485). Such a program was refused with E0306, which
+is now only for one file that gives two modules one name. A type or a trait is
+the one its module declares, too: with a `Shape` in each of two modules, a
+method, or the default body of a trait, could come from the other one. A
+module's own name needs an import, as in the compiler (E0301), and
+`view.Mark.Warm(1)` builds a variant through its module. A trace names the
+module of a function it calls: ``call `view.number` ``.
+
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
 musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
