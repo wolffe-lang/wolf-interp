@@ -987,6 +987,27 @@ warns at a whole-name reassignment of a standing `assume noalias` operand
 `p = q` evasion this paragraph describes. The warning lands at the assignment;
 the dynamic re-check remains unimplemented as stated.
 
+### 7.9 `r as *T` points at a block, not at what the region holds
+
+A cast of a region to a pointer gives the region's base. §6.1's value model has
+no storage for a region to have a base of, so each region gets one block of its
+own for this, zeroed, made at the first cast and the same at every later one
+(`Provenance::region_block`, wolf-interp#487). The region owns it: its end makes
+an access row P4, a freeze makes a write row P2, and `borrow r from` it
+discharges the door of `[mem.unsafe.door]`. C did not allocate it, so `c.free`
+of it is row L2.
+
+The block holds 4,096 bytes. The specification gives no number, and this is the
+size this machine chose, because the compiler's checked machine has the same:
+an offset of 4,095 is inside and one of 4,096 is row P3 on both. It bounds this
+model, not a program's memory. The ledger does not count it, as native charges
+nothing for the cast; the checked machine charges its 4,096 bytes.
+
+**What a region holds does not show through the block here, and does in a
+compiled program.** There the base is the region's real storage, and a list
+made in the region may lie at it. So no program should read a value of the
+region through this pointer, or expect a write through it to miss them.
+
 ## 8. The C library, modelled: the host-intrinsic approximation
 
 `corpus/memory/unsafe_noalias.lu`, `corpus/memory/unsafe_ub_uaf.lu` and
