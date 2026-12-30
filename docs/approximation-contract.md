@@ -1027,7 +1027,7 @@ What the model claims, clause by clause:
 | behaviour | clause | modelled as |
 |---|---|---|
 | `malloc(n)` yields a live allocation of `n` uninitialized bytes | none | a provenance allocation with `init` all false, so an unwritten read is §7/L1 |
-| the allocation belongs to a region | `[mem.boundary.ffi]` "a C call executes against an implicit region borrowed for the call's extent" | owned by the region current at the call, so `[mem.prov.region]` decides what a region free does to it (§7/P4) |
+| the allocation belongs to no region | `[mem.boundary.ffi]` lends a C call a region "for the call's extent", and no longer | C's until `c.free`, whichever region was current at the call. That region's end leaves the block live, its freeze leaves it writable, its ledger does not count it, and `borrow r from` it is §7/P6. The compiler's checked machine answers the same (wolf-interp#487). A pointer into a region's own memory is `r as *T` (§7.9), and that is what row P4 is reached with |
 | the pointer C hands back is wildcard-shaped | `[mem.prov.expose]` "Wildcard pointers from FFI behave as exposed" | the root tag is exposed at creation, so a later int→ptr resolves to it |
 | passing a pointer *to* C exposes it | `[mem.prov.expose]` | `expose_to_c`, and the call is a foreign havoc that angelic resolution already models |
 | a C call is not a wolf call | `[mem.prov.tag]` (retag is at *parameter* entry) | **no retag** on C arguments. Retagging them would invent a `read` borrow and then report `memset`'s own write through it as §7/P2, a spurious verdict on `corpus/ffi.lu` |
