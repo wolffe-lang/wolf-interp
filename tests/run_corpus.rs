@@ -2621,31 +2621,6 @@ const RUN_LEDGER: &[(&str, &str)] = &[
 // and declines it by name. Both waivers retired by name, when
 // `rows_ruled_ahead_of_the_pin_still_part` went red.)
 
-// A new accounting witness at this pin, not an OS mirror change. Keep the
-// exact disagreement visible and fail if either it drifts or becomes fixed.
-fn is83_forward_pin(entry: &Entry) -> bool {
-    if entry.path != "memory/list_reset_reuse_ledger.lu" {
-        return false;
-    }
-    assert_eq!(entry.verdict, Verdict::Exit(0));
-    assert_eq!(entry.stdout, "8 false true\n");
-    assert!(
-        entry.judgement.is_mismatch(),
-        "retire the reset-reuse forward pin"
-    );
-    true
-}
-
-#[test]
-fn is83_reset_reuse_forward_pin_is_exact_and_still_needed() {
-    let entries = entries();
-    let entry = entries
-        .iter()
-        .find(|e| e.path == "memory/list_reset_reuse_ledger.lu")
-        .expect("the forward-pinned row remains in the corpus");
-    assert!(is83_forward_pin(entry));
-}
-
 #[test]
 fn no_corpus_file_mismatches_its_expectation() {
     // A mismatch that has been triaged and filed in `docs/divergence-log.md`
@@ -2657,7 +2632,6 @@ fn no_corpus_file_mismatches_its_expectation() {
         .iter()
         .filter(|entry| entry.judgement.is_mismatch())
         .filter(|entry| wolf_interp::differ::filed(&entry.path).is_none())
-        .filter(|entry| !is83_forward_pin(entry))
         .map(|entry| format!("  {}: {}", entry.path, entry.judgement))
         .collect();
     assert!(
@@ -2890,7 +2864,7 @@ fn every_run_expectation_this_machine_reaches_is_met_exactly() {
         }
         // A filed divergence (docs/divergence-log.md) is a known disagreement:
         // visible in every differential report, waived here until resolved.
-        if wolf_interp::differ::filed(&entry.path).is_some() || is83_forward_pin(&entry) {
+        if wolf_interp::differ::filed(&entry.path).is_some() {
             continue;
         }
         checked += 1;

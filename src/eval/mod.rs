@@ -3625,15 +3625,18 @@ impl Machine {
                         },
                     ));
                 }
-                let home = self.allocate_into(
-                    into,
-                    span,
-                    &format!("a copied-out `{}`", crate::twins::shown(&name)),
-                    region::ledger::alloc_bytes(copied.len() as u64),
-                )?;
-                // `[mem.region.scalar]` (#276): a scalar-only copy names no
-                // region either.
-                let home = (!fields_scalar_only(&copied)).then_some(home);
+                // `[mem.region.scalar]` (#276, #431): a scalar-only copy names
+                // no region either, and is charged to none.
+                let home = if fields_scalar_only(&copied) {
+                    None
+                } else {
+                    Some(self.allocate_into(
+                        into,
+                        span,
+                        &format!("a copied-out `{}`", crate::twins::shown(&name)),
+                        region::ledger::alloc_bytes(copied.len() as u64),
+                    )?)
+                };
                 Ok(Value::Struct {
                     name,
                     fields: copied,
@@ -6606,29 +6609,33 @@ impl Machine {
                     expr.span,
                     format_args!("struct literal `{}`", crate::twins::shown(&name)),
                 );
-                // An allocation site (`[mem.model.alloc]`) lands in the current
-                // region (`[mem.region.create.3]`), and every reference it
-                // carries is a store into that region's data — §3's table
-                // applies to each one.
-                let owner = self.allocate(
-                    expr.span,
-                    format_args!("struct literal `{}`", crate::twins::shown(&name)),
-                    region::ledger::alloc_bytes(built.len() as u64),
-                )?;
-                // #276 (wolf-interp#271; wolf-lang#824, `[mem.region.scalar]`): a
-                // value whose type reaches no storage names no region — its
-                // words are its own wherever it is held, so it carries no
-                // home to fault through when the region it was built in is
-                // freed, frozen, or another parameter's. The allocation is
-                // still the region's work (the ledger above, W1001's
-                // account, is unchanged).
-                let home = (!fields_scalar_only(&built)).then_some(owner);
+                // #276 and #431 (wolf-interp#271; wolf-lang#824,
+                // `[mem.region.scalar]`): a value whose type reaches no storage
+                // names no region. Its words are its own wherever it is held,
+                // so it has no home to fault through and is charged to none.
+                //
+                // Any other literal is an allocation site
+                // (`[mem.model.alloc]`): it lands in the current region
+                // (`[mem.region.create.3]`), and every reference it carries is
+                // a store into that region's data, so §3's table applies to
+                // each one.
+                let home = if fields_scalar_only(&built) {
+                    None
+                } else {
+                    Some(self.allocate(
+                        expr.span,
+                        format_args!("struct literal `{}`", crate::twins::shown(&name)),
+                        region::ledger::alloc_bytes(built.len() as u64),
+                    )?)
+                };
                 let value = Value::Struct {
                     name,
                     fields: built,
                     home,
                 };
-                self.check_edges(Some(owner), &value, expr.span, "struct field")?;
+                if home.is_some() {
+                    self.check_edges(home, &value, expr.span, "struct field")?;
+                }
                 Ok(value)
             }
             ExprKind::Unary { op, operand } => self.eval_unary(*op, operand, expr.span),

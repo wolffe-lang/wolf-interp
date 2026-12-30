@@ -450,18 +450,19 @@ fn a_frozen_region_keeps_its_ledger_and_its_place_in_the_live_total() {
     // freed, so `[mem.region.account.2]`'s "a freed region's contribution
     // vanishes wholesale" never fires for it and the total keeps counting it.
     // Reading the ledger is a read, and frozen data is readable from
-    // anywhere.
+    // anywhere. The holder reaches storage: a struct of scalars would
+    // charge the region nothing (#431).
     let out = stdout(
-        "struct Holder { n: int }\n\
+        "struct Holder { ns: List[int] }\n\
          fn main() -> int {\n\
          \x20   let base = live_region_bytes()\n\
          \x20   let r = region()\n\
-         \x20   let h = in r { Holder { n: 1 } }\n\
+         \x20   let h = in r { Holder { ns: [1] } }\n\
          \x20   let charged = region_bytes(r)\n\
          \x20   let f = freeze r\n\
          \x20   print(\"{charged > 0} {region_bytes(f) == charged} \
          {live_region_bytes() > base}\")\n\
-         \x20   h.n - 1\n\
+         \x20   h.ns.len - 1\n\
          }\n",
     );
     assert_eq!(out, "true true true\n");
