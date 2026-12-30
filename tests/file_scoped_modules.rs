@@ -72,8 +72,15 @@ fn trace_names_the_three_defining_directories() {
 }
 
 #[test]
-fn a_modules_own_name_is_not_an_importers_alias() {
-    runs("self_name", "1 2\n", false);
+fn a_modules_own_name_is_in_scope_only_by_an_import() {
+    // Another file's `view` must not answer for it either.
+    let out = invoke("self_name", &["conform-run", "main.lu", "--json"]);
+    let record: Value = serde_json::from_slice(&out.stdout).expect("a conformance record");
+    println!(
+        "485 witness self_name: verdict={} stdout={}",
+        record["verdict"], record["stdout_inline"]
+    );
+    assert_eq!(record["verdict"], "fail(E0301)", "{record}");
 }
 
 #[test]
