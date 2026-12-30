@@ -10,12 +10,10 @@
 //! parameter form of this trigger retired at pin f0da6e6: its `*u8`
 //! parameter is outside the language — E1302, `[mem.unsafe.scope]`.)
 
-import c "stdlib.h"
-
 fn main() -> !int {
     let r = region()
     unsafe {
-        let p = in r { c.malloc(8) as *u8 }
+        let p = r as *u8
         p[0] = 1
         let frozen = freeze r
         p[0] = 9

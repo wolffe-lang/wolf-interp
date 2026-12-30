@@ -1,6 +1,5 @@
 //! The borrow tree of one C allocation, or of a region's own block
-//! (`[mem.prov.state]`), with its states
-//! kept by the byte (wolf-interp#480).
+//! (`[mem.prov.state]`), with its states kept by the byte (wolf-interp#480).
 //!
 //! A tag has no state of its own here. For each byte the tree remembers who
 //! wrote it last, how many borrows there were then, and where the readers

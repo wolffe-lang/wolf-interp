@@ -6,12 +6,10 @@
 //! reads alike — the state exists to make read-read reordering legal, not to
 //! forbid reading.
 
-import c "stdlib.h"
-
 fn main() -> !int {
     let r = region()
     unsafe {
-        let p = in r { c.malloc(8) as *u8 }
+        let p = r as *u8
         p[0] = 21
         let frozen = freeze r
         let a = p[0] as int

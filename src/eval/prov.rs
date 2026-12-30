@@ -1785,10 +1785,9 @@ impl Provenance {
     }
 
     /// [`Provenance::tree`], for a finding about an access through `tag`, or
-    /// about the tag that refused it. A C allocation or a
-    /// region's block may have
-    /// had any number of borrows, so of more than [`SHOWN`] tags only that
-    /// one, those above it and the root are printed.
+    /// about the tag that refused it. A C allocation or a region's block may
+    /// have had any number of borrows, so of more than [`SHOWN`] tags only
+    /// that one, those above it and the root are printed.
     fn tree_about(&self, alloc: AllocId, tag: Option<TagId>) -> Vec<String> {
         let Some(entry) = self.allocs.get(alloc) else {
             return Vec::new();
