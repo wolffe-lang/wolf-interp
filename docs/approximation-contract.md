@@ -940,9 +940,11 @@ where the extents that hold unbound tags end.
 
 ### 7.6 Addresses are implementation-specified, and that is a protocol fact
 
-`ptr as int` has to produce *something*. This machine lays allocations out at
-`(id + 1) * 0x1_0000` and reports offsets into that. It is deterministic,
-platform-independent, and not a real address.
+`ptr as int` has to produce *something*. This machine lays allocations out in
+the order they are made, each at a multiple of `0x1_0000`, and reports offsets
+into that. One of 65,536 bytes or more takes as many multiples as hold it and
+the address one past its end, so no two share an address (wolf-interp#497). It
+is deterministic, platform-independent, and not a real address.
 `[proto.cmp.defined-divergence]` lists "unspecified layout observations (Tier-3
 address inspection)" among the things that are never divergences, so the
 number is not a comparison surface. What *is* comparable is the round trip: an
