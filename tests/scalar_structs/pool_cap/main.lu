@@ -1,0 +1,12 @@
+struct Node { value: int, next: int }
+
+fn main() {
+    region r(cap: 1024) {
+        var nodes = Pool[Node]()
+        for i in 0..1000 {
+            let at = (mut nodes).reserve()
+            (mut nodes).init(at, Node { value: i, next: 0 })
+        }
+    }
+    print("filled")
+}

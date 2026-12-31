@@ -1,0 +1,36 @@
+struct Node { value: int, next: int }
+
+fn main() {
+    var nodes_paid = false
+    var ints_paid = false
+    var same_key = 0
+    var again = 0
+    region r {
+        var nodes = Map[int, Node]()
+        let empty = region_bytes(r)
+        for i in 0..100 {
+            nodes[i] = Node { value: i, next: 0 }
+        }
+        let full = region_bytes(r)
+        nodes_paid = full > empty
+        for i in 0..100 {
+            nodes[7] = Node { value: i, next: 0 }
+        }
+        same_key = region_bytes(r) - full
+    }
+    region s {
+        var ints = Map[int, int]()
+        let empty = region_bytes(s)
+        for i in 0..5 {
+            ints[i] = i
+        }
+        let full = region_bytes(s)
+        ints_paid = full > empty
+        for i in 0..100 {
+            let _gone = (mut ints).remove(4)
+            ints[4] = i
+        }
+        again = region_bytes(s) - full
+    }
+    print("nodes paid {nodes_paid}; ints paid {ints_paid}; same key {same_key}; key back {again}")
+}

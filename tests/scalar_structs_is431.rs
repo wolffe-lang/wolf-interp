@@ -3,22 +3,27 @@
 //! `[mem.region.scalar]` says such a value names no region.
 //!
 //! The programs are `tests/scalar_structs/`, and the compiler's two machines
-//! print the same for each but `owned_field`: what a wrapper around storage
-//! is charged is this machine's own model.
+//! print the same for each, with two exceptions. What a wrapper around storage
+//! is charged (`owned_field`) is this machine's own model, and only the native
+//! build charges a pool.
 
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
-fn prints(name: &str, expected: &str) {
+fn lupin(name: &str) -> Output {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/scalar_structs")
         .join(name);
-    let out = Command::new(env!("CARGO_BIN_EXE_lupin"))
+    Command::new(env!("CARGO_BIN_EXE_lupin"))
         .args(["run", "main.lu"])
         .current_dir(dir)
         .env_remove("LUPIN_STD")
         .output()
-        .expect("lupin starts");
+        .expect("lupin starts")
+}
+
+fn prints(name: &str, expected: &str) {
+    let out = lupin(name);
     let said = String::from_utf8_lossy(&out.stdout);
     let complaint = String::from_utf8_lossy(&out.stderr);
     println!(
@@ -68,4 +73,39 @@ fn a_value_copied_out_charges_nothing() {
 #[test]
 fn a_struct_that_reaches_storage_is_still_charged() {
     prints("owned_field", "owned wrapper 48; last 9\n");
+}
+
+/// What a struct no longer pays, the pool that holds it does, once for each
+/// slot. The compiler's native build answers the same; its checked machine
+/// charges no pool.
+#[test]
+fn a_pool_pays_for_its_slots_once() {
+    prints(
+        "pool_slots",
+        "nodes paid true; ints paid true; used again 0\n",
+    );
+}
+
+/// The same for a map, on both of the compiler's machines.
+#[test]
+fn a_map_pays_for_its_entries_once() {
+    prints(
+        "map_slots",
+        "nodes paid true; ints paid true; same key 0; key back 0\n",
+    );
+}
+
+#[test]
+fn a_cap_holds_for_a_pool_and_a_map() {
+    for name in ["pool_cap", "map_cap"] {
+        let out = lupin(name);
+        let said = String::from_utf8_lossy(&out.stdout);
+        let complaint = String::from_utf8_lossy(&out.stderr);
+        println!("431 witness {name}: {said:?} {complaint:?}");
+        assert_eq!(said, "", "{name}");
+        assert!(
+            complaint.contains("trap(alloc-contract)"),
+            "{name}: {complaint}"
+        );
+    }
 }

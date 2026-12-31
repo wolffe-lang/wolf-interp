@@ -1,0 +1,11 @@
+struct Node { value: int, next: int }
+
+fn main() {
+    region r(cap: 1024) {
+        var nodes = Map[int, Node]()
+        for i in 0..1000 {
+            nodes[i] = Node { value: i, next: 0 }
+        }
+    }
+    print("filled")
+}
