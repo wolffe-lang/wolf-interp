@@ -1738,6 +1738,21 @@ mod tests {
     }
 
     #[test]
+    fn a_pools_slots_are_charged_where_the_pool_was_made() {
+        let mut store = store();
+        let pool = store.new_pool("Node".to_owned()).expect("uncapped");
+        let made = store.bytes(Store::root());
+        let r = store.create(None, Strategy::Arena, None, Span::new(0, 1));
+        store.enter(r).expect("opens");
+        for _ in 0..5 {
+            store.reserve(pool).expect("reserve").expect("uncapped");
+        }
+        assert_eq!(store.bytes(r), 0, "the current region pays nothing");
+        let paid = ledger::growth_bytes(0, 1) + ledger::growth_bytes(4, 5);
+        assert_eq!(store.bytes(Store::root()), made + paid);
+    }
+
+    #[test]
     fn freeing_a_pool_region_kills_every_slot_in_it() {
         let mut store = store();
         let r = store.create(
