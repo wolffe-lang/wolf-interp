@@ -26,9 +26,7 @@
 //!   report it, as the clause says.
 //!
 //! The checked machine and this one ran a by-value recursive enum before the
-//! clause, and every implementation accepted an unused one. The pinned spec
-//! (`5f1f1c94`) has no `[type.rec]` yet, so the diagnostic cites
-//! `[gram.item.type]` and names the clause in its words.
+//! clause, and every implementation accepted an unused one.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -122,7 +120,7 @@ fn module_check(module: &Module) -> Vec<Diag> {
                 Diag::new(
                     "E0404",
                     member.span,
-                    "gram.item.type",
+                    "type.rec",
                     format!(
                         "`{name}` contains itself by value, so it would have no finite size: \
                          `{name}` reaches itself through here: {}. A struct's fields, an enum's \

@@ -30,9 +30,6 @@
 //! a generic parameter or a type alias, or a position no declaration types,
 //! is unknown, and an unknown type is never judged — the sema boundary's rule
 //! that a guess never becomes a verdict.
-//!
-//! The pinned spec (`5f1f1c94`) has neither clause yet, so the diagnostics
-//! cite `[gram.pat]` and name the clause in their words.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -342,7 +339,7 @@ impl Walk<'_, '_> {
                             Diag::new(
                                 "E0401",
                                 binding.span,
-                                "gram.pat",
+                                "gram.pat.or",
                                 format!(
                                     "`{}` is `{earlier_ty}` in one alternative of this \
                                      or-pattern and `{ty}` in this one: each name an or-pattern \
@@ -376,7 +373,7 @@ fn twice(name: &str, at: Span, first: Span, list: &str, file: &str) -> Diag {
     Diag::new(
         "E0827",
         at,
-        "gram.pat",
+        "gram.pat.names",
         format!("`{name}` is bound twice in this {list} (first bound at {first}): {why}"),
     )
     .in_file(file.to_owned())
@@ -386,7 +383,7 @@ fn lacks(name: &str, at: Span, file: &str) -> Diag {
     Diag::new(
         "E0828",
         at,
-        "gram.pat",
+        "gram.pat.or",
         format!(
             "`{name}` is bound by another alternative of this or-pattern, but not by this one: \
              this alternative binds no `{name}`. Every alternative of an or-pattern binds the \

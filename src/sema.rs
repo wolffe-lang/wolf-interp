@@ -2791,10 +2791,6 @@ impl RowRewriter<'_> {
     ///   payload is E0609 — at the row's own spelling, payload included, when
     ///   one source is the row's own, and at the later alias entry when two
     ///   aliases disagree.
-    ///
-    /// The pinned spec (`5f1f1c94`) has neither `[gram.type.row.dup]` nor the
-    /// amended `[type.err.alias.union]`, so E0601 cites `[gram.type.row]` and
-    /// both name the clause in their words.
     fn judge_row(&mut self, row: &crate::ast::ErrorRow) {
         let Some(bound) = self.judge else {
             return;
@@ -2843,7 +2839,7 @@ impl RowRewriter<'_> {
                     self.diags.push(Diag::new(
                         "E0601",
                         entry.path.span,
-                        "gram.type.row",
+                        "gram.type.row.dup",
                         format!(
                             "the tag `{name}` appears twice in this error row: an error row is a \
                              set of tags, not a list — each tag appears once, and its payload is \
@@ -3326,9 +3322,6 @@ fn dup_check(program: &Program) -> Option<Diag> {
 /// Names compare as spelled, so `a` and `A` are two variants. Every repeat is
 /// reported, in source order, as the compiler lists them (an enum with three
 /// `A`s is two E0302s).
-///
-/// The pinned spec (`5f1f1c94`) has no `[gram.item.type.names]` yet, so the
-/// diagnostic cites `[gram.item.type]` and names the clause in its words.
 fn member_dup_check(program: &Program) -> Vec<Diag> {
     fn members<'a>(
         names: impl Iterator<Item = &'a crate::ast::Ident>,
@@ -3349,7 +3342,7 @@ fn member_dup_check(program: &Program) -> Vec<Diag> {
                     Diag::new(
                         "E0302",
                         name.span,
-                        "gram.item.type",
+                        "gram.item.type.names",
                         format!(
                             "the {kind} `{}` is declared twice in this {container} (`{owner}`, \
                              first declared at {}): the {plural} of one {container} have \
