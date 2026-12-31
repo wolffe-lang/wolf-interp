@@ -328,7 +328,8 @@ use wolf_interp::export::{self, CheckImpl, ExportOptions, ExportSummary};
 // `conc.mm.race.1` (wolf-lang#593).
 // #296 and #303 / a5378e3f: the measured covered set grows 313 -> 375.
 // #333 / 5f1f1c94: 375 -> 395, measured from the complete new corpus.
-const RATCHET_FLOOR: usize = 395;
+// 44dc409d: 395 -> 445, measured from the complete new corpus.
+const RATCHET_FLOOR: usize = 445;
 
 /// The registry size at pin `26fa98e` (306 → 315: `mem.str.empty`,
 /// `mem.str.repeat`, §10's `gram.version` family ×4 — s71/r01's
@@ -549,7 +550,8 @@ const RATCHET_FLOOR: usize = 395;
 // `conc.mm.fence` (spec/03, wolf-lang#593). No new namespace.
 // #296 and #303 / a5378e3f: complete key sets diffed both ways, none lost.
 // #312 / b16353e8: 705 -> 706, `abi.target.main` (wolf-lang#963, spec/04), none lost.
-const ANCHORS_TOTAL: usize = 724;
+// 44dc409d: 724 -> 801, key sets diffed both ways, none lost, no new namespace.
+const ANCHORS_TOTAL: usize = 801;
 
 fn crate_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -964,9 +966,11 @@ fn the_pin_and_the_counts_are_the_ones_this_sprint_recorded() {
     // #312 / b16353e8: 14 corpus programs, 14 entry records, none lost.
     // Two UB triggers and a defined twin for borrows surviving a call or block
     // add three programs and three records without moving the corpus pin.
-    assert_eq!(summary.pin, "5f1f1c949582f53121e4047bc83c86f23ff72240");
-    assert_eq!(summary.programs, 1298);
-    assert_eq!(summary.records, 1236);
+    // 1298/1236 -> 1601/1535 at 44dc409d: 303 corpus programs, 299 of them
+    // entries, none lost.
+    assert_eq!(summary.pin, "44dc409d6c85f3682af9bca6673122e69d1afbcd");
+    assert_eq!(summary.programs, 1601);
+    assert_eq!(summary.records, 1535);
     assert_eq!(summary.anchors_total, ANCHORS_TOTAL);
 }
 

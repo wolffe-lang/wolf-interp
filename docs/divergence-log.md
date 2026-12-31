@@ -110,7 +110,41 @@ the tier selects which of the *counterparty's* engines answers.
 
 ## Open findings
 
-### DIV-2026-029 — `memory/elem_loop_induction_written_mut.lu` — **OPEN, filed at the 5f1f1c94 pin (#356); resolves with the next pin advance past wolf-lang a57276f2**
+### DIV-2026-033 — `memory/read_lend_later_arg_legal.lu` — **OPEN, filed at the 44dc409d pin**
+
+`add(c, { c = 5; 0 })`: a later argument writes the variable an earlier
+argument was read from. wolf-lang#1275 decides that a `Copy` argument is copied
+when it is evaluated and lends nothing, so the write is allowed and the program
+prints. This machine holds `c` as lent for the rest of the list and traps
+`exclusivity`. The clause is clear and the compiler's checked machine follows
+it; the defect is this machine's. A `Copy` argument that is no bare variable
+(`add(c + 0, …)`) already runs.
+
+### DIV-2026-032 — `os/spawn_fds_socket_rows.lu` — **OPEN, filed at the 44dc409d pin; resolves with #489 and #483**
+
+The row names a socket in a child's descriptor map by adding `1 << 61` to its
+handle. It binds that number first, `let mark = 1 << 61`, and this machine
+gives the binding `i32` where its use makes it an `int` (#489), so it traps
+`overflow` before it reaches a socket. `net_pair` and bit 61 of `[os.proc.fds]`
+are missing here as well (#483).
+
+### DIV-2026-031 — three `memory/region_env_get_*` and `region_host_text_*` rows — **OPEN, filed at the 44dc409d pin; resolves with #454**
+
+`[mem.region.host]` says where the text of a host builtin lives. `env_get`'s is
+in the current region and is charged to it; this machine charges nothing, so
+`region_env_get_charged.lu` prints `charged false` and the cap in
+`region_env_get_cap_trap.lu` holds nothing back. An empty text places nothing;
+this machine charges an empty `fs_read_text` its header, so
+`region_host_text_lifetimes.lu` breaks a cap of zero.
+
+### DIV-2026-030 — the three `memory/list_slice_endpoint_*` rows — **OPEN, filed at the 44dc409d pin; resolves with #468**
+
+An endpoint of a slice may change the list. `[mem.list.slice]` (wolf-lang#1528)
+checks the span against the list the endpoints leave. This machine checks it
+against the list from before they ran, so a push in an endpoint is out of
+bounds, an open end misses it, and a `clear` goes unseen.
+
+### DIV-2026-029 — `memory/elem_loop_induction_written_mut.lu` — **RETIRED at pin `44dc409d`; filed at the 5f1f1c94 pin (#356)**
 
 The vendored witness for `[mem.model.place.elem]` item 4 writes its `for`
 header's `i` (`i = 0`) to show an exclusivity refusal: `check: fail(E1002)`
@@ -134,6 +168,9 @@ asserting on this row, and the differential report keeps it visible as
 entry retires at the next pin advance, whose copy of the row writes
 `var i = i` and traps `exclusivity` here again; the row then returns to the
 run ledger.
+
+Retired as it was written: the row at 44dc409d copies the index with
+`var i = i`, traps `exclusivity` here, and is back in the run ledger.
 
 ### DIV-2026-028 — `conc/atomic_race_plain.lu` — **OPEN, filed at the 294d626d pin (r30, lupin 0.1.48); resolves with wolffe-lang/wolf-lang#603**
 

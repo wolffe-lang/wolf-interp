@@ -355,7 +355,7 @@ fn command_line_records_the_named_refusal_and_the_spec_identity() {
         .arg("--version")
         .output()
         .unwrap();
-    assert!(String::from_utf8_lossy(&version.stdout).contains("pin 5f1f1c9"));
+    assert!(String::from_utf8_lossy(&version.stdout).contains("pin 44dc409"));
     // CLI follows the real host. Linux is the supported executable row;
     // unsupported hosts must reject the declaration, not borrow SysV.
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_lupin"))

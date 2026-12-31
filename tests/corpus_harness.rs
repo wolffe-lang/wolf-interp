@@ -776,10 +776,13 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     // members), loses none; the registry grows 595 -> 705 with no key lost.
     // #312: a5378e3f -> b16353e8 adds 14 files, every one an entry, loses
     // none; the registry grows 705 -> 706 (`abi.target.main`), none lost.
+    // 5f1f1c94 -> 44dc409d (wolf-lang trunk, 376 commits on): 303 new files, 299 entries
+    // and four members, none removed. Nine files are edited. The registry
+    // grows 724 -> 801, none lost and no new namespace.
     let report = report();
     assert_eq!(
         report.total(),
-        1253,
+        1556,
         "corpus size changed — was the pin bumped?"
     );
     assert_eq!(report.entries() + report.members(), report.total());
@@ -809,8 +812,9 @@ fn the_pin_holds_the_corpus_we_think_it_does() {
     // wolf-lang#549's `membrane/geo/geo.lu`.
     // 900 -> 955 at 294d626d (r30, wolf-lang v0.2.24): fifty-five new
     // files, every one an entry. `members` holds at 47.
-    assert_eq!(report.entries(), 1191);
-    assert_eq!(report.members(), 62);
+    // 1191 -> 1490 at 44dc409d; `members` moves 62 -> 66.
+    assert_eq!(report.entries(), 1490);
+    assert_eq!(report.members(), 66);
 }
 
 #[test]

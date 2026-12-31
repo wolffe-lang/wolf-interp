@@ -195,6 +195,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
             "type.fn.ret",
             "type.list.lit",
             "type.range.name",
+            "gram.pat.or",
         ]
         .as_slice(),
         "E0419" => ["type.list.lit"].as_slice(),
@@ -204,7 +205,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // wolf-lang#748's folded module shift is already checked by statics::fold_check.
         // Do not claim the separate comptime-function E0706 row.
         "E0706" => ["type.int.shift"].as_slice(),
-        "E0610" => ["type.err.alias"].as_slice(),
+        "E0610" => ["type.err.alias", "type.err.alias.cycle"].as_slice(),
         "E1002"
             if READ_PARAM_ESCAPES
                 .iter()
@@ -217,7 +218,7 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // one E0601 row, `rows/negative/dup_tags.lu`, tags `err.rows`
         // (wolf-lang's later copy adds `gram.type.row.dup`). Measured red
         // first: `left: Fail("E0601"), right: Pass`.
-        "E0601" => ["err.rows", "gram.type.row.dup"].as_slice(),
+        "E0601" => ["err.rows", "gram.type.row.dup", "type.err.alias.cycle"].as_slice(),
         // `[type.row.match]` joins at the dfcc2f13 pin (r27, wolf-lang
         // v0.2.21; #168 mirrored the fallible-match ruling): a `match` over a fallible value
         // is judged from the scrutinee's row at resolve, so its E0801 (an
@@ -255,7 +256,23 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         "E0607" => ["err.errdefer"].as_slice(),
         "E0409" => ["type.row.operand", "type.int.not"].as_slice(),
         "E0417" => ["mem.map.absent"].as_slice(),
+        // The seven `map_trait_default_*` rows of 44dc409d reach the key through a
+        // trait's default body, which is the checker's to follow. They run here.
+        "E0418" if case.path.contains("map_trait_default_") => return None,
         "E0418" => ["type.map.key"].as_slice(),
+        // Joined at 44dc409d, whose corpus has rows for what this machine
+        // already refused at resolve: names declared or bound twice (#356), a
+        // type that contains itself by value, an element `copy_within` cannot
+        // copy, a tag that can never be raised, and a `select` arm that spells
+        // a variant (#339, #343). E0806 is keyed on the arm's clause, because
+        // `typecheck/refutable_let.lu` pins it for a pattern, the checker's.
+        "E0302" => ["gram.item.type.names"].as_slice(),
+        "E0404" => ["type.rec"].as_slice(),
+        "E0604" => ["gram.expr.tagident"].as_slice(),
+        "E0827" => ["gram.pat.names"].as_slice(),
+        "E0828" => ["gram.pat.or"].as_slice(),
+        "E1017" => ["mem.list.copy-within"].as_slice(),
+        "E0806" => ["gram.pat.binder"].as_slice(),
         "E0501" => ["generics.golden.def-site"].as_slice(),
         "E0502" | "E0514" => ["type.trait.op"].as_slice(),
         // `[gram.expr.variant]` joins at #124 (wolf-lang#348,
@@ -269,7 +286,13 @@ fn declaration_read_code(case: &Case) -> Option<&str> {
         // `typecheck/method_home_no_std.lu` both pin `fail(E0301)` and both
         // are `unsupported` here. Widening this row to the code would assert
         // a refusal on those two and be wrong about both.
-        "E0301" => ["type.trait.op", "gram.expr.variant", "gram.amb.brackets"].as_slice(),
+        "E0301" => [
+            "type.trait.op",
+            "gram.expr.variant",
+            "gram.amb.brackets",
+            "gram.expr.if.head",
+        ]
+        .as_slice(),
         // `[mem.region.edge.elem]` joins at #133 (2e4ca769, wolf-lang
         // v0.2.15, wolf-lang#385 ruled option 3). `memory/push_take_moves.lu`
         // is the first corpus file to pin use-after-`take`, and this machine
@@ -647,12 +670,16 @@ fn files_whose_ledger_stops_at_lex_fail_at_parse_with_their_pinned_code() {
     // before the pin carried them; they sort last, after `error_alias_open`.
     // #296 and #303 / a5378e3f adds if_brace_next_line (E0201) and the C
     // ellipsis position row (E0822); preserve every prior code cell.
+    // 44dc409d adds four: `match_pattern_signed_literal` (E0207, a literal
+    // pattern has no sign) and the `then` and binder rows `refuse_bare_then`,
+    // `refuse_missing_semicolon` and `refuse_two_binders` (E0201 each).
     assert_eq!(
         seen.values().cloned().collect::<Vec<_>>(),
         vec![
-            "E0201", "E0201", "E0201", "E0201", "E0201", "E0211", "E0201", "E0201", "E0201",
-            "E0001", "E0201", "E0210", "E0002", "E0201", "E0201", "E0201", "E0006", "E0201",
-            "E0206", "E0008", "E0822", "E0201", "E0202", "E0207", "E0207", "E0207"
+            "E0201", "E0201", "E0201", "E0201", "E0201", "E0211", "E0201", "E0201", "E0207",
+            "E0201", "E0001", "E0201", "E0210", "E0201", "E0201", "E0201", "E0002", "E0201",
+            "E0201", "E0201", "E0006", "E0201", "E0206", "E0008", "E0822", "E0201", "E0202",
+            "E0207", "E0207", "E0207"
         ],
         "the pinned grammar-tier codes changed: {seen:?}"
     );

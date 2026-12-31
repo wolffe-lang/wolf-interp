@@ -223,19 +223,75 @@ pub const FILED_DIVERGENCES: &[(&str, &str, &str)] = &[
          promises only that it compiles and cannot spell the permitted \
          detection (wolf-lang#603)",
     ),
-    // DIV-2026-029 FILED at the 5f1f1c94 pin (#356; wolf-lang a57276f2,
-    // `[gram.pat.let]`): the snapshot's witness writes its `for` header's
-    // `i` and pins E1002; a `for` header's name binds as `let` does now, so
-    // this machine refuses the write E0410 first. wolf-lang's copy writes
-    // `var i = i` first, and the next pin advance re-vendors it.
+    // DIV-2026-030 FILED at the 44dc409d pin (wolf-lang#1528,
+    // `[mem.list.slice]`; wolf-interp#468): this machine checks a slice
+    // against the list from before its endpoints ran.
     (
-        "memory/elem_loop_induction_written_mut.lu",
-        "DIV-2026-029",
-        "a write to a `for` header's name: this machine refuses it E0410 \
-         ([gram.pat.let], wolf-lang a57276f2), where the snapshot at this pin \
-         pins E1002 on the write's consequence; wolf-lang's copy of the row \
-         shadows the index with `var i = i` first, and the next pin advance \
-         re-vendors it",
+        "memory/list_slice_endpoint_grows.lu",
+        "DIV-2026-030",
+        "a slice whose endpoint changes the list: this machine checks the \
+         span against the list from before the endpoints ran, where \
+         [mem.list.slice] asks for the list they leave (wolf-interp#468)",
+    ),
+    (
+        "memory/list_slice_endpoint_open.lu",
+        "DIV-2026-030",
+        "a slice whose endpoint changes the list: this machine checks the \
+         span against the list from before the endpoints ran, where \
+         [mem.list.slice] asks for the list they leave (wolf-interp#468)",
+    ),
+    (
+        "memory/list_slice_endpoint_shrinks.lu",
+        "DIV-2026-030",
+        "a slice whose endpoint changes the list: this machine checks the \
+         span against the list from before the endpoints ran, where \
+         [mem.list.slice] asks for the list they leave (wolf-interp#468)",
+    ),
+    // DIV-2026-031 FILED at the 44dc409d pin (`[mem.region.host]`,
+    // wolf-lang#1499; wolf-interp#454): where a host builtin's text lives.
+    (
+        "memory/region_env_get_cap_trap.lu",
+        "DIV-2026-031",
+        "the text a host builtin answers: this machine does not charge \
+         `env_get` to the current region, and charges an empty \
+         `fs_read_text` to it, where [mem.region.host] charges the first \
+         and not the second (wolf-interp#454)",
+    ),
+    (
+        "memory/region_env_get_charged.lu",
+        "DIV-2026-031",
+        "the text a host builtin answers: this machine does not charge \
+         `env_get` to the current region, and charges an empty \
+         `fs_read_text` to it, where [mem.region.host] charges the first \
+         and not the second (wolf-interp#454)",
+    ),
+    (
+        "memory/region_host_text_lifetimes.lu",
+        "DIV-2026-031",
+        "the text a host builtin answers: this machine does not charge \
+         `env_get` to the current region, and charges an empty \
+         `fs_read_text` to it, where [mem.region.host] charges the first \
+         and not the second (wolf-interp#454)",
+    ),
+    // DIV-2026-032 FILED at the 44dc409d pin (`[os.proc.fds]`;
+    // wolf-interp#489 and #483): a socket in a child's descriptor map.
+    (
+        "os/spawn_fds_socket_rows.lu",
+        "DIV-2026-032",
+        "a socket as a source in the descriptor map: this machine gives \
+         `let mark = 1 << 61` the type `i32`, where the use of `mark` makes it \
+         an `int`, and traps overflow (wolf-interp#489); it has no `net_pair` \
+         yet either (wolf-interp#483)",
+    ),
+    // DIV-2026-033 FILED at the 44dc409d pin (wolf-lang#1275,
+    // `[mem.tier0.excl.4]`): a `Copy` argument lends nothing.
+    (
+        "memory/read_lend_later_arg_legal.lu",
+        "DIV-2026-033",
+        "a later argument that writes the variable an earlier `Copy` \
+         argument was read from: this machine holds that variable as lent \
+         and traps exclusivity, where the argument is a copy and lends \
+         nothing (wolf-lang#1275)",
     ),
 ];
 
@@ -1792,7 +1848,15 @@ mod tests {
         // DIV-2026-029 FILED at the 5f1f1c94 pin (#356): the snapshot's
         // witness writes a `for` header's name, E0410 here since
         // `[gram.pat.let]`, where it pins E1002. Three became four.
-        assert_eq!(FILED_DIVERGENCES.len(), 4);
+        // DIV-2026-029 RETIRED at the 44dc409d pin, whose row copies the index
+        // first, and DIV-2026-030 to -033 FILED there: eight rows of four
+        // clauses this machine does not follow yet. Four became eleven.
+        assert_eq!(FILED_DIVERGENCES.len(), 11);
+        assert_eq!(
+            filed("upstream/corpus/memory/elem_loop_induction_written_mut.lu"),
+            None,
+            "DIV-2026-029 is retired: the row traps exclusivity again"
+        );
         let (id, _) = filed("upstream/corpus/conc/atomic_race_plain.lu")
             .expect("DIV-2026-028 is filed against the plain racy counter");
         assert_eq!(id, "DIV-2026-028");
