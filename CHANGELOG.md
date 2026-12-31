@@ -23,8 +23,7 @@ directly until the library that calls it ships.
 `-0` written as an argument to an `f64` parameter is `-0.0`. It was an integer
 negation converted afterwards, which lost the sign.
 
-The spec and corpus pin does not move. The rows are the compiler's, judged from
-`tests/fixtures/float_bits/`.
+The rows are the compiler's, in `tests/fixtures/float_bits/`.
 
 `lupin script-host FILE` runs a program that is meant to stay up: it waits on
 a Unix socket in the kernel, with no upper limit and no polling, and its work
@@ -108,6 +107,16 @@ belonged to the region that was current at the call, so a correct program that
 kept one past that region's end was reported as undefined behaviour, and so was
 a write after a freeze. `borrow r from p` with such a block is now row P6: it is
 in no region. The compiler's checked machine answers the same.
+
+The spec and corpus pin advances to wolf-lang `44dc409d` (801 anchor keys, 77
+new). The corpus grows by 303 files. Eight of its new programs differ here and
+are filed in the divergence log: a slice whose endpoint changes the list
+(#468), the text of `env_get` and of an empty `fs_read_text` (#454), a socket in
+a child's descriptor map (#489, #483), and a later argument that writes the
+variable an earlier one was copied from. Calls the new clauses add and lupin
+does not have, such as `net_connect_within` and `fs_dir_stream_open`, stay
+unsupported by name. Five diagnostics now cite the clause they enforce, for
+example `[type.rec]` where they said `[gram.item.type]`.
 
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains

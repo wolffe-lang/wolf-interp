@@ -5,9 +5,9 @@
 //! (`[type.float.nan]`), and a NaN prints `nan` (`[type.interp.nonfinite]`).
 //!
 //! One directory per row under `tests/fixtures/float_bits/`, each the
-//! compiler's corpus row byte for byte. The corpus pin predates them, so they
-//! are judged here against their own headers, as the corpus run judges a row
-//! (`ledger::judge`). Of the five rows the compiler refuses (E0401, E0402)
+//! compiler's corpus row byte for byte. They were judged here before the pinned
+//! corpus had them, against their own headers, as the corpus run judges a row
+//! (`ledger::judge`); the pin has carried the same rows since 44dc409d. Of the five rows the compiler refuses (E0401, E0402)
 //! four are declined here by name, since this machine has no typecheck rung;
 //! the fifth hands `f64_bits` an `f32`, and every float here is an `f64`
 //! (`docs/approximation-contract.md` §6.9), so it runs.
