@@ -452,6 +452,10 @@ approximations are these:
   tracking on floats is the checker's, like every other type.
   So `f64_bits(x)` of an `f32` answers the bits of the `f64` that carries
   it, where the compiler refuses the program (E0401).
+- `uint` and `u64` are one type here, 64 unsigned bits. So `u64_mul_wide`
+  takes a `wrapping[uint]` value as it takes a `wrapping[u64]`. A literal
+  inside a block or an `if` written as its argument reaches it with no type
+  yet and is declined, never guessed.
 - int → float converts exactly where f64 can represent the integer;
   beyond ±2^53 it rounds to the nearest representable, as the target
   demands. No trap: the conversion is total.
