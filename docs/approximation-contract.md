@@ -942,15 +942,15 @@ where the extents that hold unbound tags end.
 
 `ptr as int` has to produce *something*. This machine lays allocations out in
 the order they are made, each at a multiple of `0x1_0000`, and reports offsets
-into that. One of 65,536 bytes or more takes as many multiples as hold it and
-the address one past its end, so no two share an address (wolf-interp#497). It
-is deterministic, platform-independent, and not a real address.
+into that. One of 65,535 bytes or more takes as many multiples as hold it, the
+address one past its end and one more, so no two share an address and the one
+between them is nobody's (wolf-interp#497). It is deterministic, platform-independent, and not a real address.
 `[proto.cmp.defined-divergence]` lists "unspecified layout observations (Tier-3
 address inspection)" among the things that are never divergences, so the
 number is not a comparison surface. What *is* comparable is the round trip: an
 integer from a live allocation casts back to a pointer that resolves angelically
-to an exposed tag, and one past the end of every allocation resolves to none,
-which keeps §7/L2 reachable.
+to an exposed tag, and the address after the end of every allocation resolves
+to none, which keeps §7/L2 reachable.
 
 ### 7.7 `[mem.prov.tag]`'s "Tier-2 cell access" retag point is not implemented
 

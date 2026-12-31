@@ -94,7 +94,8 @@ a map of numbers never held.
 A C block of 65,536 bytes or more no longer shares addresses with the blocks
 after it (#497). An address in such a block, made from an integer, was refused
 as nobody's, or was another block's, and a write through it went there without
-a word.
+a word. The address after a block's end is now nobody's for every size: after
+65,535 bytes it was the next block's first.
 
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
