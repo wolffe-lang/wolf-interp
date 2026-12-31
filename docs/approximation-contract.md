@@ -757,8 +757,9 @@ Three consequences worth stating out loud:
 3. A struct whose fields are all scalars charges nothing, whether it is a
    literal, a copy or a value copied out of a region. Its words are its own
    wherever it is held (`[mem.region.scalar]`), and `[mem.model.alloc]` makes
-   it no site for the ledger's rules. In a list it takes the list's slots,
-   which the list's own region pays for. Through lupin 0.1.64 each one charged a
+   it no site for the ledger's rules. In a list, a map or a pool it takes the
+   container's slots, which the container's own region pays for: a pool pays
+   for a slot once, however often it is used again, and a map for an entry. Through lupin 0.1.64 each one charged a
    header and its fields to the region that was current, so a cap could be
    spent on values that take no storage on the compiler's machines
    (wolf-interp#431). A trace still names each literal as one.
