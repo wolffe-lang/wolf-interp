@@ -1,5 +1,6 @@
-//! #497: a C block of 65,536 bytes or more has a range of addresses to
-//! itself. Every address in it, and the one past its end, is the block's.
+//! #497: a C block that fills 65,536 addresses or more has as many as it needs
+//! to itself. Every address in it, and the one past its end, is the block's,
+//! and the one after that is nobody's.
 
 use std::path::Path;
 use std::process::Command;

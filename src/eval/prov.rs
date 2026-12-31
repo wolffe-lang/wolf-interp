@@ -799,7 +799,8 @@ impl Provenance {
         root_perm: Perm,
     ) -> AllocId {
         let id = self.allocs.next_number();
-        let more = size as i128 / Provenance::STRIDE;
+        // Its bytes, the address one past them, and one that is nobody's.
+        let more = (size as i128 + 1) / Provenance::STRIDE;
         if more > 0 {
             let before = self.wide.last().map_or(0, |(_, strides)| *strides);
             self.wide.push((id, before + more));
@@ -1824,9 +1825,9 @@ impl Provenance {
     /// observations (Tier-3 address inspection)" among the things that are
     /// **never** divergences. So this is a deterministic implementation-
     /// specified layout, and its only job is to make `ptr as int as *T`
-    /// round-trip. An allocation takes as many strides as hold it and the
-    /// address one past its end ([`Provenance::wide`]), so none reaches the
-    /// next.
+    /// round-trip. An allocation takes as many strides as hold it, the
+    /// address one past its end and one more ([`Provenance::wide`]), so none
+    /// reaches the next and the address between them is nobody's.
     pub const STRIDE: i128 = 0x1_0000;
 
     /// The strides that the wide allocations before `alloc` take beyond one
