@@ -2300,12 +2300,8 @@ mod tests {
                 );
             }
             reached = base + size as i128;
-            // The address after that is nobody's, or the next one's own start.
             let after = prov.resolve_address(reached + 1);
-            assert!(
-                matches!(after, None | Some((_, 0))),
-                "past #{number}: {after:?}"
-            );
+            assert_eq!(after, None, "past #{number} of {size}");
         }
     }
 

@@ -55,3 +55,15 @@ fn an_address_between_two_blocks_is_nobodys() {
     assert_eq!(record["verdict"], "ub(mem.ub)", "{record}");
     assert_eq!(record["x-ub-row"], "L2", "{record}");
 }
+
+/// The address after a block's end is nobody's either, however full the block
+/// leaves its last 65,536 addresses.
+#[test]
+fn an_address_past_the_end_is_not_the_next_blocks() {
+    for name in ["past_65535", "past_131071"] {
+        let record = record(name);
+        assert_eq!(record["verdict"], "ub(mem.ub)", "{record}");
+        assert_eq!(record["x-ub-row"], "L2", "{record}");
+        assert_eq!(record["stdout_inline"], "0\n", "{record}");
+    }
+}

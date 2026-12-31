@@ -1,0 +1,14 @@
+import c "stdlib.h"
+
+fn main() {
+    // # Safety: none is claimed for the read: it is one past the end address.
+    unsafe {
+        let base = c.calloc(65535, 1) as u64
+        let next = c.calloc(8, 1) as *u8
+        next[0] = 9
+        print("{*((base + 65534) as *u8) as int}")
+        print("{*((base + 65536) as *u8) as int}")
+        c.free(base as *u8)
+        c.free(next)
+    }
+}
