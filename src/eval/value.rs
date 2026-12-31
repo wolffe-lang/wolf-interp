@@ -628,6 +628,36 @@ impl std::ops::DerefMut for ListItems {
     }
 }
 
+/// A map's entries and its modelled capacity, which outlasts a removed entry:
+/// a key that goes and comes back is not charged for again.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MapEntries {
+    pub entries: Vec<(Value, Slot)>,
+    pub capacity: u64,
+}
+
+/// Entries whose storage is already charged for.
+impl From<Vec<(Value, Slot)>> for MapEntries {
+    fn from(entries: Vec<(Value, Slot)>) -> MapEntries {
+        MapEntries {
+            capacity: super::region::ledger::slot_capacity(entries.len() as u64),
+            entries,
+        }
+    }
+}
+
+impl std::ops::Deref for MapEntries {
+    type Target = Vec<(Value, Slot)>;
+    fn deref(&self) -> &Self::Target {
+        &self.entries
+    }
+}
+impl std::ops::DerefMut for MapEntries {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.entries
+    }
+}
+
 /// A wolf runtime value.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -705,7 +735,7 @@ pub enum Value {
     List(std::sync::Arc<ListItems>, Option<ElemTy>, Option<RegionId>),
     /// Insertion-ordered; wolf's `Map` has no specified iteration order, and
     /// insertion order is the one that makes output reproducible.
-    Map(Vec<(Value, Slot)>, Option<RegionId>),
+    Map(MapEntries, Option<RegionId>),
     /// A range VALUE (`[type.range]`, wolf-lang#357): two present, plain endpoints
     /// and **an exclusive `end`, always**. `a..=b` normalized to `b + 1` at
     /// construction under the checked arithmetic `[mem.iter.range]` rules

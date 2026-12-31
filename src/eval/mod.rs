@@ -3062,7 +3062,7 @@ impl Machine {
 
     /// Grows a map when a path's last step is an absent key. Returns whether it
     /// did.
-    fn insert_map_key(&mut self, path: &Path, stored: Option<Value>, _span: Span) -> EResult<bool> {
+    fn insert_map_key(&mut self, path: &Path, stored: Option<Value>, span: Span) -> EResult<bool> {
         let Some(Proj::Key(key)) = path.projections.last() else {
             return Ok(false);
         };
@@ -3072,13 +3072,26 @@ impl Machine {
         let Some(mut slot) = self.slot_mut(&parent) else {
             return Ok(false);
         };
-        let Value::Map(pairs, _) = &mut slot.value else {
+        let Value::Map(pairs, home) = &mut slot.value else {
             return Ok(false);
         };
         pairs.push((
             stored.unwrap_or_else(|| key.to_value()),
             Slot::live(Value::Unit),
         ));
+        // `[mem.region.account.1]`: an entry past the capacity is a growth of
+        // the map's, charged to its birth region as a list's is.
+        let len = pairs.len() as u64;
+        let grown = region::ledger::growth_bytes(pairs.capacity, len);
+        pairs.capacity = pairs.capacity.max(region::ledger::slot_capacity(len));
+        let home = *home;
+        drop(slot);
+        if let Some(home) = home {
+            let charged = self.store().charge_growth(home, grown);
+            if let Err(breach) = charged {
+                return self.cap_breach(breach, span, "a new key growing the map");
+            }
+        }
         Ok(true)
     }
 
@@ -3655,7 +3668,7 @@ impl Machine {
             }
             Value::Map(entries, _) => {
                 let mut copied = Vec::with_capacity(entries.len());
-                for (key, slot) in entries {
+                for (key, slot) in entries.entries {
                     let key = self.materialize(key, into, block, span)?;
                     copied.push((
                         key,
@@ -3671,7 +3684,7 @@ impl Machine {
                     "a materialized Map",
                     region::ledger::container_bytes(copied.len() as u64),
                 )?;
-                Ok(Value::Map(copied, Some(into)))
+                Ok(Value::Map(copied.into(), Some(into)))
             }
             Value::Error(mut err) => {
                 let payload = std::mem::take(&mut err.payload);
@@ -5962,7 +5975,7 @@ impl Machine {
             }
             Value::Map(entries, home) => {
                 let mut copied = Vec::with_capacity(entries.len());
-                for (key, slot) in entries {
+                for (key, slot) in entries.entries {
                     copied.push((
                         key,
                         Slot {
@@ -5980,7 +5993,7 @@ impl Machine {
                     )?),
                     None => None,
                 };
-                Ok(Value::Map(copied, home))
+                Ok(Value::Map(copied.into(), home))
             }
             Value::Struct { name, fields, home } => {
                 let mut copied = Vec::with_capacity(fields.len());
@@ -8483,6 +8496,7 @@ impl Machine {
         let items: Vec<Slot> = match iterable {
             Value::List(slots, _, _) => std::sync::Arc::unwrap_or_clone(slots).items,
             Value::Map(pairs, _) => pairs
+                .entries
                 .into_iter()
                 .map(|(key, slot)| Slot {
                     state: slot.state,
@@ -12492,7 +12506,7 @@ pub(crate) fn value_eq(left: &Value, right: &Value) -> bool {
         (Value::Map(a, _), Value::Map(b, _)) => {
             a.len() == b.len()
                 && a.iter()
-                    .zip(b)
+                    .zip(b.iter())
                     .all(|((ak, av), (bk, bv))| value_eq(ak, bk) && value_eq(&av.value, &bv.value))
         }
         (Value::Error(a), Value::Error(b)) => {

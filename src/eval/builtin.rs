@@ -2866,7 +2866,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         }
         "Map" => {
             let home = machine.allocate(span, "Map", ledger::container_bytes(0))?;
-            Ok(Value::Map(Vec::new(), Some(home)))
+            Ok(Value::Map(Vec::new().into(), Some(home)))
         }
         "Pool" => {
             // The pool is anchored to the region that is current when it is
@@ -4151,8 +4151,13 @@ pub fn method(
             let pool = *pool;
             // Reserving is a write into the pool's region.
             machine.check_pool_region(pool, span, true)?;
-            let Some((index, generation)) = machine.store().reserve(pool) else {
-                return unsupported(format!("pool#{pool} does not exist"));
+            let reserved = machine.store().reserve(pool);
+            let (index, generation) = match reserved {
+                None => return unsupported(format!("pool#{pool} does not exist")),
+                Some(Ok(slot)) => slot,
+                Some(Err(breach)) => {
+                    return machine.cap_breach(breach, span, "`reserve` growing the pool");
+                }
             };
             machine.note(
                 Rule::HandleTwoPhase,

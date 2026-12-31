@@ -1105,8 +1105,12 @@ impl Store {
     /// `reserve()`: a handle to uninitialized storage. Freed slots are reused
     /// and their generation bumps on reuse (`[mem.shared.handle.2]`).
     ///
+    /// A new slot is storage of the pool's, so its growth is charged to the
+    /// pool's own region, whatever region is current, by a list's rule. A slot
+    /// that is used again has been paid for.
+    ///
     /// Returns `(index, generation)`.
-    pub fn reserve(&mut self, id: PoolId) -> Option<(usize, u32)> {
+    pub fn reserve(&mut self, id: PoolId) -> Option<Result<(usize, u32), CapBreach>> {
         let pool = self.pools.get_mut(id)?;
         if let Some(index) = pool
             .slots
@@ -1116,15 +1120,20 @@ impl Store {
             let slot = &mut pool.slots[index];
             slot.life = SlotLife::Reserved;
             slot.payload = Slot::live(Value::Unit);
-            return Some((index, slot.generation));
+            return Some(Ok((index, slot.generation)));
         }
         let index = pool.slots.len();
-        pool.slots.push(PoolSlot {
+        let region = pool.region;
+        let grown = ledger::growth_bytes(index as u64, index as u64 + 1);
+        if let Err(breach) = self.charge_growth(region, grown) {
+            return Some(Err(breach));
+        }
+        self.pools[id].slots.push(PoolSlot {
             generation: 0,
             life: SlotLife::Reserved,
             payload: Slot::live(Value::Unit),
         });
-        Some((index, 0))
+        Some(Ok((index, 0)))
     }
 
     /// The slot a handle names, when the handle is not stale.
@@ -1342,7 +1351,7 @@ pub fn references(value: &Value, out: &mut Vec<Ref>) {
             }
         }
         Value::Map(pairs, _) => {
-            for (key, slot) in pairs {
+            for (key, slot) in pairs.iter() {
                 references(key, out);
                 references(&slot.value, out);
             }
@@ -1716,14 +1725,14 @@ mod tests {
     fn handles_are_generational_and_slots_are_reused() {
         let mut store = store();
         let pool = store.new_pool("Node".to_owned()).expect("uncapped");
-        let (index, generation) = store.reserve(pool).expect("reserve");
+        let (index, generation) = store.reserve(pool).expect("reserve").expect("uncapped");
         assert!(store.init_slot(pool, index, generation, Value::int(1)));
         assert!(store.slot(pool, index, generation).is_some());
         assert!(store.remove_slot(pool, index, generation));
         // The outstanding handle is now stale, exactly.
         assert!(store.slot(pool, index, generation).is_none());
         // Reuse bumps, it does not reset.
-        let (again, next) = store.reserve(pool).expect("reuse");
+        let (again, next) = store.reserve(pool).expect("reuse").expect("uncapped");
         assert_eq!(again, index);
         assert_eq!(next, generation + 1);
     }
@@ -1739,7 +1748,7 @@ mod tests {
         );
         store.enter(r).expect("opens");
         let pool = store.new_pool("Node".to_owned()).expect("uncapped");
-        let (index, generation) = store.reserve(pool).expect("reserve");
+        let (index, generation) = store.reserve(pool).expect("reserve").expect("uncapped");
         store.init_slot(pool, index, generation, Value::int(1));
         store.leave(r);
         store.free(r);
