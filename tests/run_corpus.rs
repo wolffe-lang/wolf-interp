@@ -2859,6 +2859,12 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("typecheck/rec_grows_its_argument.lu", "exit(0)"),
     ("typecheck/rec_grows_many_ways.lu", "exit(0)"),
     ("typecheck/rec_through_containers.lu", "exit(6)"),
+    // wolf-lang#1666: both halves of a product, once this machine had them.
+    ("comptime/mul_wide_const.lu", "exit(0)"),
+    ("memory/region_mul_wide_free.lu", "exit(0)"),
+    ("typecheck/mul_wide_halves.lu", "exit(0)"),
+    ("typecheck/mul_wide_literals.lu", "exit(0)"),
+    ("typecheck/mul_wide_values.lu", "exit(0)"),
 ];
 
 // (#189's `RULED_AHEAD_OF_PIN` stood here: `comptime.lu`, whose `#[noalloc]`

@@ -136,9 +136,9 @@ $ lupin conformance export --out target/bundle --json
 $ lupin conformance check target/bundle --replay target/bundle/expected/records.jsonl
 differential: 1535 entries compared, 0 member(s) exercised through their entries
 divergences: 0
-conservatism ledger: 250 entries
-  unsupported(counterparty): 125
-  unsupported(interp): 125
+conservatism ledger: 240 entries
+  unsupported(counterparty): 120
+  unsupported(interp): 120
 differential: GREEN — every divergence is filed in docs/divergence-log.md and none is a soundness candidate
 notice: bundle target/bundle at pin 44dc409d6c85f3682af9bca6673122e69d1afbcd verified (bundle_sha256 …)
 ```

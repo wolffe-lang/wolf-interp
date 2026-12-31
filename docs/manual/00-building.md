@@ -86,7 +86,7 @@ $ lupin corpus
 1556 file(s) under upstream/corpus: 1490 entries, 66 member(s), 0 failure(s)
 550 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
 
-lupin: 1159 entries reach the `run` rung; 1111 match their `check:` expectation, 152 are the dynamic counterpart of the static code the corpus pins, 91 are static-conservatism entries (the compiler rejects statically what this machine never checks), 125 are out of scope, 11 mismatch
+lupin: 1164 entries reach the `run` rung; 1116 match their `check:` expectation, 152 are the dynamic counterpart of the static code the corpus pins, 91 are static-conservatism entries (the compiler rejects statically what this machine never checks), 120 are out of scope, 11 mismatch
 ```
 
 On Windows, `os/ids_read.lu` and `os/signal_reserved_rows.lu` handle the
