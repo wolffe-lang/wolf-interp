@@ -83,10 +83,10 @@ On Unix hosts:
 $ lupin corpus
 …
 
-1253 file(s) under upstream/corpus: 1191 entries, 62 member(s), 0 failure(s)
-499 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
+1556 file(s) under upstream/corpus: 1490 entries, 66 member(s), 0 failure(s)
+550 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
 
-lupin: 953 entries reach the `run` rung; 909 match their `check:` expectation, 135 are the dynamic counterpart of the static code the corpus pins, 55 are static-conservatism entries (the compiler rejects statically what this machine never checks), 88 are out of scope, 4 mismatch
+lupin: 1159 entries reach the `run` rung; 1111 match their `check:` expectation, 152 are the dynamic counterpart of the static code the corpus pins, 91 are static-conservatism entries (the compiler rejects statically what this machine never checks), 125 are out of scope, 11 mismatch
 ```
 
 On Windows, `os/ids_read.lu` and `os/signal_reserved_rows.lu` handle the
@@ -96,16 +96,17 @@ The descriptor-relative calls and the new root, priority and signal-action
 rows also take their specified Windows branches. Four new OS headers carry
 the Unix stdout: the raw CLI counts their different Windows output as
 mismatches, while the tests check the exact Windows expectations from the
-spec. These are named observations, not skipped corpus entries:
+spec. These are named observations, not skipped corpus entries. The transcript
+leaves out the counts that differ from Unix:
 
 ```console windows
 $ lupin corpus
 …
 
-1253 file(s) under upstream/corpus: 1191 entries, 62 member(s), 0 failure(s)
-499 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
+1556 file(s) under upstream/corpus: 1490 entries, 66 member(s), 0 failure(s)
+550 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
 
-lupin: 960 entries reach the `run` rung; 911 match their `check:` expectation, 135 are the dynamic counterpart of the static code the corpus pins, 55 are static-conservatism entries (the compiler rejects statically what this machine never checks), 81 are out of scope, 9 mismatch
+lupin: … entries reach the `run` rung; … match their `check:` expectation, 152 are the dynamic counterpart of the static code the corpus pins, 91 are static-conservatism entries (the compiler rejects statically what this machine never checks), … are out of scope, … mismatch
 ```
 
 ## Bumping the pin

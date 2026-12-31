@@ -115,7 +115,7 @@ are filed in the divergence log: a slice whose endpoint changes the list
 a child's descriptor map (#489, #483), and a later argument that writes the
 variable an earlier one was copied from. Calls the new clauses add and lupin
 does not have, such as `net_connect_within` and `fs_dir_stream_open`, stay
-unsupported by name. Five diagnostics now cite the clause they enforce, for
+unsupported by name. Six diagnostics now cite the clause they enforce, for
 example `[type.rec]` where they said `[gram.item.type]`.
 
 Release archives carry third-party notices. lupin contains Rust's standard

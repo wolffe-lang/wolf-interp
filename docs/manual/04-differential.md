@@ -132,26 +132,19 @@ On Unix hosts:
 
 ```console unix
 $ lupin conformance export --out target/bundle --json
-{"anchors_covered":395,"anchors_total":724,"bundle_sha256":"…","files":1318,"forward_tags":109,"out":"target/bundle","pin":"5f1f1c949582f53121e4047bc83c86f23ff72240","programs":1298,"records":1236}
+{"anchors_covered":445,"anchors_total":801,"bundle_sha256":"…","files":1621,"forward_tags":110,"out":"target/bundle","pin":"44dc409d6c85f3682af9bca6673122e69d1afbcd","programs":1601,"records":1535}
 $ lupin conformance check target/bundle --replay target/bundle/expected/records.jsonl
-differential: 1236 entries compared, 0 member(s) exercised through their entries
+differential: 1535 entries compared, 0 member(s) exercised through their entries
 divergences: 0
-conservatism ledger: 176 entries
-  unsupported(counterparty): 88
-  unsupported(interp): 88
+conservatism ledger: 250 entries
+  unsupported(counterparty): 125
+  unsupported(interp): 125
 differential: GREEN — every divergence is filed in docs/divergence-log.md and none is a soundness candidate
-notice: bundle target/bundle at pin 5f1f1c949582f53121e4047bc83c86f23ff72240 verified (bundle_sha256 …)
+notice: bundle target/bundle at pin 44dc409d6c85f3682af9bca6673122e69d1afbcd verified (bundle_sha256 …)
 ```
 
-Self-replay records an unsupported ledger item for each side, not just one per
-program. Pool place and accessor support makes six previously unsupported
-programs runnable: the five accepted Pool programs and one program that remains
-static conservatism against the compiler. Unsupported observations therefore
-fall from 96 to 90 on each side, removing twelve ledger items (192 to 180).
-A pointer into a region (`r as *T`) makes two more programs runnable: 88 on
-each side, and 176 in all.
-The bundle also includes three tests of borrows that outlive a call or block,
-bringing the number compared to 1236.
+Self-replay records an unsupported ledger item for each side, so each program
+this machine declines counts twice.
 This self-replay ledger is distinct from the corpus's static-conservatism count.
 
 The self-replay ledger size differs by host because host-dependent corpus
@@ -160,15 +153,15 @@ Linux reference target; the Windows transcript elides those counts:
 
 ```console windows
 $ lupin conformance export --out target/bundle --json
-{"anchors_covered":395,"anchors_total":724,"bundle_sha256":"…","files":1318,"forward_tags":109,"out":"target/bundle","pin":"5f1f1c949582f53121e4047bc83c86f23ff72240","programs":1298,"records":1236}
+{"anchors_covered":445,"anchors_total":801,"bundle_sha256":"…","files":1621,"forward_tags":110,"out":"target/bundle","pin":"44dc409d6c85f3682af9bca6673122e69d1afbcd","programs":1601,"records":1535}
 $ lupin conformance check target/bundle --replay target/bundle/expected/records.jsonl
-differential: 1236 entries compared, 0 member(s) exercised through their entries
+differential: 1535 entries compared, 0 member(s) exercised through their entries
 divergences: 0
 conservatism ledger: … entries
   unsupported(counterparty): …
   unsupported(interp): …
 differential: GREEN — every divergence is filed in docs/divergence-log.md and none is a soundness candidate
-notice: bundle target/bundle at pin 5f1f1c949582f53121e4047bc83c86f23ff72240 verified (bundle_sha256 …)
+notice: bundle target/bundle at pin 44dc409d6c85f3682af9bca6673122e69d1afbcd verified (bundle_sha256 …)
 ```
 
 The `bundle_sha256` covers every file in the bundle, so two exports at the
