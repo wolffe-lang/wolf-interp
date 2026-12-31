@@ -1,0 +1,16 @@
+//! check: run(exit=0, stdout="7")
+//! phase: run
+//! conforms: type.float.bits, conf.resolve.ambient
+//! warns: W0304
+//!
+//! `f64_bits` is an ordinary prelude name (`[type.float.bits]`): a
+//! module's own `fn f64_bits` wins it (`[conf.resolve.ambient]`) and draws
+//! W0304.
+
+fn f64_bits(x: f64) -> int {
+    if x > 0.0 { 7 } else { 8 }
+}
+
+fn main() {
+    print("{f64_bits(1.0)}")
+}

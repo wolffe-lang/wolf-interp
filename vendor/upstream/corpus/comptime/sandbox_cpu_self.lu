@@ -1,0 +1,16 @@
+//! check: fail(E0701)
+//! phase: resolve
+//! conforms: comptime.sandbox, comptime.sandbox.clock, os.clock.cpu
+//!
+//! No processor time at comptime (`os_cpu_self`): it is a clock, and two
+//! identical builds must not observe different times.
+
+comptime fn probe() -> int {
+    let t = os_cpu_self() else |_| { (0, 0) }
+    t.0
+}
+
+fn main() -> !int {
+    const USED = probe()
+    if USED == 0 { 1 } else { 0 }
+}

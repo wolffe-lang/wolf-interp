@@ -1,0 +1,18 @@
+//! check: run(exit=0, stdout="15 0\n1 18446744073709551614\n0 1\n18446744073709551612 1\n")
+//! phase: run
+//! conforms: type.wrap.wide, type.numlit.adopt
+//!
+//! A literal, or a term of literals, takes `u64_mul_wide`'s parameter type
+//! (`[type.wrap.wide]`), 2^64 - 1 included.
+
+fn main() {
+    let (a, b) = u64_mul_wide(3, 5)
+    print("{a} {b}")
+    let (c, d) = u64_mul_wide(18446744073709551615, 0xffff_ffff_ffff_ffff)
+    print("{c} {d}")
+    let (e, f) = u64_mul_wide(1 << 63, 2)
+    print("{e} {f}")
+    let x: wrapping[u64] = 18446744073709551614
+    let (g, h) = u64_mul_wide(x, 2)
+    print("{g} {h}")
+}

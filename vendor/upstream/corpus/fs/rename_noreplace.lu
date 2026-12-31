@@ -1,0 +1,23 @@
+//! check: run(exit=0, stdout="from_nul=true\nto_nul=true")
+//! phase: run
+//! conforms: os.fs.rename.noreplace, os.fs.error, err.row
+
+fn main() -> !int {
+    var from = false
+    fs_rename_noreplace("bad\0source", "unused") else |e| {
+        from = match e {
+            invalid => os_error() == 0,
+            _ => false,
+        }
+    }
+    var to = false
+    fs_rename_noreplace("unused", "bad\0target") else |e| {
+        to = match e {
+            invalid => os_error() == 0,
+            _ => false,
+        }
+    }
+    print("from_nul={from}")
+    print("to_nul={to}")
+    0
+}

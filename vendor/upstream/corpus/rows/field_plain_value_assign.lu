@@ -1,0 +1,27 @@
+//! check: run(exit=0, stdout="3 2\n0 2\n7 2\n")
+//! phase: run
+//! conforms: err.union, err.rows
+//!
+//! wolf-lang#1263, the assignment: the field starts with a value of its own
+//! row type, a call's answer, and is assigned the row's tag; then a plain
+//! value is assigned to it and converts to its ok half, as in the
+//! initializer.
+
+struct H { r: int ! {none}, n: int }
+
+fn start() -> int ! {none} {
+    3
+}
+
+fn nothing() -> int ! {none} {
+    none
+}
+
+fn main() {
+    var h = H { r: start(), n: 2 }
+    print("{h.r else 0} {h.n}")
+    h.r = nothing()
+    print("{h.r else 0} {h.n}")
+    h.r = 7
+    print("{h.r else 0} {h.n}")
+}

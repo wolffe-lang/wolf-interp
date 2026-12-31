@@ -1,0 +1,28 @@
+//! check: run(exit=0, stdout="2 1 5\n")
+//! phase: run
+//! conforms: mem.region.escape, mem.model.alloc
+//! wolf-lang#1334 — what the region rule leaves alone, on every machine: a
+//! `match` binding over a region's value used inside the region (`2`), a
+//! `Copy` piece carried out (`1`), and a binding over a temporary built
+//! outside the region (`5`).
+
+fn main() -> !int {
+    let outside = [5]
+    var n = 0
+    var first = 0
+    var five = 0
+    region r {
+        let t = [1, 2]
+        first = match (t[0], 1) {
+            (x, _) => x,
+        }
+        n = match (t, 0) {
+            (a, _) => a.len,
+        }
+    }
+    five = match (outside, 0) {
+        (a, _) => a[0],
+    }
+    print("{n} {first} {five}")
+    0
+}

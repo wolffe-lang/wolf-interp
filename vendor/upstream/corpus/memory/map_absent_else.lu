@@ -1,6 +1,7 @@
 //! check: run(exit=0, stdout="7 0 1 true\n[none]\n")
 //! phase: run
 //! conforms: mem.map.absent, type.interp.union
+//! warns: W0605
 //! `[mem.map.absent]` (s152): an absent-key read is the `none` row —
 //! `m[k]` is `V ! {none}`, never `()` and never a trap — so `else`
 //! reads the default, a hit reads the value, and a hole renders the

@@ -1,13 +1,13 @@
 # 8. Packages
 
-The package layer's formats, normative since s51. The covenant over
-all of them is D33: **reading the dependency graph never executes
+The package layer's formats, normative since `9107242`. The covenant over
+all of them: **reading the dependency graph never executes
 anything** — no build scripts, no hooks, no fallbacks, ever. A
 manifest that asks for build-time execution is refused (E1503).
 
 ## 8.1 The manifest
 
-- `[pkg.manifest]` A package is a versioned tree of modules (D32)
+- `[pkg.manifest]` A package is a versioned tree of modules
   described by a `wolf.pkg` file at its root: a single `pkg { … }`
   block in wolf-literal data syntax. Parsing it is data parsing; no
   expression in a manifest is ever evaluated.
@@ -109,10 +109,10 @@ manifest that asks for build-time execution is refused (E1503).
   in its own files — a bodyless `extern "c" fn` (`[abi.c.import]`) or
   an `extern "c" let` (`[abi.link.extern]`) — which carries `ffi` at
   the declaration, called or not, exactly as `import c` carries it at
-  its line (ruling #55); an `extern "c" fn` with a body and an `export
+  its line; an `extern "c" fn` with a body and an `export
   fn` are wolf code C calls and carry nothing; (2) a prelude host
   builtin (`[os.host.sigs]`) named anywhere in the package's own
-  files, whose capability is the D33 sandbox category the compiler
+  files, whose capability is the sandbox category the compiler
   files it under (the fs, net, env and exec families carry `fs`,
   `net`, `env`, `exec`; stdio, the clock and randomness carry none,
   having no capability word) — a name the package declares itself
@@ -133,8 +133,8 @@ manifest that asks for build-time execution is refused (E1503).
 
 ## 8.6 The verb surface
 
-- `[pkg.verbs]` Landed by s51 and permanent (D34): `add`, `rm`,
+- `[pkg.verbs]` Landed by `9107242` and permanent: `add`, `rm`,
   `update`, `vendor`, `audit`, `tree`, `why`, `publish` (with `init`
-  and `cache` per D45). A missing import in project mode is an error
+  and `cache`). A missing import in project mode is an error
   with a fix-it naming the `wolf add` invocation, never an implicit
   fetch.

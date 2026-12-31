@@ -1,0 +1,26 @@
+//! check: run(exit=7)
+//! phase: run
+//! conforms: type.rec
+//!
+//! wolf-lang#1081, the legal counterparts ([type.rec]). A generic type
+//! nested in its own argument is not a recursion: `Box[Box[int]]` holds
+//! a `Box[int]`, which holds an `int`, and `P[R[int]]` reaches a
+//! `P[int]` through `R`'s field, which holds an `int`. A recursion that
+//! grows its argument behind a `List` holds its element elsewhere, so
+//! `G` is legal, and the check of it ends.
+
+struct Box[T] { v: T }
+
+struct P[T] { v: T }
+
+struct R[T] { q: P[T] }
+
+struct S { x: P[R[int]] }
+
+enum G[T] { Nil, Cons(T, List[G[(T, T)]]) }
+
+fn main() -> int {
+    let b = Box { v: Box { v: 3 } }
+    let s = S { x: P { v: R { q: P { v: 4 } } } }
+    b.v.v + s.x.v.q.v
+}

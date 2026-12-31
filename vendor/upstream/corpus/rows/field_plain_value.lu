@@ -1,0 +1,16 @@
+//! check: run(exit=0, stdout="7 2\n")
+//! phase: run
+//! conforms: err.union, err.rows
+//!
+//! wolf-lang#1263, the report: a plain value in a struct literal's field of
+//! a row type, then a plain value assigned to the field. wolf 0.2.42 stopped
+//! `wolf build` with "lowered WIR failed verification"; lupin 0.1.63 prints
+//! `7 2`.
+
+struct H { r: int ! {none}, n: int }
+
+fn main() {
+    var h = H { r: 1, n: 2 }
+    h.r = 7
+    print("{h.r else 0} {h.n}")
+}

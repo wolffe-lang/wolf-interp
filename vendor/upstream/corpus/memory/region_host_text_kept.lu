@@ -1,0 +1,53 @@
+//! check: run(exit=0, stdout="env env env env | file file file file\n")
+//! phase: run
+//! conforms: mem.region.host, mem.region.outer-write, mem.region.copyout
+//!
+//! The two ways the refusal names, each doing what it says: `copy` where
+//! the text is stored outside its region (a binding, a field, a list),
+//! and `copy region { ... }` where it is the block's own value. A call
+//! with an `else` is copied as a whole, in parentheses.
+
+struct Doc {
+    text: str,
+}
+
+fn main() -> !int {
+    let path = "target/host-text-region-kept.tmp"
+    fs_write_text(path, "file")?
+    env_set("PROBE_PAYLOAD", "env")?
+
+    var a = ""
+    var b = Doc { text: "" }
+    var c = List[str]()
+    region scratch {
+        let text = env_get("PROBE_PAYLOAD")?
+        a = copy text
+        b.text = copy (env_get("PROBE_PAYLOAD") else "?")
+        (mut c).push(copy (env_get("PROBE_PAYLOAD") else "?"))
+    }
+    let d = copy region scratch {
+        env_get("PROBE_PAYLOAD")?
+    }
+
+    var e = ""
+    var f = Doc { text: "" }
+    var g = List[str]()
+    region scratch {
+        let text = fs_read_text(path)?
+        e = copy text
+        f.text = copy (fs_read_text(path) else "?")
+        (mut g).push(copy (fs_read_text(path) else "?"))
+    }
+    let h = copy region scratch {
+        fs_read_text(path)?
+    }
+
+    region other {
+        let over = "X".repeat(256)
+        assert(over.len == 256)
+    }
+    fs_remove(path)?
+    env_unset("PROBE_PAYLOAD")?
+    print("{a} {b.text} {c[0]} {d} | {e} {f.text} {g[0]} {h}")
+    0
+}

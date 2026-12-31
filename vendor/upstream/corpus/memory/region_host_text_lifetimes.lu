@@ -1,0 +1,59 @@
+//! check: run(exit=0, stdout="host text lifetimes hold")
+//! phase: run
+//! conforms: mem.region.host, mem.region.copyout, mem.region.cap.1
+//!
+//! Both language builtins work at the root and can explicitly copy out.
+//! Empty successes and failed reads do not consume a zero-cap region.
+
+fn main() -> !int {
+    let path = "target/host-text-region-full.tmp"
+    let empty_path = "target/host-text-region-empty.tmp"
+    let invalid_path = "target/host-text-region-invalid.tmp"
+    fs_write_text(path, "file")?
+    fs_write_text(empty_path, "")?
+    fs_write_bytes(invalid_path, [255 as byte])?
+    env_set("PROBE_PAYLOAD", "env")?
+    env_set("PROBE_EMPTY", "")?
+    env_unset("PROBE_ABSENT")?
+
+    let raw_env = env_get("PROBE_PAYLOAD")?
+    let raw_file = fs_read_text(path)?
+    let saved_env = copy region env_turn {
+        env_get("PROBE_PAYLOAD")?
+    }
+    let saved_file = copy region file_turn {
+        fs_read_text(path)?
+    }
+    if raw_env != "env" || saved_env != "env" || raw_file != "file" || saved_file != "file" {
+        return 1
+    }
+
+    var empty_ok = false
+    var missing_ok = false
+    var invalid_ok = false
+    region zero(cap: 0) {
+        let empty_env = env_get("PROBE_EMPTY")?
+        let empty_file = fs_read_text(empty_path)?
+        empty_ok = empty_env.len == 0 && empty_file.len == 0
+        let miss = env_get("PROBE_ABSENT") else |e| match e {
+            missing => "missing",
+            utf8 => "wrong",
+        }
+        missing_ok = miss == "missing"
+        let invalid = fs_read_text(invalid_path) else |e| match e {
+            utf8 => "invalid",
+            not_found => "wrong",
+            denied => "wrong",
+            io => "wrong",
+        }
+        invalid_ok = invalid == "invalid"
+    }
+    env_unset("PROBE_PAYLOAD")?
+    env_unset("PROBE_EMPTY")?
+    fs_remove(path)?
+    fs_remove(empty_path)?
+    fs_remove(invalid_path)?
+    if !empty_ok || !missing_ok || !invalid_ok { return 2 }
+    print_raw("host text lifetimes hold")
+    0
+}

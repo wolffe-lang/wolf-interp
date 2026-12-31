@@ -1,0 +1,20 @@
+//! check: fail(E1017)
+//! phase: typecheck
+//! conforms: mem.list.copy-within, mem.region.scalar
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): a type parameter reaches
+//! storage (`[mem.region.scalar]`: a generic body is checked once, for
+//! every element type it may be given), so a range copy over a `List[T]`
+//! is E1017 inside the generic body, whatever `T` the caller names.
+
+fn shift_left[T](mut xs: List[T]) {
+    (mut xs).copy_within(1..xs.len, 0)   // ERROR E1017: `T` may reach storage
+}
+
+fn main() {
+    var xs = List[int]()
+    (mut xs).push(1)
+    (mut xs).push(2)
+    shift_left(mut xs)
+    print("{xs[0]}")
+}

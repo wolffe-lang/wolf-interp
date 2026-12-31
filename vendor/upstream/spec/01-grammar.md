@@ -1,7 +1,7 @@
 # Wolf Language Specification — 01: Surface Grammar
 
-Status: normative, **grammar/1** (declared at v0.1.0 by r01; drafted
-sprint s03). The surface grammar is additive-only until v0.2 — see §10
+Status: normative, **grammar/1** (declared at v0.1.0 by r01).
+The surface grammar is additive-only until v0.2 — see §10
 `[gram.version]`. Clause anchors (`[gram.*]`) are stable:
 they are cited by later spec documents, conformance tags (`conforms:`), and
 diagnostics. EBNF blocks tagged ` ```ebnf ` are extracted to
@@ -12,8 +12,9 @@ zero-or-more; `+` one-or-more; `A - B` matches what `A` matches and `B` does
 not (the W3C exception); parentheses group; terminals in `'quotes'`;
 UPPER names are lexer tokens, lower names are syntactic productions.
 
-This document says what *parses*. Meaning is informal gloss only; semantics
-live in 02-memory-model, 03-concurrency, and later sema documents.
+This document says what *parses*. Meaning is informal gloss except for
+explicitly normative desugarings such as `[gram.expr.if.head]`; other
+semantics live in 02-memory-model, 03-concurrency, and later sema documents.
 
 ---
 
@@ -22,10 +23,10 @@ live in 02-memory-model, 03-concurrency, and later sema documents.
 ### 1.1 Source `[gram.lex.source]`
 
 Source files are UTF-8, extension `.lu`. A byte order mark at the very
-start of a file is stripped and is never a diagnostic (D74 — tolerated,
+start of a file is stripped and is never a diagnostic (tolerated,
 kept in place by the formatter); anywhere else it is a stray character
 (E0107). Tokens are defined over Unicode scalar values; all offsets in
-diagnostics and slicing are byte offsets (D25).
+diagnostics and slicing are byte offsets.
 
 ```ebnf
 SCALAR ::= /* any one Unicode scalar value */
@@ -57,6 +58,17 @@ anywhere else), and any other `#` is a stray byte.
 ```ebnf
 IDENT ::= ('_' XID_Continue+) | (XID_Start XID_Continue*)
 ```
+
+`XID_Start` and `XID_Continue` are the properties of **Unicode
+17.0.0**, as its `DerivedCoreProperties.txt` defines them (SHA-256
+`24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08`).
+An implementation's identifier tables are that file's, whatever
+Unicode database the host or a library carries, so a program lexes the
+same everywhere. A later Unicode release is adopted by amending this
+paragraph, with a witness from that release. (Added for
+wolf-lang#1039; at wolf 0.2.40 and lupin 0.1.62 the four machines
+accepted identifiers new in 15.0, 15.1, 16.0 and 17.0 and refused the
+unassigned U+0378.)
 
 A bare `_` is the wildcard identifier (never a binding you can read);
 `_foo`-style identifiers are ordinary names, conventionally unused.
@@ -131,15 +143,15 @@ with the line break and the lone `"` admitted as text — the lexer scans a
 multiline body with the same routine as a plain one — so **escapes and
 interpolation work inside `"""…"""`**, and that is a derivation rather
 than a silence read against the two neighbours below, which say the
-opposite outright (#215; le05 had to decide whether an invalid escape is
+opposite outright (#215; the tree-sitter grammar work had to decide whether an invalid escape is
 possible here, and the productions could not answer). `\q` inside a
 multiline is E0101, the same refusal it is inside `"…"`. What parses is
 not what the mid-end compiles today: interpolation inside a multiline is
-refused by name in the conservatism ledger (s38 formatting), which is a
+refused by name in the conservatism ledger (`5be3dd2` formatting), which is a
 ledger row, not a grammar fact.
 
 The layout is a side condition on the parse, not part of it, one rule
-per code (D74): a `"""` delimiter stands alone on its line — the opening
+per code: a `"""` delimiter stands alone on its line — the opening
 `"""` must be the last thing on its line and the closing `"""` the first
 thing on its after whitespace, one rule and one code for both (E0103);
 the closing delimiter's column sets the dedent — every content line must
@@ -189,7 +201,7 @@ CHAR_TEXT ::= SCALAR - ("'" | '\' | NL)
 CHAR_ESC  ::= STR_ESC | '\' "'"
 ```
 
-One Unicode scalar value between single quotes (s121, D58 —
+One Unicode scalar value between single quotes (`a900b8c` —
 `[type.char]` owns the type): `'a'`, `'é'`, `'🐺'`, `'\n'`, `'\''`,
 `'\u{1F43A}'`. `CHAR_TEXT` — any single scalar other than `'`, `\` or a
 newline — now derives that instead of being named here and defined
@@ -233,11 +245,15 @@ Multiline expression style is therefore **trailing** operator/dot; the
 formatter enforces it (`[gram.fmt.continuation]`).
 
 `;` is an explicit terminator token, interchangeable with the inserted one
-— it exists for single-line blocks (`{ print(USAGE); return 2 }`, the
-guard-clause idiom). An empty statement (a `;` with no statement before it
-on the same line) is an error (E0002). The formatter strips every `;` that
-is not separating statements within a single-line block
-(`[gram.fmt.inline]`).
+in statement position — it separates statements in single-line blocks
+(`{ print(USAGE); return 2 }`, the guard-clause idiom). It also closes a
+binding header (`[gram.expr.if.head]`), where a literal `;` is required:
+an inserted newline terminator is **not** a substitute. An empty statement
+(a `;` with no statement before it on the same line) is an error (E0002).
+The formatter preserves binding-header semicolons and strips every other
+`;` that is not separating statements within a single-line block
+(`[gram.fmt.inline]`). No newline-insertion rule changes for a header;
+a header may break after its literal `;`, but not replace it with a newline.
 
 Exceptions (grammar-level):
 - The *innermost* enclosing delimiter decides: when it is `(`, `[`, or an
@@ -263,7 +279,7 @@ Exceptions (grammar-level):
 - A terminator may be omitted before a closing `}` (Go's rule 2): the
   final statement of a single-line block needs no `;`.
 - **A `{` on its own line after an `if`, `while`, `for` or `loop`
-  header is E0201, by design** (s252, wolf-lang#822, yew's fuzz fork):
+  header is E0201, by design** (wolf-lang#824, wolf-lang#822, yew's fuzz fork):
   the header's last token took the terminator, and a `{` that begins a
   line begins a block statement, so the lookahead `else` has is not
   extended to `{` — the formatter's one shape is `[gram.fmt.brace]`. A
@@ -304,7 +320,7 @@ bare_item ::= fn_item | let_item | var_item | type_item | trait_item
 visibility ::= 'pub' ('(' 'pkg' ')')?
 ```
 
-Directory = module (D32); there is no `mod` keyword. `[gram.item.module]`
+Directory = module; there is no `mod` keyword. `[gram.item.module]`
 
 ### 2.2 Imports `[gram.item.use]`
 
@@ -316,8 +332,24 @@ path ::= IDENT ('.' IDENT)*
 
 `use std.fs` · `use std.{fs, net}` · `use verylongname as vln`. `import c
 "stdlib.h"` binds the contextual namespace `c` (`[gram.inv.ctx]`); the
-string is a header name, not wolf syntax. A prelude (spec 02-…, D31) makes
+string is a header name, not wolf syntax. A prelude (spec 02-…) makes
 `print`, `Map`, `List`, `channel`, `Mutex`, region/pool APIs ambient.
+
+An import binds names in the file that contains it. Resolve the longest
+module prefix of the path first. If the whole path names a module,
+`use m.f` binds that module, even if `m` also declares a function `f`.
+Otherwise, when the last segment names a public function of the module,
+`use m.f` binds that function as `f`, and `use m.f as a` binds it as
+`a`. In `use m.{f, g}`, resolve each name as in the corresponding
+individual import. A file name never adds a module segment
+(`[gram.item.module]`, `[conf.directive.standalone]`).
+
+Call the selected function by the bound name, in the usual lookup order
+(`[conf.resolve.ambient]`). Its body still runs in its declaring module.
+For example, `use std.time` permits `time.local(0)`; `use std.time.local`
+or `use std.time.{local}` permits `local(0)`. The latter two do not
+bind a module called `local`. See `[type.method.resolve]` for a method
+call on a function.
 
 ### 2.3 Functions `[gram.item.fn]`
 
@@ -339,7 +371,7 @@ ret_type  ::= type ('!' (error_row | path))?   /* `-> !T` parses via type's '!' 
 - A final `, ...` is restricted to a C membrane, after at least one
   fixed parameter (`[abi.c.variadic.syntax]`). It is not a parameter
   named `...`, and cannot have a type, mode or trailing comma.
-- Modes (D10 Tier 0): default is `read` (no keyword — the absence *is* the
+- Modes (Tier 0): default is `read` (no keyword — the absence *is* the
   syntax); `mut` = exclusive inout; `take` = consume.
 - View sets: `fn norm(mut self.{x, y})` — field-granular exclusivity.
 - Returns: `-> T` plain; `-> !T` error union with inferred private row;
@@ -349,7 +381,7 @@ ret_type  ::= type ('!' (error_row | path))?   /* `-> !T` parses via type's '!' 
   method the impl must provide). Its terminator is the TERM — the
   newline of the multi-line spelling, or an explicit `;` — and it may
   be omitted when the enclosing `}` follows immediately, so
-  `trait Add { fn add(self, other: Self) -> Self }` parses (s154,
+  `trait Add { fn add(self, other: Self) -> Self }` parses (wolf-lang#338,
   wolf-lang#332). Nothing else may omit it: a body-less signature
   followed by another declaration is still E0201.
 
@@ -372,23 +404,33 @@ extern_let_item ::= 'extern' STRING 'let' IDENT ':' type TERM
 statement-level share the grammar. `let (a, b) = pair` destructures. At
 item level every initializer is comptime-evaluated (module state,
 `[mem.static.3]`). `extern "c" let NAME: *T` names a symbol the link
-defines, with no initializer (`[abi.link.extern]`, kw09); the parser
+defines, with no initializer (`[abi.link.extern]`, wolf-lang#576); the parser
 also reads `var`/`const` and an initializer there, so the checker
 refuses each by name (E0821).
 
-**A `let` binding's FIELDS are as immutable as the binding** (s154,
+**A `let` binding's FIELDS are as immutable as the binding** (wolf-lang#338,
 wolf-lang#331): `let r = Row{…}` then `r.cents = 5` is E0410 at the
 field write, exactly as `r = …` is. `let` is a rule about the value,
 not about rebinding — E0410's note has always said "`let` names a
 value once", and the value includes its fields. Both machines ran the
-field write to completion until s154 (they agreed, so the differential
+field write to completion until wolf-lang#338 (they agreed, so the differential
 could not see it), and a reader told the rule by chapter 3 could not
 predict it. Elements reached through an index are a different
 question, left where they were (`[mem.tier0]`'s exclusivity and
 freeze); write a field through a `var`, or build the value complete in
 the `let`.
 
-**Comma groups** (D63): one keyword may carry several *complete* binders
+**A `let` binding is not lent `mut` either** (wolf-lang#1173): a `mut`
+argument lends its place to the callee to write
+(`[mem.tier0.mode.mut]`), so `let x = 1` then `bump(mut x)` is E0410
+at the argument, and so is `bump(mut r.a)` through a field of a `let`
+binding, exactly as the store is. An element reached through an index
+stays where the store leaves it (`bump(mut xs[0])` is accepted). The
+rule names `mut` arguments: a `(mut xs)` receiver on a `let` binding
+and a pattern binding lent `mut` are not refused by it. Declare the
+binding with `var` to lend it.
+
+**Comma groups**: one keyword may carry several *complete* binders
 — `var i = 0, c = 1`, `let a: int = 1, (x, y) = pair()` — each with its
 own pattern, optional ascription, and initializer. Unambiguous by
 construction: every binder has its own `=`, call arguments are
@@ -397,7 +439,7 @@ comma at statement depth can only begin the next binder. Semantics are
 exactly the sequence of single bindings, left to right — a later
 binder may read an earlier one. `wolf fmt` keeps a group on one line
 when it fits and breaks one-binder-per-line when it does not; the
-group is never rewritten into separate statements (D34).
+group is never rewritten into separate statements.
 
 Refused by name: one initializer for several names (`var i, c = 0` —
 E0201; the note offers `var (i, c) = (0, 0)` and `var i = 0, c = 0`);
@@ -414,11 +456,11 @@ stops being a legal `let`: `let a, b = 1, 2` is E0201 at the `,` after
 the initializer list, although that is where the count mismatch
 becomes knowable: the comma is what the user typed and what has to
 change. **The cost, stated:** zero — a parse refusal, no program runs.
-(Ruled 2026-09-11, BACKLOG B25 — wolf-lang#228, is35's DIV-2026-021:
+(Ruled 2026-09-11, BACKLOG B25 — wolf-lang#228, DIV-2026-021:
 lupin 0.1.24 pointed at the comma and wolfc at the initializer list's
 end, ten bytes apart on `grammar/let_group_bare_tuple.lu`, a
 divergence the corpus directive could not see because it pins codes
-and not spans. The loser moved: wolfc takes the comma at s163.)
+and not spans. The loser moved: wolfc takes the comma at wolf-lang#399.)
 
 ### 2.5 Types `[gram.item.type]`
 
@@ -443,6 +485,23 @@ enum_item   ::= 'enum' IDENT generics? '{' variant (',' variant)* ','? '}'
 
 (These two are included in `bare_item`.)
 
+Member names `[gram.item.type.names]` (2026-11-08, wolf-lang#1060):
+the variants of one enum have distinct names, and so do the fields of
+one struct, in every spelling of either (`enum E { … }`,
+`type E = enum { … }`, `struct P { … }`, `type P = struct { … }`). A
+name declared again in either list is **E0302** at the second
+declaration, with the first as its secondary label, as for two items
+of one module; the item collector reports it, used or not. Names
+compare as spelled, so `a` and `A` are two variants. The rest of the
+language already assumes it: `E.A` (`[gram.expr.variant]`) and a bare
+`A` in an arm (`[gram.pat.nullary]`) each pick out one variant, and a
+struct pattern names each field at most once (`[gram.pat.struct]`).
+Before this clause, `enum E { A(int), A(str) }` built and matched the
+first variant and left the second unreachable. Files:
+`resolve/enum_variant_twice.lu`, `resolve/enum_variant_twice_payload.lu`,
+`resolve/struct_field_twice.lu`, `resolve/type_decl_member_twice.lu`,
+`resolve/enum_variant_case_distinct.lu`.
+
 ### 2.6 Traits & impls `[gram.item.trait]`
 
 ```ebnf
@@ -452,17 +511,17 @@ impl_item  ::= 'impl' generics? type ('for' type)? '{' impl_member* '}'
 impl_member ::= fn_item | type_item | const_item
 ```
 
-The `=` form is an **alias bound** (s155, `[type.trait.op.alias]`):
+The `=` form is an **alias bound** (wolf-lang#328, `[type.trait.op.alias]`):
 `trait Num = Add + Sub + Mul + Div + Rem + Eq + Ord` declares no
 members; a bound naming it means every trait in its list, and it is
 never itself implemented (`impl Num for T` is E0507) or satisfied on
 its own.
 
-Nominal traits, checked generics (D28). Adapter types are `distinct`
+Nominal traits, checked generics. Adapter types are `distinct`
 types (`type Cover = distinct Song`): same layout as the base, free
 bidirectional `as` casts, an *own* empty impl set — the sanctioned
 orphan-rule escape, with no dedicated keyword. An adapter of a `Copy`
-scalar is `Copy` (`[mem.tier0.move.3]`, s252): a `distinct int`
+scalar is `Copy` (`[mem.tier0.move.3]`, wolf-lang#824): a `distinct int`
 coordinate crosses a function boundary and is read twice without a
 `copy`. The impl subject is a *type*
 (so `impl[T] List[T] { … }` works); when `for` is present the first
@@ -572,8 +631,8 @@ are never defined, its body is never resolved, typed or lowered, on
 any machine, so it may name what exists only on its own target. It
 must still parse. The predicate is exactly one `target = "…"`; `S`
 must name a target wolf knows (the hosted triples `[abi.c.targets]`
-lists, `x86_64-unknown-none`, or the architectures `x86_64` and
-`aarch64`); anything else — another key (`cfg(unix)`), several
+lists, `x86_64-unknown-linux-musl`, `x86_64-unknown-none`, or the
+architectures `x86_64` and `aarch64`); anything else — another key (`cfg(unix)`), several
 predicates, a string that names no target — is E0817 and the node is
 kept, so a typo can never silently drop code and one mistake is one
 diagnostic. The build's target is the host's until a build can select
@@ -584,7 +643,7 @@ gated to the freestanding target never reach the type checker),
 `grammar/cfg_target_unknown.lu`, `grammar/cfg_predicate_unknown.lu`;
 refused attributes: `grammar/attr_*.lu`.
 
-**The origin marker** `[gram.attr.index]` (D61, s126): the marker
+**The origin marker** `[gram.attr.index]` (`c1ca543`): the marker
 decides whether subscripts in its lexical scope count from 0 or from 1
 (`[gram.expr.index.origin]` has the semantics). Two spellings, one
 attribute name:
@@ -629,8 +688,8 @@ that KEEPS what it was lent (`[mem.region.edge.elem]`) — and it means
 what that spelling means there: the stored value MOVES and `v` is dead
 after the statement. The plain store COPIES; 02 has the rule and its
 cost. Witnesses (ruled, parked until the machines land them in wave
-47): `index_store_take_list`, `index_store_take_map` under
-`wolf/sprints/compiler/88-the-rulings-prose/witnesses/`, each
+47): `index_store_take_list`, `index_store_take_map` kept
+outside this repository, each
 `fail(E1001)` on the wolfgang lanes and `trap(use-after-move)` on lupin
 once landed, `fail(E0201)` on all three today.
 
@@ -674,7 +733,7 @@ chain (`a < b < c` is a parse error with a "did you mean `&&`" diagnostic).
 | 15 | `else` defaulting (`expr else expr`, `expr else \|p\| expr-or-block`) | right |
 
 Prefix `!` is logical not on `bool` and the bitwise not on an integer
-(`[type.int.not]`); there is no `~` (s252, wolf-lang#800: `~x` is the
+(`[type.int.not]`); there is no `~` (wolf-lang#824, wolf-lang#800: `~x` is the
 stray character E0107, whose report offers `!x`). Prefix `&`/`&mut`
 create Tier-0 **local** borrows (second-class at function boundaries;
 02-memory-model). Prefix `*` is raw-pointer deref
@@ -684,7 +743,7 @@ non-`Copy` value; `shared` creates a Tier-2 RC cell from a value
 
 **Operator↔trait bridge** (posture recorded 2026-08-10, wolf-std
 F-0004 / issue #5, contract F3; the mechanism landed 2026-09-11 as
-`[type.trait.op]` in 10-types, s155). When an operand is a type
+`[type.trait.op]` in 10-types, wolf-lang#328). When an operand is a type
 parameter or a user type the operators dispatch through traits by
 name — `+ - * / %` to `Add.add` `Sub.sub` `Mul.mul` `Div.div`
 `Rem.rem`, prefix `-` to `Neg.neg`, `==`/`!=` to `Eq.eq` (negated for
@@ -734,14 +793,14 @@ Struct literals: `ParseError { at: i, found: c }`; `Point { x }` shorthand
 binds the field from the identifier. The shorthand is exactly the
 longhand `Point { x: x }`: the identifier is read as an expression, so a
 non-`Copy` `x` moves into the field (`[mem.tier0.move.1]`) and a later
-use of `x` is E1001 (s190, wolf-lang#486). Illegal in condition/scrutinee
+use of `x` is E1001 (wolf-lang#488, wolf-lang#486). Illegal in condition/scrutinee
 position without parens (`[gram.amb.structlit]`). The separating comma
 is **required** between field initializers — the production is the
-letter (D69, following D67's pattern-family precedent):
+letter (following the pattern-family precedent):
 `Point { x: 1 y: 2 }` and its newline-separated spelling are E0201
 with a machine-applicable "add the comma" fix, never a derivation; a
 terminator run before the `}` is the multi-line literal's own trailing
-layout, not a separator. (Added 2026-09-01, s132 — blast radius
+layout, not a separator. (Added 2026-09-01, wolf-lang#204 — blast radius
 measured first at zero working code: the corpus, wolf-book, wolf-std,
 lobo; the one flagged file anywhere is a fuzz-minimized broken-input
 formatter fixture.)
@@ -778,7 +837,7 @@ when there is none. Files: `grammar/list_lit_let.lu`,
   receivers stay bare: `p.dist()`.
 - `index_arg` also admits the type forms no expression can spell
   (`List[handle Node]()`, `channel[region]`) — `e[…]` stays one postfix
-  shape and sema (D29) sees a single argument list (`[gram.amb.brackets]`).
+  shape and sema sees a single argument list (`[gram.amb.brackets]`).
 - `(e)` grouping; `(a, b)` tuple; `(a,)` one-tuple.
 - Parenthesized-vs-tuple: comma decides, standard.
 - **Declared-row-first tag resolution** `[gram.expr.tagident]`: a bare
@@ -786,24 +845,24 @@ when there is none. Files: `grammar/list_lit_let.lu`,
   union declaring that tag resolves as the tag — the raise value, not a
   name lookup. The checked positions are: the operand of `return` (and a
   fallible function's tail) against the declared return row — the
-  original raise-site rule (s37, issue #30), in force since then but
-  recorded here for the first time (D52 names the absence a finding);
+  original raise-site rule (`01ab40c`, issue #30), in force since then but
+  recorded here for the first time (the ruling names the absence a finding);
   a call argument against the callee's declared parameter row; and an
   annotated `let`/`var` initializer against the annotation's row.
   Anything the identifier otherwise resolves to wins first when it is a
   *local binding or generic parameter* (the tightest scopes shadow, as
   everywhere; W0305 warns at the use) — while module items, imports, and
-  prelude names LOSE to a declared tag (the s37 silent-wrong fix:
+  prelude names LOSE to a declared tag (the `01ab40c` silent-wrong fix:
   `return hex` inside module `hex` under `! {hex}` is the tag). A bare
   identifier no expected row declares resolves as an ordinary name and
   misses with E0301 — the rule is exactly as wide as the declared row.
-  (Ruled 2026-08-26, D52 / issue #38.) Files: `rows/tag_arg_position.lu`,
+  (Ruled 2026-08-26, issue #38.) Files: `rows/tag_arg_position.lu`,
   `rows/tag_let_position.lu`, `rows/tag_shadow_local.lu`,
   `rows/negative/tag_undeclared_arg.lu` (counter).
 - **A variant value is spelled with its enum** `[gram.expr.variant]`:
   `Ordering.Less`, `Shape.Box(3)` — the variant belongs to its enum,
   and the value names both. A bare capitalized name in value position
-  is an error-row tag's spelling (D30, `[gram.expr.tagident]`), so a
+  is an error-row tag's spelling (`[gram.expr.tagident]`), so a
   bare `Less` that no local, item, import or declared row resolves is
   **E0301**, and when an enum this file names directly (a module-local
   enum, or one imported by name) declares a variant of that name, the
@@ -817,7 +876,7 @@ when there is none. Files: `grammar/list_lit_let.lu`,
 
 ### 3.3b The subscript origin `[gram.expr.index.origin]`
 
-(D61, s126.) The origin marker (`[gram.attr.index]`) is a purely
+(`c1ca543`.) The origin marker (`[gram.attr.index]`) is a purely
 lexical, purely frontend property of ORDINAL subscript positions. It
 never crosses a call, never enters a type, never reaches the ABI: an
 index VALUE is just an int; only the meaning of the spelling at the
@@ -835,7 +894,7 @@ subscript site shifts. Inside an `index(1)` scope:
 | `.get(i)`, `.get(a..b)` | unchanged, 0-based (W0317 warns on a literal index fed to `.get` inside a 1-origin scope) |
 | map keys, pool handles | unchanged — keys and handles are values, not positions |
 | raw-pointer subscripts (unsafe tier) | unchanged — the unsafe tier speaks the machine's 0-based offsets, the same posture as the ABI |
-| generic application `e[T]` (D29) | not a subscript |
+| generic application `e[T]` | not a subscript |
 | interpolations (`"{xs[i]}"`), closure bodies | IN the textually enclosing scope — the marker is lexical, full stop, whatever calls what |
 
 **The coupling**: every 1-based culture pairs 1-basing with inclusive
@@ -864,14 +923,15 @@ spelling for spans inside a 1-origin scope. Files:
 ### 3.4 Control flow as expressions `[gram.expr.flow]`
 
 ```ebnf
-if_expr    ::= 'if' expr 'then'? block ('else' (if_expr | block))?
+if_expr    ::= 'if' binding_header? expr 'then'? block ('else' (if_expr | block))?
              | 'if' expr 'then' expr  ('else' (if_expr | expr))?
+binding_header ::= ('let' | 'var') binder ';'
 match_expr ::= 'match' expr '{' arm* '}'
 match_arm  ::= pattern ('if' expr)? '=>' (expr | block)
 arm        ::= match_arm arm_sep?
 arm_sep    ::= ',' | TERM
 loop_expr  ::= 'for' pattern 'in' expr block
-             | 'while' expr block
+             | 'while' binding_header? expr block
              | 'loop' block
 jump_expr  ::= 'return' expr? | 'break' expr? | 'continue'
 ```
@@ -918,6 +978,107 @@ spellings. Files: `grammar/if_then_let.lu`, `grammar/if_then_arm.lu`,
 `grammar/if_then_width.lu`; refused: `grammar/if_then_missing.lu`,
 `grammar/if_then_mixed.lu`, `grammar/if_then_let_body.lu`.
 
+**Scoped binding headers `[gram.expr.if.head]`.** The braced `if` and
+`while` forms admit exactly one
+`let` or `var` binder before the condition:
+
+```wolf
+if let x = e; cond { a } else { b }
+if var x: int = e; cond { a } else if other { b } else { c }
+while let x = e; cond { body }
+while var x = e; cond { body }
+```
+
+The binder is `[gram.item.let]`'s existing `binder`: an optional type and
+an irrefutable pattern, including destructuring (`[gram.pat.binder]`),
+not a pattern test or a comma group. There is one initializer, even when
+its pattern binds several names. The initializer is an ordinary expression
+and may contain `?` and defaulting/handling `else`; its literal `;` closes
+it. Only the following condition uses the existing no-struct-literal
+mode (`[gram.amb.structlit]`), and that condition must have type `bool`.
+An optional `then` before the first block is still legal and formatted
+away as in `[gram.fmt.if]`. A header-bearing `if` cannot use bare branches;
+an ordinary `else if` without a header still picks its own existing form.
+
+**Normative desugaring.** Write `H` for the one complete declaration
+(`let pattern = e` or `var pattern = e`, including any type annotation).
+The following equivalences define the feature's meaning, not merely an
+implementation strategy:
+
+```text
+if H; cond { a } else T
+    ≡ { H; if cond { a } else T }
+
+while H; cond { body }
+    ≡ loop { H; if !(cond) { break }; body }
+```
+
+For `if`, `else T` stands for the entire remaining `else if`/`else` chain
+and is omitted on both sides when absent. The inner `if` is the tail
+expression of the synthesized block: the result type and value are
+unchanged. For `while`, `body` denotes the contents of the original body
+block, in its original nested lexical scope, **not a closure or a new
+loop**. The synthesized `loop` has the same normal completion value as
+an ordinary `while`. No hidden call, allocation, copy, move, error
+handler or region-creation construct is added.
+
+- The initializer runs once before the `if` condition. Its new names
+  enter scope **after** the initializer, just as for a normal declaration:
+  `if let x = x + 1; ...` reads an outer `x` on the right and shadows it
+  thereafter. They are visible in the condition and every subsequent
+  arm of that chain, including its `else if` conditions and final `else`,
+  and nowhere after the chain. A nested header introduces a nested scope,
+  not a sibling declaration; it can shadow an earlier header's name.
+  Normal lookup and shadow diagnostics apply unchanged (W0304 is the
+  existing prelude-name warning, not a new warning for every outer local).
+- In a `while`, the declaration runs **before every test**, including the
+  first test and the final false test. It is not a once-only loop setup.
+  Each iteration has a fresh binding; a body's `continue` re-enters at
+  `H`, so mutating a `var` in the body does not carry that binding into
+  the next test. The names scope over that iteration's condition and
+  body, not the code after the loop.
+- The binding's lexical lifetime is the synthesized chain block (or one
+  synthesized iteration block for `while`). Its region behavior is
+  exactly that block's behavior under `[mem.region]`: ordinary ambient
+  allocation (`[mem.region.create.3]`), region escape, move and lend
+  rules remain in force. The header does not itself create an arena or
+  change the current region; lexical scope and an allocation's region
+  are not interchangeable.
+- `?` in `e` propagates from the enclosing function or closure, not from
+  a hidden wrapper. `else return` likewise returns from that function
+  or closure. An `else` consumed inside `e` is the existing expression
+  handler/default, not the conditional's `else` after its first block.
+- In a `while` initializer, an ordinary `break` exits this synthesized
+  loop, `continue` starts its next iteration (re-evaluating `H` without
+  testing the interrupted initializer), and `return` exits the enclosing
+  function or closure. These are existing jump expressions, including
+  their use in an `else` handler, not a new fallible-binding shorthand.
+  A jump inside a nested loop or closure keeps its ordinary target.
+  In an `if` initializer, `break`/`continue` target an enclosing loop,
+  if any; the synthesized block does not add a loop. Existing rules
+  for illegal jump targets and jump values still apply.
+
+**Refusals.** More than one binder (`if let x = 1, y = 2; ...` or a second
+`let`/`var` before the condition), a missing literal `;` (including a
+newline in its place), and a header on the bare `if ... then expr` form
+are **E0201**, at the extra binder, missing separator or bare branch
+respectively. The message names the supported one-binder, `;`, braced
+spelling. A header name read after the chain or loop, with no outer
+binding of that name, is **E0301**, ordinary undeclared-name lookup; an
+outer name is instead visible again. Refutable patterns retain **E0806**
+(`[gram.pat.binder]`). Assignment stays a statement
+(`[gram.expr.assign]`): `if x = e; cond { ... }`, parenthesized assignment
+and expression-level binding are not introduced.
+
+The ten conformance programs are gated in
+[`corpus/grammar/`](../corpus/grammar/): six accepted (`if_let_chain.lu`,
+`if_var.lu`, `if_shadow_destructure.lu`, `if_errors.lu`, `while_rebind.lu`,
+`while_header_jumps.lu`) and four refused (`refuse_two_binders.lu`,
+`refuse_missing_semicolon.lu`, `refuse_bare_then.lu`,
+`refuse_after_chain.lu`). Their directives specify the required behavior;
+release support is established by execution on that release, not by the
+presence of a fixture.
+
 ### 3.5 Closures `[gram.expr.closure]`
 
 ```ebnf
@@ -931,8 +1092,8 @@ one `else_expr` — it extends maximally rightward and is terminated only by
 a token the expression grammar cannot consume (`,` `)` `]` `}` TERM).
 `sorted_by(fn(a, b) b.1 <=> a.1)` parses as expected.
 
-The separating comma is **required** between closure parameters (D69,
-2026-09-01, s132): `fn(a b)` is E0201 with the machine-applicable
+The separating comma is **required** between closure parameters
+(2026-09-01, wolf-lang#204): `fn(a b)` is E0201 with the machine-applicable
 "add the comma" fix — `closure_param (',' closure_param)* ','?` never
 derived the comma-less run.
 
@@ -957,7 +1118,7 @@ region_cap      ::= 'cap' ':' expr
   builds anonymously and promotes (the build-then-share idiom).
 - Value: `let r = region()`, `let r = region(rc)`, `region r: pool(Node)
   { … }` names the sugar's region for `in r { … }` use within.
-- Cap (s132, `[mem.region.cap.1]`): `region r(cap: 4096) { … }` and
+- Cap (wolf-lang#204, `[mem.region.cap.1]`): `region r(cap: 4096) { … }` and
   `let r = region(cap: n)` / `region(rc, cap: n)` set a creation-time
   byte budget. On the sugar form the cap parenthesis follows the NAME
   — an anonymous sugar block takes no cap, by the grammar's own
@@ -985,11 +1146,14 @@ when_expr   ::= 'when' '(' expr (',' expr)+ ','? ')' block
 
 - Task spawning is a *method* on the scope handle (`s.spawn(fn() { … })`)
   — no task-spawn keyword exists; the binder `scope s { … }` makes the
-  handle a value (D16: scope handles are values).
+  handle a value (scope handles are values).
 - `spawn proc worker(args)` starts a proc under the current supervisor;
   proc linking/monitoring are methods (`w.monitor()`, `w.link()`), not
   keywords.
 - `from` and `timeout` are contextual (only meaningful in select arms).
+- A select arm's pattern receives every value its channel delivers, so
+  it only binds; a bare name there that spells a variant in scope is
+  refused (E0806, `[gram.pat.binder]`).
 - `when` requires ≥2 operands — it acquires its whole set at once, so
   every sync object the body touches is named in one `when` list.
   (Sync types deliberately carry no methods; the one-operand "method"
@@ -1012,9 +1176,9 @@ borrow_expr ::= 'borrow' expr 'from' expr
 ```
 
 `asm`, `assume`, `borrow` are only legal inside `unsafe` (enforced in
-sema; the grammar accepts them anywhere for recovery quality, D22).
+sema; the grammar accepts them anywhere for recovery quality).
 The separating comma is **required** between a capture list's names
-(D69, 2026-09-01, s132): `unsafe c [a b] { … }` is E0201 with the
+(2026-09-01, wolf-lang#204): `unsafe c [a b] { … }` is E0201 with the
 machine-applicable "add the comma" fix.
 Inline-C block bodies are opaque token text to wolf's lexer (brace-balanced
 scan; c10 owns their meaning). `asm_expr` is a `primary`; `assume_stmt`
@@ -1043,7 +1207,7 @@ error_row ::= '{' row_entry (',' row_entry)* (',' '..')? ','? '}'
 row_entry ::= path ('(' type (',' type)* ')')?
 ```
 
-- `!T` and `T ! {row}` per D30. In *expression* position `!` is unary not;
+- `!T` and `T ! {row}` per the error design. In *expression* position `!` is unary not;
   in *type* position it is the error-union constructor. The positions are
   syntactically disjoint (`[gram.amb.bang]`).
 - `[gram.type.start]` **A type position holds a type or it is E0206.** A
@@ -1057,10 +1221,10 @@ row_entry ::= path ('(' type (',' type)* ')')?
   a declaration (`let`) also cuts the item short, and which report comes
   first for it is recovery's, not this clause's. **The cost,
   stated:** zero — a parse refusal. Witness:
-  `grammar/type_position_keyword.lu`. (Written 2026-09-15, s163 —
-  wolf-lang#320: `docs/diagnostics.md` has named E0206 since about bs12,
+  `grammar/type_position_keyword.lu`. (Written 2026-09-15, wolf-lang#399 —
+  wolf-lang#320: `docs/diagnostics.md` has named E0206 since early on,
   no clause or corpus file did, and lupin had spent the number on an
-  invention of its own before is45 followed the compiler.)
+  invention of its own before wolf-interp#93 followed the compiler.)
 - Postfix rows are first-class in **every** type position — parameter,
   `let`/`var` annotation, field, variant payload — not just `ret_type`,
   which stays as spelled in `[gram.item.fn]`. (Adopted 2026-08-10 from
@@ -1074,8 +1238,8 @@ row_entry ::= path ('(' type (',' type)* ')')?
   tag; a tag whose layers agree on its payload types merges silently,
   and a tag whose layers disagree is rejected (E0609) — layering that
   must stay separable is a nominal wrapper type, spelled as one. (Ruled
-  2026-08-26, D51 / issue #34; the reference implementation always
-  flattened.) **An error-set alias is one more layer** (s158,
+  2026-08-26, issue #34; the reference implementation always
+  flattened.) **An error-set alias is one more layer** (wolf-lang#357,
   `[gram.item.error]`, `[type.err.alias]`): a `row_entry` whose path
   names an alias in scope contributes that alias's tags instead of one
   tag of its own, and the union, the merge and the payload conflict are
@@ -1083,10 +1247,23 @@ row_entry ::= path ('(' type (',' type)* ')')?
   `rows/nested_row_param.lu`, `rows/nested_row_merge_payload.lu`,
   `rows/error_alias_union.lu`,
   `rows/negative/nested_row_conflict.lu` (counter).
+- **A row names each tag once** `[gram.type.row.dup]` (2026-11-08,
+  wolf-lang#1065): within one row, the entries the row spells itself
+  name each tag once, so `{x, x}` and `{Io(str), Io}` are E0601 at the
+  second spelling — a row is a set, not a multi-map, and a tag's payload
+  is part of its one entry. An alias's tags are not spellings of this
+  row: they meet `[gram.type.row.flatten]`'s merge (and its E0609),
+  never this rule, in whichever order the entries stand, so `{A, x}`
+  with `error A = {x}` is one `x` (`[type.err.alias.union]`), and
+  `{A, x, x}` is E0601 at the second `x` the row spells. The rule was
+  the corpus's and `docs/diagnostics.md`'s since the first error rows;
+  this clause writes it into the specification. Files:
+  `rows/negative/dup_tags.lu`, `rows/negative/error_row_own_dup_bare.lu`,
+  `rows/negative/error_alias_union_own_twice.lu`.
 - `handle Node`, `shared Config`, `weak Parent`: prefix type keywords.
 - `Map[str, int]`, `List[(T, int)]`: `[]` type application.
 - `&T`-style reference *types* do not exist in the surface (borrows are
-  second-class at boundaries; D10) — parameter modes carry what references
+  second-class at boundaries) — parameter modes carry what references
   would.
 
 ---
@@ -1112,7 +1289,7 @@ separator like one more member: `Point { x, .. }` parses,
 a machine-applicable "add the comma" fix. (Measured at #190 — the
 reference interpreter and every worked example already held this line;
 the compiler's comma-less acceptance was an unlicensed recovery-loop
-accident — and ruled D67, 2026-09-01: the clause lands with the parser
+accident — and ruled 2026-09-01: the clause lands with the parser
 tightening, never before it. Files:
 `grammar/struct_pattern_rest_bare.lu`,
 `grammar/struct_pattern_no_separator.lu`,
@@ -1123,11 +1300,35 @@ A bare `path` matches a constructor that carries nothing
 variant, `io.Eof => …` for a payload-less row tag. Arity is the
 checker's question and it asks it either way — a variant that carries
 values, written bare, is E0808 naming the shape it wants. (Appended
-2026-09-11, s157 for wolf-lang#162: the parser required the parens, so
+2026-09-11, wolf-lang#358 for wolf-lang#162: the parser required the parens, so
 `match` over a **closed set of names** — the thing a reader reaches
 for enums to write — could not be spelled at all, and
 exhaustiveness had nothing to be exhaustive over. Both tools refused
 it identically, so there was no divergence to fix, only an absence.)
+
+A nullary pattern binds nothing `[gram.pat.nullary.scope]`
+(2026-11-08, wolf-lang#1059). Inside its arm, every name resolves as
+it does outside the `match`, so the arm's body cannot assign a `let`
+of the same name either: under `let Done`, `Done => { Done = 9 }` is
+E0410 at the assignment, and so is a write to one of its fields
+(`Done.a = 9`); under `var Done` the arm writes the `var`. This holds
+for a bare name that tests a variant of the scrutinee's enum and for
+one that tests a tag of its error row (`gone => …` over `T ! {gone}`).
+Whether a bare arm name tests or binds is the scrutinee's type's
+question (`[gram.pat.binder]`), so the checker decides it and reports
+this E0410, at the typecheck rung, where E0410 is otherwise a resolve
+rung refusal; the records agree on code and span all the same
+(`[proto.cmp.rung]`). The memory rules read the arm's names the same
+way: a nullary name declares nothing there, so it takes nothing out of
+the scrutinee, and a move or a read of that name in the arm is a move or
+a read of what it names outside the `match`. Files:
+`typecheck/nullary_arm_let_assign.lu`,
+`typecheck/nullary_arm_var_assign.lu`,
+`typecheck/nullary_arm_tag_assign.lu`,
+`typecheck/nullary_arm_field_assign.lu`,
+`memory/match_nullary_arm_outer_move.lu`,
+`memory/match_nullary_arm_reads_scrutinee.lu`,
+`memory/match_binding_still_moves.lu`.
 
 Payload binding: `BadDigit(e) => …`; or-patterns `A | B`; guards are arm
 syntax (`[gram.expr.flow]`), not pattern syntax. `closed_pattern` is a
@@ -1136,14 +1337,14 @@ the pattern — the `else` handler `else |pat| …` (`[gram.expr.primary]`)
 — take `closed_pattern`, keeping the or-bar and the closing delimiter
 unambiguous (parenthesize inside the payload to combine: `E((A | B))`).
 
-Struct patterns `[gram.pat.struct]` (s129, #179): `Point { x, y }`
+Struct patterns `[gram.pat.struct]` (wolf-lang#186, #179): `Point { x, y }`
 takes a struct apart by field name. The shorthand `x` binds the
 field's value under the field's own name (`x` is `x: x`);
 `IDENT ':' pattern` matches the field against any pattern — nesting,
 `_`, `@`-bindings, further struct patterns. Fields may appear in any
 order, each at most once. A trailing `..` ignores every field the
 pattern does not name, and **follows a separator like one more
-member** (`Point { x, .. }` — D67; the comma-less spelling is E0201);
+member** (`Point { x, .. }`; the comma-less spelling is E0201);
 WITHOUT `..` the pattern must name every field
 of the struct. That default is deliberate and loud: it is the same
 rule a struct literal lives under (E0408 — every field written at
@@ -1153,11 +1354,181 @@ misbinding at a distance. Ignoring the rest is spelled on purpose
 (`Point { x, .. }`), and a pattern that would ignore every field is
 spelled `_` — the production requires at least one `field_pat`. A
 struct pattern is irrefutable exactly when its sub-patterns are, so
-it is admitted wherever a binder pattern is (`let`/`var`, D63 comma
+it is admitted wherever a binder pattern is (`let`/`var`, comma
 groups, `for` headers) and in `match` arms, where it participates in
 exhaustiveness as the single-constructor product of its fields.
 
-Range patterns `[gram.pat.range]` (s147, #287): `match` in statement
+Binder positions `[gram.pat.binder]` (2026-11-06): a `let` or `var`
+binder (`[gram.item.let]`, every binder of a comma group and the single
+binder of `[gram.expr.if.head]`), a `for`
+header (`[gram.expr.flow]`) and the `else |…|` handler's binding form
+(`[gram.expr.primary]`) take a pattern that binds every value it
+meets, because no other branch exists for a value to go to. Every bare
+name in such a pattern is a new binding, at every depth the binder
+admits: a tuple element, a struct field (explicit or shorthand), either
+side of `@`. A refutable sub-pattern there (a path, an or-pattern, a
+literal, a range) is E0806. A bare name that spells a variant of an
+enum **in scope**, in either letter case, still binds, and warns
+**W0801**, because it reads as the test it is not: `let (Drink, n) =
+pair` binds `Drink` to whatever the first element holds. The letter
+case does not enter because it does not where a `match` reads a bare
+name as a case (`[gram.pat.nullary]`): `fast` of `enum Mode { fast,
+slow }` tests there exactly as `Drink` does, so `let (fast, n)` warns.
+In scope means an enum the binder's module declares, or one its file
+imports by item (`use m.Kind`, spelled by its alias when aliased); wolf
+has no builtin enum, so the prelude contributes none. Scope decides,
+not type: `let (Drink, n) = (3, 4)` warns too, while an enum reached
+only through a module path (`kinds.Kind`) and an error-row tag are not
+variants in scope. The warning names the variant and its declaration
+and carries two fixes: another name for the binding, with every use
+renamed (machine-applicable, and the one `wolf fix` applies; the
+snake-case spelling, with a trailing `_` while it is a keyword, a name
+the file or its scope already holds, or a variant in scope, so a
+lowercase variant's name becomes `fast_`), and the qualified variant
+(`Kind.Drink`, `Kind.Some(_)` for a variant that carries a value),
+which is the test the name looked like and which the binder then
+refuses as E0806. W0801 applies where a pattern can stand, so where
+`Kind.Drink` could have been meant as a test. Two places that bind a
+name are therefore not binder positions here: a function or closure
+parameter takes a plain name, never a pattern (`[gram.item.fn]`,
+`[gram.expr.closure]`), so no test can be meant there; and an
+item-level `let` or `var` cannot hold an enum at all
+(`[mem.static.3]`), so no variant test can be meant there either. A
+`select` arm's receive (`[gram.expr.conc]`) also binds every value its
+channel delivers, so the same name there would read as a test the arm
+cannot make: it is refused, **E0806**, at the name, in either letter
+case, with another name for the binding as the fix and the test moved
+into the arm's body. A `match`
+arm is not a binder position: there a bare name that spells a case of
+the scrutinee's type tests it (`[gram.pat.nullary]`). Files:
+`lints/binder_variant_let.lu`, `lints/binder_variant_for.lu`,
+`lints/binder_variant_else.lu`, `lints/binder_variant_imported/`,
+`lints/binder_variant_lowercase.lu`, `lints/binder_variant_controls.lu`,
+`conc/select_arm_bare_variant.lu`, `conc/select_arm_lowercase_variant.lu`,
+`conc/select_arm_lowercase_binds.lu`.
+
+Or-patterns `[gram.pat.or]` (2026-11-08, wolf-lang#1061): every
+alternative of an or-pattern binds the same names, each at one type.
+A name one alternative binds and another does not is **E0828** at the
+alternative that lacks it, naming the name (`A(x) | B(_) => x`); a
+name bound at two types is **E0401** at the later binding
+(`A(x) | B(x)` with `A(int)` and `B(bool)`). The arm sees each name
+once, holding what the matching alternative bound. This holds at
+every depth an or-pattern can stand (`W((A(x) | B(x)))`) and through
+`@` (`n @ 1..=9 | n @ 20..=29`); an or-pattern that binds nothing
+(`A(_) | B(_)`) has nothing to agree on. Binder positions still refuse
+an or-pattern (E0806, `[gram.pat.binder]`). The checker reports both
+refusals, so they hold on every tier. What a machine then runs is
+apart from them: the compiled machines' join of an or-pattern's
+bindings is still being built, and until it is they refuse such an arm
+as "cannot compile this yet", which is the conservatism ledger and not
+a rule. Files: `typecheck/or_pattern_binds.lu`,
+`typecheck/or_pattern_binds_missing.lu`,
+`typecheck/or_pattern_binds_missing_left.lu`,
+`typecheck/or_pattern_binds_types.lu`,
+`typecheck/or_pattern_binds_nested.lu`,
+`typecheck/or_pattern_binds_at.lu`,
+`grammar/match_arm_or_over_product.lu`.
+
+A pattern binds each name once `[gram.pat.names]` (2026-11-08,
+wolf-lang#1062 and #1073). A name bound again anywhere in one pattern
+(two fields, two tuple elements, a payload and an enclosing `@`, both
+sides of `@`, at any depth) is **E0827** at the second binding, with
+the first as its secondary label, at one type or at two:
+`P { a: x, b: x }` and `let (x, x) = …` are refused, where every
+implementation used to keep the later binding and drop the earlier
+value without a word. A parameter list binds each name once too, a
+function's and a closure's: `fn f(a: int, a: int)` is E0827 at the
+second `a`. Only bindings count, so a bare name that tests a case
+binds nothing here as everywhere (`[gram.pat.nullary.scope]`):
+`(Red, Red)` over two `Color`s is two tests and is legal. Each
+alternative of an or-pattern is one pattern for this rule, and the
+or-pattern binds each of its names once in the pattern around it
+(`[gram.pat.or]`). A comma group is several patterns, so
+`let a = 1, a = a + 1` binds `a` twice in sequence, the second
+shadowing the first, as two `let`s do. Whether a bare name binds is
+the scrutinee's type's question in an arm, so the checker reports
+E0827, in every position. Files:
+`typecheck/pattern_name_twice_struct.lu`,
+`typecheck/pattern_name_twice_types.lu`,
+`typecheck/pattern_name_twice_let.lu`,
+`typecheck/pattern_name_twice_at.lu`,
+`typecheck/pattern_name_twice_nested.lu`,
+`typecheck/pattern_name_twice_for.lu`,
+`typecheck/param_name_twice.lu`, `typecheck/param_name_twice_closure.lu`,
+`typecheck/let_group_shadow.lu`,
+`typecheck/pattern_variant_tests_twice.lu`.
+
+Pattern bindings bind as `let` does `[gram.pat.let]` (2026-11-08,
+wolf-lang#1062, the third case). A name a pattern binds outside `let`
+and `var` (in a `match` arm, a `for` header, an `else |…|` handler, a
+`select` receive, either side of `@`) is immutable for its scope,
+fields included (`[gram.item.let]`), and assigning it is **E0410**, as
+for a `let`. The binding holds its own value, moved or copied out of
+what was matched (`[mem.tier0.move]`), never a place in it, so no
+write to it could reach the scrutinee: under `fn bump(mut v: E)`,
+`match v { A(x) => { x = x + 1 } }` reads as an update to `v` and was
+one to the arm's own copy. The fix is to shadow the name with a `var`
+at the start of the body, `var x = x`, and update that. Assigning the
+binding is what this rule refuses; a write that steps through a
+container the binding holds (`xs[0] = 5`, `(mut xs).push(9)`) assigns
+nothing of the binding and is not refused by it. Where what was
+matched is a `read` parameter or a piece of one, the binding holds the
+caller's value lent, and `[mem.tier0.mode.read]` governs over this
+paragraph's "own value" (wolf-lang#1258): such a write reaches the
+caller's storage and is E1014, through the `var` shadow too, so there
+the shadow is `var xs = copy xs`, or the arm matches `copy v`
+(`memory/read_param_match_binding_write.lu`). An unmarked
+binding in wolf is already immutable: an item or a statement is `let`
+unless it says `var`, and a parameter is `read` unless it says `mut`
+or `take` (`[mem.tier0.mode.read]`). A bare arm name that tests a case
+binds nothing (`[gram.pat.nullary.scope]`), so under `var Done` the
+arm `Done => { Done = 9 }` still writes the `var`. A pattern that
+would declare a mutable binding itself (`A(var x)`) is a grammar change
+for a later revision. Whether a bare arm name binds is the scrutinee's
+type's question, so the checker reports this E0410, at the typecheck
+rung. Files: `typecheck/match_binding_assign.lu`,
+`typecheck/for_binding_assign.lu`, `typecheck/else_binding_assign.lu`,
+`typecheck/select_binding_assign.lu`,
+`typecheck/match_binding_field_assign.lu`,
+`typecheck/match_binding_at_assign.lu`,
+`typecheck/match_binding_mut_param.lu`,
+`typecheck/match_binding_var_shadow.lu`.
+
+Literal patterns `[gram.pat.lit]` (2026-11-06, wolf-lang#1058): a
+literal pattern is a literal, typed as every literal is
+(`[type.numlit]`): it takes its type from the context it is written
+into, and an arm's context is its scrutinee. `match v { 300 => … }`
+with `v: u8` writes `300` into a `u8` exactly as `v == 300` does. An
+integer literal pattern whose value that type cannot hold is
+**E0415** at the literal, on every tier — the refusal `v == 300` and
+`let v: u8 = 300` already have — because no value of the type is
+that number, so the arm could never match, and wrapping it into the
+type's width would make it match a different number (300 is 44 in
+eight bits). The rule holds on every integer primitive and on
+`wrapping[T]`, which wraps its arithmetic, never its literals, and
+ranges at `T`'s scalar; at every depth a pattern admits (a tuple
+element, a payload, a struct field, an or-pattern's alternative, the
+pattern after `@`); and in every spelling (`0x12c`, `65_536`). When
+nothing but the match decides the type — `match 5 { 3000000000 => …
+}`, or an unannotated `let v = 5` matched later — the scrutinee and
+the pattern share one literal type, it defaults to `i32`
+(`[type.numlit.default]`), and the pattern must fit it. A literal
+pattern carries **no sign**: `literal`'s `INT` has none
+(`[gram.lex]`), so `-1 =>` is E0207 at `-1`, in every pattern
+position, the range ends included; a negative value is matched by a
+guard (`n if n == -1 => …`). A literal pattern that fits is the scrutinee's value with that
+number, compared at the type's own width and signedness: `255` over a
+`u8` and `18446744073709551615` over a `u64` each match exactly that
+value. Files: `typecheck/numlit_pattern_wraps.lu`,
+`typecheck/numlit_pattern_edges.lu`,
+`typecheck/numlit_pattern_positions.lu`,
+`typecheck/numlit_pattern_range.lu`,
+`typecheck/numlit_pattern_default.lu`,
+`grammar/match_pattern_signed_literal.lu`,
+`rows/match_literal_pattern_edges.lu`.
+
+Range patterns `[gram.pat.range]` (wolf-lang#294, #287): `match` in statement
 position is wolf's switch, and a range arm is the one thing a reader
 expects of a switch that the pattern grammar lacked. `lo..hi` matches
 every value from `lo` up to but not including `hi`; `lo..=hi` includes
@@ -1166,7 +1537,11 @@ literal, on every integer primitive a literal pattern may already be
 written against (`int`, the sized and unsigned primitives,
 `wrapping[T]`; `byte` adopts no literal, `[type.byte]`, so it has no
 range arm either — match over `b as int`), or a `char` literal, ordered
-by scalar value (`[type.char.order]`). No identifiers, no expressions,
+by scalar value (`[type.char.order]`). Each end is a literal pattern
+of the scrutinee's type (`[gram.pat.lit]`), so an end the type cannot
+hold is E0415 at that end — the exclusive end too: `0..256` over a
+`u8` is E0415 at `256`, and every `u8` is `0..=255`. No identifiers,
+no expressions,
 and **no open ends**: `..hi` and `lo..` are the slice spellings of
 `[gram.expr.primary]`, not patterns, and the parser refuses them in
 pattern position (E0201) with a note that names the range form — the
@@ -1234,8 +1609,9 @@ a closed construct, so reserving them would steal good identifiers
 
 No turbofish, no `<>` generics, no `do` single-statement form, no
 `++`/`--`, no statement macros, no ternary `?:` (use `if` expressions),
-no `goto`, no *required* semicolons (terminators are inserted;
-`[gram.lex.newline]` defines the explicit `;` and its single legal use).
+no `goto`, no required statement-ending semicolons (terminators are inserted).
+The binding-header separator is the one required literal `;`;
+`[gram.lex.newline]` defines its two legal uses.
 
 ---
 
@@ -1253,7 +1629,7 @@ no `goto`, no *required* semicolons (terminators are inserted;
   grammar closes the member list at the `..` (`[gram.pat.struct]`), so a
   broken pattern's last line is `..` alone (wolf-lang#351).
 - `[gram.fmt.list]` A **list literal breaks like an argument list**
-  (s158, wolf-lang#154): inline while it fits — `[1, 2, 3]`, one space
+  (wolf-lang#357, wolf-lang#154): inline while it fits — `[1, 2, 3]`, one space
   after each comma, none inside the brackets, and no trailing comma —
   and when it does not fit, one element per line at one indent with a
   trailing comma after the last, exactly `[gram.fmt.commas]`'s rule and
@@ -1265,7 +1641,7 @@ no `goto`, no *required* semicolons (terminators are inserted;
 - `[gram.fmt.break]` **A break is taken where it achieves the width,
   and the outermost break that achieves it is the one taken.** Every
   break decision is measured against the whole line the construct lands
-  on, not the construct alone (s156, wolf-lang#339): a parameter list
+  on, not the construct alone (wolf-lang#350, wolf-lang#339): a parameter list
   ending at column 93 does not "fit" when the ` -> List[byte] {` after
   it runs the line to 103, and measuring it in isolation left the
   return type as the only group still able to break. Three rules follow,
@@ -1290,7 +1666,7 @@ no `goto`, no *required* semicolons (terminators are inserted;
 - `[gram.fmt.paren]` **The parentheses around a defaulting `else`'s
   fallback are kept when the fallback is a binary expression** — `x
   else (0 - 1)` stays, where every other redundant paren drops by the
-  precedence table (s156, wolf-lang#340). `[gram.amb.else]` extends the
+  precedence table (wolf-lang#350, wolf-lang#340). `[gram.amb.else]` extends the
   default over the whole term either way, so these parens change no
   meaning, and that is exactly why they are the reader's and not the
   parser's: W0307 stands down when the author has "parenthesized either
@@ -1301,11 +1677,15 @@ no `goto`, no *required* semicolons (terminators are inserted;
   `crates/wolf_fmt/tests/style.rs` under this anchor.
 - `[gram.fmt.inline]` A block stays on one line (with `;` separators) only
   when it is a guard-clause-shaped body (≤2 statements, fits the width);
-  otherwise the formatter breaks it multiline and strips the semicolons.
-- `[gram.fmt.region]` X4 canonicalization: a region created, used
-  lexically, and freed in one scope is written in sugar form; a region
-  that escapes (moved, stored, returned) is written in value form. The
-  formatter rewrites sugar↔value only when provable from syntax alone.
+  otherwise the formatter breaks it multiline and strips the statement
+  semicolons. The binding-header `;` (`[gram.expr.if.head]`) is always
+  preserved, including in a multiline header; a long header may break
+  after it or at the existing trailing-operator continuation points.
+- `[gram.fmt.region]` The formatter preserves the written region form. It
+  does not replace a region value and a separate `in` block with a
+  lexical `region` block, or vice versa. The lexical form ends its
+  region at the closing brace; leaving an `in` block restores the ambient
+  region without ending the region it entered.
 - `[gram.fmt.imports]` `use` items first, sorted (std first, then
   packages, then relative), one blank line after; `import c` after `use`.
 - `[gram.fmt.strings]` Prefer `"""` when a literal contains a newline;
@@ -1327,13 +1707,16 @@ no `goto`, no *required* semicolons (terminators are inserted;
   position, would have rewritten 68 lines across four repos: corpus 9,
   wolf-std 9, lobo 39, wolf-book 11, measured 2026-09-11.) Inside a form
   it normalizes: a `then` before `{` is dropped, the braced form having
-  one spelling; a bare `if` whose one-line rendering no longer fits the
-  width is broken to the braced form — the only conversion, one
-  direction, and a fixed point (the braced result is braced on every
-  later pass). A bare chain breaks as one: its bare `else if`s go braced
+  one spelling. A one-statement bare guard with no `else` stays on one
+  line, even past the width, unless its contents require a line break
+  (for example, an argument comment or a multiline literal). Other bare
+  `if`s whose one-line rendering no longer fits the width are broken to
+  the braced form — the only conversion, one direction, and a fixed
+  point (the braced result is braced on every later pass). A bare chain
+  breaks as one: its bare `else if`s go braced
   together; a braced `else if` inside a bare chain keeps its braces and
   does not make the bare head break. **A braced chain breaks as one
-  too** (s154, wolf-lang#303): the inline decision belongs to the
+  too** (wolf-lang#338, wolf-lang#303): the inline decision belongs to the
   chain, not to each arm, so one arm that cannot stay inline breaks
   them all. Per-arm, the decision was taken against the remaining width
   with no knowledge of the chain tail that follows on the same line,
@@ -1353,11 +1736,11 @@ Each entry: the rule, and its paired files in `corpus/grammar/`.
 
 - `[gram.amb.brackets]` **`e[…]` is one postfix form.** Whether it is
   indexing or generic application is resolved in sema (types-as-values,
-  D29) — the grammar has a single `index_args` production, so there is
+  comptime) — the grammar has a single `index_args` production, so there is
   nothing to disambiguate at parse time. `f[int](x)` and `m[k]` are the
   same shape. A `[` with **no** `e` before it is a third thing and not
   part of this ambiguity at all: it opens a list literal
-  (`[gram.expr.list]`, s158). The two are disjoint by position, the way
+  (`[gram.expr.list]`, wolf-lang#357). The two are disjoint by position, the way
   `[gram.amb.bang]`'s two `!`s are — postfix `[` continues an operand,
   primary `[` starts one — so no lookahead and no sema decides between
   them. Because the arguments are expressions, a TUPLE type argument is
@@ -1420,7 +1803,7 @@ Each entry: the rule, and its paired files in `corpus/grammar/`.
 
 ---
 
-## 9. Diagnostics `[diag]` (seeded s10; warnings formalized s67)
+## 9. Diagnostics `[diag]` (seeded early; warnings formalized `5fb500e`)
 
 Every counter-example above names an expected diagnostic. Codes reserved:
 E0001 (leading-operator continuation), E0002 (empty statement),
@@ -1443,10 +1826,10 @@ rename; wolf has no raw identifiers, pick another name).
 - `[diag.sev.silence]` **Silence** is for what the formatter owns:
   layout, spacing, ordering — `wolf fmt` (§7) is the arbiter of style,
   and no diagnostic duplicates it.
-- `[diag.sev.teach]` Warnings obey the same voice discipline as errors
-  (D22): a warning teaches or it does not ship, and every code carries
+- `[diag.sev.teach]` Warnings obey the same voice discipline as errors:
+ a warning teaches or it does not ship, and every code carries
   an extended explanation (`wolf --explain W1301`) and at least one
-  reviewed fixture (the s10 catalog law, extended to warnings by s67).
+  reviewed fixture (the catalog law, extended to warnings by `5fb500e`).
 
 ### 9.2 Code families `[diag.family]`
 
@@ -1455,10 +1838,13 @@ digits, owned by the analysis that computes the code. Established
 E-families: E000x grammar reservations (above), E01xx lexer, E02xx
 parser, E03xx resolution, E04xx typing, E05xx traits, E06xx error
 rows, E07xx comptime, E08xx sema completion, E1xxx memory tiers
-(E13xx unsafe, E14xx checked execution). W-families mirror the plane:
+(E13xx unsafe, E14xx checked execution). Among the E08xx codes, E0806
+refuses a refutable pattern where matching cannot fail: in a binder
+position, and in a `select` arm whose receive spells a variant in
+scope (`[gram.pat.binder]`). W-families mirror the plane:
 
 - **W03xx** — frontend/resolution-adjacent warnings. W0301 (partial
-  format, s11 — grandfathered), W0302 (`#[allow]` of an unregistered
+  format — grandfathered), W0302 (`#[allow]` of an unregistered
   code), W0303 (`#[allow]` of nothing), W0304 (declaration shadows a
   prelude name), W0305 (row tag collides with a name in scope), W0306
   (bare prefix-operator statement — the broken-continuation shape),
@@ -1472,15 +1858,18 @@ rows, E07xx comptime, E08xx sema completion, E1xxx memory tiers
 - **W06xx** — error-row-adjacent warnings, mirroring E06xx. W0601
   (fallible result discarded by an expression statement, or by a `!T`
   tail in a unit context — `[type.unit.discard]`), W0602
-  (anonymous row spelled inline on a `pub` signature — the s15 lean,
+  (anonymous row spelled inline on a `pub` signature — the rows design's lean,
   recorded there as allowed-but-linted).
 - **W08xx** — pattern/completion-adjacent warnings, mirroring E08xx.
-  W0801 (capitalized bare identifier binds in a pattern).
+  W0801 (a bare identifier binds in a pattern where it reads as a test:
+  a capitalized `match` arm name over a scrutinee with no cases, or a
+  binder position whose name spells a variant in scope,
+  `[gram.pat.binder]`).
 - **W1[0-3]xx** — memory/concurrency/abi-adjacent warnings. W1001
   (region that provably never allocates), W1101 (write to a captured
   copy inside a task — the shape short of E1101), W1102 (closure
   captured a binding assigned after its creation), W1301 (`unsafe`
-  block without a `# Safety:` comment, s22 — grandfathered), W1302
+  block without a `# Safety:` comment — grandfathered), W1302
   (`assume noalias` operand reassigned while the assumption stands).
 
 Numbers retire with their codes and are never reused. A
@@ -1506,15 +1895,15 @@ local authority first:
   `--deny-warnings` ≡ `--deny warnings` (the CI posture — wolf's own
   corpus holds itself to it).
 - `[diag.level.pkg]` The manifest's `lints.allow|warn|deny = sel, …`
-  entries in `wolf.pkg` (declarative only, D33). CLI rules layer over
+  entries in `wolf.pkg` (declarative only). CLI rules layer over
   manifest rules.
 
 Precedence is specificity: per-code beats per-family beats
 all-warnings; among equals the later rule wins (CLI after manifest).
 There are no plugin lints, ever — the compiler is the arbiter of
-idiomatic wolf (D33's spirit; c16).
+idiomatic wolf (the package covenant's spirit; c16).
 
-`wolf fix` promotes machine-applicable suggestions (s10) to applied
+`wolf fix` promotes machine-applicable suggestions to applied
 edits — dry-run by default, `--apply` writes, idempotent because a
 fix removes the diagnostic that carried it. Only `MachineApplicable`
 suggestions are ever applied unattended.

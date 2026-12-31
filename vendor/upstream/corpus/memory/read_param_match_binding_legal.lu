@@ -1,0 +1,64 @@
+//! check: run(exit=0, stdout="5 7 3 1\n")
+//! phase: run
+//! conforms: mem.tier0.mode.read, gram.pat.let, mem.tier0.move.3
+//! wolf-lang#1258 — what the refusal in `read_param_match_binding_write.lu`
+//! leaves alone, on every machine. Each answer is read after the call, so
+//! a write that reached the caller's value would show here:
+//! - `own`: `match copy v` binds a piece of the copy; the arm writes its
+//!   own list.
+//! - `eat`: a `take` parameter's payload is the callee's own.
+//! - `grow`: a `var` shadow that copies the binding, `var ys = copy xs`,
+//!   written.
+//! - `first`: a match binding read inside the call; read last, it shows
+//!   the caller's `e` still holds `1`.
+
+enum E { A(List[int]), B }
+
+fn own(v: E) -> int {
+    match copy v {
+        A(xs) => {
+            xs[0] = 5
+            xs[0]
+        },
+        B => 0,
+    }
+}
+
+fn first(v: E) -> int {
+    match v {
+        A(xs) => xs[0],
+        B => 0,
+    }
+}
+
+fn eat(take v: E) -> int {
+    match v {
+        A(xs) => {
+            xs[0] = 7
+            xs[0]
+        },
+        B => 0,
+    }
+}
+
+fn grow(v: E) -> int {
+    match v {
+        A(xs) => {
+            var ys = copy xs
+            (mut ys).push(9)
+            ys.len
+        },
+        B => 0,
+    }
+}
+
+fn main() -> !int {
+    let e = E.A([1, 2])
+    let a = own(e)
+    let t = E.A([3, 4])
+    let b = eat(take t)
+    let c = grow(e)
+    let d = first(e)
+    print("{a} {b} {c} {d}")
+    0
+}

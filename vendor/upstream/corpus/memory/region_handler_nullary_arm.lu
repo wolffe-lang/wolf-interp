@@ -1,0 +1,28 @@
+//! check: run(exit=0, stdout="2 9\n")
+//! phase: run
+//! conforms: gram.pat.nullary.scope, mem.region.escape
+//! A nullary arm in an `else` handler's `match` inside a region block
+//! returns the tag it tests, which carries nothing and names no region's
+//! bytes (`[gram.pat.nullary.scope]`): `invalid => { return invalid }`
+//! is legal wherever the handled value was built. It stays legal on
+//! every machine whatever the handler's binding comes to carry.
+
+fn g(n: int) -> int ! {invalid, Bad(List[int])} {
+    var out = 0
+    region r {
+        let t = [1, 2]
+        let o: int ! {invalid, Bad(List[int])} = if n > 0 { Bad(t) } else { invalid }
+        out = o else |e| match e {
+            invalid => { return invalid },
+            Bad(xs) => { xs.len },
+        }
+    }
+    out
+}
+
+fn main() -> int {
+    let a = g(1) else |_| 7
+    let b = g(0) else |_| 9
+    print("{a} {b}")
+    0
+}

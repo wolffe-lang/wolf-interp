@@ -1,0 +1,91 @@
+//! check: run(exit=0, stdout="empty_entry=invalid\nno_name=invalid\nnul=invalid\nnul_in_removal=invalid\nbad_after_good=invalid\nhow_4=invalid\nhow_negative=invalid\nsession_group=invalid\nsession_tty=invalid\ndir=invalid\ngroup=invalid\ntty=invalid\ndefaults=invalid\nmap_odd=invalid\nforged_dir: true\nforged_tty: true\nforged_source: true\nsession: true\nno_program=not_found\nempty_program=not_found")
+//! phase: run
+//! conforms: os.proc.env, err.union
+//!
+//! The rows of the spawn with an environment that make no child, the same
+//! on every host. The SHAPE is decided first, each time with a program
+//! that does not exist: an entry with no name or a NUL, one bad entry
+//! after a good one, a `how` outside 0..3, a session beside a group or a
+//! terminal, and the job spawn's own shapes. Then the HOST: windows gives
+//! a child its environment and nothing else here, so a directory, a
+//! terminal, a map and a session are `unsupported` there, where unix goes
+//! on to the SOURCES (`io`) or the program (`not_found`). A change alone
+//! reaches the program on every host. The children are in
+//! `crates/wolf_driver/tests/spawn_env_lanes.rs`.
+
+fn raw(s: str) -> List[byte] {
+    var out = List[byte]()
+    for b in s.bytes() {
+        (mut out).push(b)
+    }
+    out
+}
+
+fn entries(items: List[str]) -> List[List[byte]] {
+    var out = List[List[byte]]()
+    for i in items {
+        (mut out).push(raw(i))
+    }
+    out
+}
+
+fn start(
+    exe: str,
+    env: List[List[byte]],
+    how: int,
+    dir: int,
+    map: List[int],
+    group: int,
+    tty: int,
+    defaults: int,
+) -> str {
+    let h = os_spawn_env(exe, List[str](), env, how, dir, map, group, tty, defaults) else |e| {
+        return match e {
+            unsupported => "unsupported",
+            invalid => "invalid",
+            not_found => "not_found",
+            denied => "denied",
+            io => "io",
+        }
+    }
+    let _st = os_wait_status(h) else |_| 0
+    "spawned"
+}
+
+fn main() -> int {
+    let windows = os_name() == "windows"
+    let ghost = "wolf-no-such-program-here"
+    let none = List[List[byte]]()
+    let flat = List[int]()
+    var nul = raw("A=b")
+    (mut nul).push(0 as byte)
+    var with_nul = List[List[byte]]()
+    (mut with_nul).push(nul)
+    var gone = raw("A")
+    (mut gone).push(0 as byte)
+    var gone_nul = List[List[byte]]()
+    (mut gone_nul).push(gone)
+    print("empty_entry={start(ghost, entries([""]), 0, -1, flat, -1, -1, 0)}")
+    print("no_name={start(ghost, entries(["=x"]), 0, -1, flat, -1, -1, 0)}")
+    print("nul={start(ghost, with_nul, 0, -1, flat, -1, -1, 0)}")
+    print("nul_in_removal={start(ghost, gone_nul, 0, -1, flat, -1, -1, 0)}")
+    print("bad_after_good={start(ghost, entries(["A=1", "=x"]), 0, -1, flat, -1, -1, 0)}")
+    print("how_4={start(ghost, none, 4, -1, flat, -1, -1, 0)}")
+    print("how_negative={start(ghost, none, -1, -1, flat, -1, -1, 0)}")
+    print("session_group={start(ghost, none, 2, -1, flat, 0, -1, 0)}")
+    print("session_tty={start(ghost, none, 2, -1, flat, -1, 0, 0)}")
+    print("dir={start(ghost, none, 0, -2, flat, -1, -1, 0)}")
+    print("group={start(ghost, none, 0, -1, flat, -2, -1, 0)}")
+    print("tty={start(ghost, none, 0, -1, flat, -1, -2, 0)}")
+    print("defaults={start(ghost, none, 0, -1, flat, -1, -1, 1048576)}")
+    print("map_odd={start(ghost, none, 0, -1, [1], -1, -1, 0)}")
+    let source = if windows { "unsupported" } else { "io" }
+    print("forged_dir: {start(ghost, none, 0, 4096, flat, -1, -1, 0) == source}")
+    print("forged_tty: {start(ghost, none, 0, -1, flat, -1, 4096, 0) == source}")
+    print("forged_source: {start(ghost, none, 0, -1, [1, 4096], -1, -1, 0) == source}")
+    let program = if windows { "unsupported" } else { "not_found" }
+    print("session: {start(ghost, none, 2, -1, flat, -1, -1, 0) == program}")
+    print("no_program={start(ghost, entries(["A=1", "B"]), 1, -1, flat, -1, -1, 0)}")
+    print("empty_program={start("", entries(["A=1"]), 0, -1, flat, -1, -1, 0)}")
+    0
+}

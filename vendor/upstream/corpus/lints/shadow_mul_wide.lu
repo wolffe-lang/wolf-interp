@@ -1,0 +1,16 @@
+//! check: run(exit=0, stdout="7\n")
+//! phase: run
+//! conforms: type.wrap.wide, conf.resolve.ambient
+//! warns: W0304
+//!
+//! `u64_mul_wide` is an ordinary prelude name (`[type.wrap.wide]`): a
+//! module's own function of that name wins it (`[conf.resolve.ambient]`)
+//! and draws W0304.
+
+fn u64_mul_wide(a: int, b: int) -> int {
+    a + b
+}
+
+fn main() {
+    print("{u64_mul_wide(3, 4)}")
+}

@@ -1,0 +1,24 @@
+//! check: run(exit=0, stdout="time_shape=true\nhandle=true")
+//! phase: run
+//! conforms: os.fs.times.fd, os.fs.error, err.row
+
+fn main() -> !int {
+    var shape = false
+    fs_set_times_fd(999999, 0, 1000000000, 0, -2) else |e| {
+        shape = match e {
+            invalid => os_error() == 0,
+            _ => false,
+        }
+    }
+    var valid_handle = false
+    fs_set_times_fd(999999, 0, -1, 0, -2) else |e| {
+        valid_handle = match e {
+            io => os_error() == 0,
+            unsupported => os_error() == 0 && (os_name() == "windows" || os_name() == "freebsd"),
+            _ => false,
+        }
+    }
+    print("time_shape={shape}")
+    print("handle={valid_handle}")
+    0
+}

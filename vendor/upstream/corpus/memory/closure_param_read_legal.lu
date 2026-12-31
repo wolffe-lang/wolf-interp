@@ -1,0 +1,43 @@
+//! check: run(exit=0, stdout="1 2 1 9 5 2 3\n")
+//! phase: run
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1, gram.expr.closure
+//! wolf-lang#1197 — what the closure parameter rule leaves alone, on every
+//! machine. A closure's parameter written without a mode is lent as a
+//! function's is; only a lent piece that can reach shared storage AND
+//! leaves the closure is refused:
+//! - a `Copy` piece answered is a copy (`1`);
+//! - `.len` read inside the closure (`2`);
+//! - `copy` at the piece hands back an independent value: the caller's
+//!   list is unchanged (`1`) by a write through it (`9`);
+//! - a fresh answer is the closure's own (`5`);
+//! - a closure that answers a piece of a capture of its enclosing
+//!   function's `read` parameter: the capture is not the closure's
+//!   parameter, and this rule does not reach it (`2`; what a capture holds
+//!   is wolf-lang#1194's);
+//! - a `Copy` parameter answered whole (`3`).
+
+fn via(xs: List[List[int]], f: fn(List[List[int]]) -> int) -> int {
+    f(xs)
+}
+
+fn via_list(xs: List[List[int]], f: fn(List[List[int]]) -> List[int]) -> List[int] {
+    f(xs)
+}
+
+fn first_of(xs: List[List[int]]) -> fn() -> List[int] {
+    fn() xs[0]
+}
+
+fn main() -> !int {
+    var yss = [[1, 2]]
+    let a = via(yss, fn(v) v[0][0])
+    let b = via(yss, fn(v) v[0].len)
+    var c = via_list(yss, fn(v) copy v[0])
+    c[0] = 9
+    let d = via_list(yss, fn(v) [v.len + 4])
+    let g = first_of(yss)
+    let e = g().len
+    let inc = fn(n: int) n + 2
+    print("{a} {b} {yss[0][0]} {c[0]} {d[0]} {e} {inc(1)}")
+    0
+}

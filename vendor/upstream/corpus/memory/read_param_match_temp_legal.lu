@@ -1,0 +1,73 @@
+//! check: run(exit=0, stdout="1 2 1 5 2 7\n")
+//! phase: run
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1, mem.tier0.move.3
+//! wolf-lang#1198, wolf-lang#1199 — what the temporary and handler rules
+//! leave alone, on every machine. A binding over a temporary that holds a
+//! piece of a `read` parameter is lent, and so is a handler's binding of a
+//! `read` parameter's error payload; only a lent piece that can reach
+//! shared storage AND leaves the call is refused:
+//! - `count`: a `Copy` piece of the temporary is a copy.
+//! - `size`: the piece read inside the call.
+//! - `fresh`: `copy` in the temporary hands back an independent value.
+//! - `own`: a temporary that holds no piece of the parameter is the
+//!   function's own.
+//! - `payload_len`: the handler's payload read inside the call.
+//! - `own_row`: a `take` parameter's payload is the callee's own.
+
+fn count(xs: List[List[int]]) -> int {
+    match (xs[0], 1) {
+        (_, n) => n,
+    }
+}
+
+fn size(xs: List[List[int]]) -> int {
+    match (xs[0], 1) {
+        (a, _) => a.len,
+    }
+}
+
+fn fresh(xs: List[List[int]]) -> List[int] {
+    match (copy xs[0], 1) {
+        (a, _) => a,
+    }
+}
+
+fn own(xs: List[List[int]]) -> List[int] {
+    match ([5], xs.len) {
+        (a, _) => a,
+    }
+}
+
+fn payload_len(o: int ! {Bad(List[int])}) -> int {
+    let n = o else |e| match e {
+        Bad(xs) => xs.len,
+    }
+    n
+}
+
+fn own_row(take o: int ! {Bad(List[int])}) -> List[int] {
+    let n = o else |e| match e {
+        Bad(xs) => {
+            return xs
+        },
+    }
+    [n]
+}
+
+fn mk(take xs: List[int]) -> int ! {Bad(List[int])} {
+    return Bad(xs)
+}
+
+fn main() -> !int {
+    var yss = [[1, 2]]
+    let c = count(yss)
+    let s = size(yss)
+    var f = fresh(yss)
+    f[0] = 9
+    let w = own(yss)
+    let o = mk(take [3, 4])
+    let p = payload_len(o)
+    var r = own_row(take mk(take [7]))
+    print("{c} {s} {yss[0][0]} {w[0]} {p} {r[0]}")
+    0
+}

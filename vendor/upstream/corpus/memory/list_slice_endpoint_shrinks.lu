@@ -1,0 +1,19 @@
+//! check: run(exit=trap(bounds))
+//! phase: run
+//! conforms: mem.list.slice, mem.ub.defined
+//!
+//! An endpoint that empties the list leaves nothing for the span to name
+//! (wolf-lang#1528). It faults, as `xs[{ (mut xs).clear(); 3 }]` does.
+
+fn main() -> !int {
+    var xs = [1, 2, 3, 4]
+    print("before")
+    let ys = xs[
+        0..{
+            (mut xs).clear()
+            4
+        },
+    ]
+    print("{ys}")
+    0
+}

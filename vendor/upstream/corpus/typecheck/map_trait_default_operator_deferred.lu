@@ -1,0 +1,21 @@
+//! check: fail(E0418)
+//! phase: resolve
+//! conforms: type.map.key, type.trait.op
+
+trait Eq {
+    fn eq(self, other: Self) -> bool {
+        let entries = Map[Self, bool]()
+        entries.len == 0
+    }
+}
+
+struct Key { value: f64 }
+
+impl Eq for Key {}
+
+fn decide[T: Eq](a: T, b: T) -> bool { a == b }
+
+fn main() {
+    let value = Key { value: 1.5 }
+    print("{decide(value, value)}")
+}

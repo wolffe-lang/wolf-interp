@@ -1,0 +1,27 @@
+//! check: fail(E1001)
+//! phase: typecheck
+//! conforms: gram.pat.nullary.scope, mem.tier0.move.2
+//! A nullary pattern binds nothing (`[gram.pat.nullary.scope]`): inside
+//! its arm, every name resolves as it does outside the `match`. Here the
+//! arm's `gone` tests the error row's tag, so `eat(take gone)` moves the
+//! outer `let gone`, and reading it after the `match` is a use after a
+//! move. Before this row the memory checker bound the arm's `gone` as a
+//! local holding the scrutinee, saw that local moved instead, and accepted
+//! the program; lupin and the checked machine trap `use-after-move`.
+
+fn eat(take xs: List[int]) -> int {
+    xs.len
+}
+
+fn code(o: int ! {gone}) -> int {
+    let gone = [1, 2, 3]
+    let n = o else |e| match e {
+        gone => eat(take gone),
+    }
+    n + gone.len                                // ERROR E1001: `gone` was moved in the arm
+}
+
+fn main() -> int {
+    print("{code(gone)}")
+    0
+}

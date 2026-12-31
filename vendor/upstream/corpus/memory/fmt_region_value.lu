@@ -1,0 +1,21 @@
+//! check: run(exit=0, stdout="answer 7\n")
+//! phase: run
+//! conforms: gram.fmt.region
+
+struct Answer {
+    text: str,
+}
+
+fn make(n: int) -> Answer {
+    Answer { text: "answer {n}" }
+}
+
+fn main() -> int {
+    let r = region()
+    let inside = in r {
+        make(7)
+    }
+    let kept = "{inside.text}"
+    print(kept)
+    0
+}

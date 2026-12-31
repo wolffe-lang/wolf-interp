@@ -1,0 +1,50 @@
+//! check: run(exit=0, stdout="2 4 3 1 5 4 2\n")
+//! phase: run
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.4, mem.model.order
+//!
+//! wolf-lang#1275 — what a later argument may still do beside an earlier
+//! `read` argument's lend: claim a different element (`g[1]` beside
+//! `g[0]`), read the lent place, and write a place an inner call lent
+//! only until it returned. A `Copy` argument is copied when it is
+//! evaluated and lends nothing, so a later argument may write its source;
+//! and a `mut` argument's claim still takes effect at call entry, so a
+//! later argument may read the claimed place. All of these ran before
+//! the `read` lend's start was decided, and still run.
+
+fn f(a: List[int], k: int) -> int {
+    a.len + k
+}
+
+fn len_of(a: List[int]) -> int {
+    a.len
+}
+
+fn add(a: int, k: int) -> int {
+    a + k
+}
+
+fn grow(mut ys: List[int], n: int) {
+    (mut ys).push(n)
+}
+
+fn main() -> !int {
+    var g = [[1, 2], [3]]
+    let d = f(g[0], {
+        (mut g[1]).push(5)
+        0
+    })
+    let r = f(g[0], g[0].len)
+    let e = f(g[1], {
+        let n = len_of(g[0])
+        (mut g[0]).push(n)
+        1
+    })
+    var c = 1
+    let k = add(c, {
+        c = 5
+        0
+    })
+    grow(mut g[0], g[0].len)
+    print("{d} {r} {e} {k} {c} {g[0].len} {g[1].len}")
+    0
+}

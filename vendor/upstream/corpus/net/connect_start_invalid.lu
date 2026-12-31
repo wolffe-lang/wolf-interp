@@ -1,0 +1,51 @@
+//! check: run(exit=0, stdout="name: invalid\nempty: invalid\nbrackets: invalid\nscope: invalid\nport in the address: invalid\nport 0: invalid\nport 65536: invalid\nport -1: invalid\nfinish a forged handle: io\nfinish a listener: io")
+//! phase: run
+//! conforms: os.net.connect.start, err.union, err.propagate
+//!
+//! A connect that does not wait takes one numeric address and one port
+//! (`[os.net.connect.start]`, wolf-lang#835). A name is never resolved
+//! there, because a lookup waits; it is `invalid` before any socket is
+//! made, as a bracket, a scope, a port inside the address and a port
+//! outside 1..65535 are. The finish answers `io` for a handle no start
+//! made. The same lines on every host.
+
+fn start(addr: str, port_number: int) -> str {
+    let fd = net_connect_start(addr, port_number) else |e| {
+        return match e {
+            invalid => "invalid",
+            refused => "refused",
+            unreachable => "unreachable",
+            unsupported => "unsupported",
+            io => "io",
+        }
+    }
+    net_close(fd) else |_| {}
+    "a handle"
+}
+
+fn finish(fd: int) -> str {
+    net_connect_finish(fd) else |e| {
+        return match e {
+            io => "io",
+            _ => "another row",
+        }
+    }
+    "made"
+}
+
+fn main() -> !int {
+    let srv = net_listen("127.0.0.1:0")?
+    let port = net_port(srv)?
+    print("name: {start("localhost", port)}")
+    print("empty: {start("", port)}")
+    print("brackets: {start("[::1]", port)}")
+    print("scope: {start("fe80::1%1", port)}")
+    print("port in the address: {start("127.0.0.1:{port}", port)}")
+    print("port 0: {start("127.0.0.1", 0)}")
+    print("port 65536: {start("127.0.0.1", 65536)}")
+    print("port -1: {start("127.0.0.1", -1)}")
+    print("finish a forged handle: {finish(1000000)}")
+    print("finish a listener: {finish(srv)}")
+    net_close(srv)?
+    0
+}

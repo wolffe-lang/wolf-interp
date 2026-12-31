@@ -1,0 +1,31 @@
+//! check: run(exit=0, stdout="3600000000000 3600000 -2147483648 1000000000 2147483647 -2147483647 3600000000000\n")
+//! phase: run
+//! conforms: type.numlit.default, type.numlit.propagate, type.numlit.value
+//!
+//! wolf-lang#1135, the controls. The annotated product is `int`
+//! arithmetic and prints its full value. A literal term whose value
+//! fits `i32` runs as before: `3600 * 1000`; `-2147483647 - 1`, which
+//! is `i32`'s minimum; `2000000000 * 2 / 4`, whose value fits though a
+//! step on the way does not (the term's value is what takes `i32`, as
+//! the reference interpreter reads it). The term is evaluated in its
+//! own order, dividing toward zero: `2147483647 / 2 * 2 + 1` is
+//! `2147483647` and `-2147483647 / 2 * 2 - 1` is `-2147483647`, where
+//! exact fractions, or division rounded down, would leave `i32`. A term
+//! with an `int` operand is `int` arithmetic, as the clause says, so
+//! `k * 1000000000` prints its full value.
+
+fn ns(d: int) -> int {
+    d
+}
+
+fn main() {
+    let hour: int = 3600 * 1000000000
+    let ms = 3600 * 1000
+    let lo = -2147483647 - 1
+    let q = 2000000000 * 2 / 4
+    let r = 2147483647 / 2 * 2 + 1
+    let n = -2147483647 / 2 * 2 - 1
+    let k: int = 3600
+    let t = k * 1000000000
+    print("{ns(hour)} {ns(ms)} {ns(lo)} {ns(q)} {ns(r)} {ns(n)} {ns(t)}")
+}

@@ -1,0 +1,50 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1, gram.pat.let
+//! wolf-lang#1199 — an `else |e|` handler's binding holds the handled
+//! value's error, and the payload of a `read` parameter's error is a piece
+//! of the parameter, lent exactly as its ok value is (`o else [0]`
+//! returned is E1002). The handler's binding, and a `match` that takes the
+//! payload out of it, hand that piece on only by a copy. Before this row
+//! every machine ran these clean, and a caller that wrote through the
+//! answer changed its own row's payload (`9`, where lupin, which copies at
+//! the crossing, answers `1`: the conservatism `read_param_return.lu`
+//! records). The fix is `copy` at the binding: `Bad(xs) => return copy xs`.
+
+struct Bag {
+    items: List[int],
+}
+
+fn lift(o: int ! {Bad(List[int])}) -> List[int] {
+    let n = o else |e| match e {
+        Bad(xs) => {
+            return xs              // ERROR E1002: `xs` is a piece of `o`
+        },
+    }
+    [n]
+}
+
+fn lift_bag(o: int ! {Bad(Bag)}) -> List[int] {
+    let n = o else |e| match e {
+        Bad(b) => {
+            return b.items         // ERROR E1002: `b` is a piece of `o`
+        },
+    }
+    [n]
+}
+
+fn mk(take xs: List[int]) -> int ! {Bad(List[int])} {
+    return Bad(xs)
+}
+
+fn main() -> !int {
+    var src = [1, 2]
+    let o = mk(take src)
+    var t = lift(o)
+    t[0] = 9
+    let back = o else |e| match e {
+        Bad(xs) => xs[0],
+    }
+    print("{back}")
+    0
+}

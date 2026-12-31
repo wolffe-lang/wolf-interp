@@ -1,0 +1,14 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: type.rec
+//!
+//! wolf-lang#1081: a recursion that grows its argument. `L[T]` holds an
+//! `L[(T, T)]` inline, which holds an `L[((T, T), (T, T))]`, and so on, so
+//! no instance repeats and the check does not report it ([type.rec]). The
+//! check ends: it stops at an instance whose arguments have grown from
+//! an earlier instance of the same type. The front end followed the
+//! growing instances without end on every machine; lupin 0.1.63 runs it.
+
+enum L[T] { Nil, Cons(T, L[(T, T)]) }
+
+fn main() -> int { 0 }

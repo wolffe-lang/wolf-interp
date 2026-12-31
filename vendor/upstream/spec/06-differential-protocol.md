@@ -1,6 +1,6 @@
 # Wolf Language Specification — 06: Differential Protocol
 
-Status: normative, v0 (sprint s06). The two-implementation contract: the
+Status: normative, v0. The two-implementation contract: the
 compiler (wolf-lang) and the independent interpreter (wolf-interp) are
 comparable **only** through this protocol — it is the single shared
 artifact between the tracks, and it is a spec, not code.
@@ -78,7 +78,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   the run stopped at an explicit `--phase=<p>`, or the run named no
   phase and reached the deepest rung THIS LANE implements. An
   implementation (or a lane of one) whose deepest rung is static
-  answers `pass` there. (Amended 2026-09-18, s169 — wolf-lang#150 and
+  answers `pass` there. (Amended 2026-09-18, wolf-lang#427 — wolf-lang#150 and
   #343.)
 
   **`pass` is not `unsupported`, and that distinction is the clause's
@@ -90,7 +90,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   fact, `fail(CODE)`, is the language declining the program. Three
   facts, three verdicts.
 
-  Before s169 wolfgang's default lane spelled the first and the second
+  Before wolf-lang#427 wolfgang's default lane spelled the first and the second
   the same way — `unsupported` at `wir` — so no reader could tell a
   scope gap from a clean program, and wolf-book's sample runner had
   written the workaround into its own source ("the bare verdict is
@@ -106,11 +106,11 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   (`[proto.cmp.coverage]`), never carries `stdout_sha256`, and a lane
   that answers `pass` has compared nothing dynamically.
 - `[proto.record.diag]` Diagnostics carry `{code, span, severity}` —
-  byte-offset half-open spans (s07's byte-exact contract). **Messages
-  are never part of the protocol** (D22: wording is a per-implementation
+  byte-offset half-open spans (the byte-exact contract). **Messages
+  are never part of the protocol** (wording is a per-implementation
   quality concern).
 
-  **The file index** (added s181, wolf-lang#437; additive within
+  **The file index** (added wolf-lang#454, wolf-lang#437; additive within
   `"protocol": 1` — validators accept records with or without it). A
   span is a byte range in ONE file, and a package is a directory of
   files. When any diagnostic's span lies outside the entry file, the
@@ -128,7 +128,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   two diagnostics agree when `code`, `span` and the file they name
   agree, a diagnostic without `file` naming the entry. `warnings`
   entries carry no `file` (`[proto.record.warn]` is unchanged).
-- `[proto.record.ub]` `ub(anchor)` cites the s04 §7 row (e.g.,
+- `[proto.record.ub]` `ub(anchor)` cites the memory model's §7 row (e.g.,
   `ub(mem.ub)` with the row id in `x-ub-row`, or the specific clause).
   It **participates in comparison**: one side reporting `ub(…)` where
   the other runs defined is a *soundness-candidate* divergence — the
@@ -143,7 +143,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   can name the refused construct SHOULD, as `x-unsupported-construct`
   (`[proto.record.ext]`) — a bare `unsupported` costs its reader a
   bisect.
-- `[proto.record.trap]` `trap_message` (added s169, additive within
+- `[proto.record.trap]` `trap_message` (added wolf-lang#427, additive within
   `"protocol": 1` — validators accept records with or without it) is
   the human text the PROGRAM supplied for its own fault: today exactly
   the second argument of `assert(cond, msg)` (`[conf.trap.assert]`),
@@ -170,15 +170,15 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   names, so a conforming STRICT validator rejects a record carrying a
   bare field it has not been taught — which is the correct behaviour
   and makes every new bare field a change the counterparty must land
-  before the two are run head to head. s169 measured it rather than
+  before the two are run head to head. wolf-lang#427 measured it rather than
   assuming it: lupin's `schema::validate` keeps a closed
   `OPTIONAL_FIELDS` list, so `trap_message` reads to it as "unknown
   field; implementation extensions must begin with `x-`" until that
-  list grows, exactly as it had to grow for `warnings` at s67. Additive
+  list grows, exactly as it had to grow for `warnings` at `5fb500e`. Additive
   means **no consumer's existing behaviour changes on records that do
   not carry the field**; it has never meant a strict validator may
   meet an unannounced one.
-- `[proto.record.warn]` `warnings` (added s67, additive within
+- `[proto.record.warn]` `warnings` (added `5fb500e`, additive within
   `"protocol": 1` — validators accept records with or without it) is
   the warning observations as `{code, span}` entries: every
   warning-severity diagnostic the run produced *after* source-level
@@ -192,13 +192,19 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   observations with `"severity": "warning"` per `[proto.record.diag]`.
 - `[proto.record.ext]` Keys beginning `x-` are implementation
   extensions. They participate in equality only when both records carry
-  the same key.
+  the same key. The checked compiler uses `x-checked-budget` for an
+  execution-budget refusal. It reports `kind` (`steps` or `allocation`),
+  `steps_used`, `steps_limit`, `allocation_bytes_used`, and
+  `allocation_bytes_limit` (`null` for an unlimited budget), and, on
+  byte exhaustion, `requested_bytes`. The usual refusal fields locate
+  the operation; the object carries its `file`, 1-based `line` and `col`,
+  and byte `span` when known. The record is still `unsupported`.
 
 ## §3 Comparison semantics `[proto.cmp]`
 
 - `[proto.cmp.phase]` At `--phase=lex|parse`: compare `phase_reached`
   and `verdict`; for `fail`, the **first** diagnostic's code and span
-  must agree (the interpreter performs no recovery — is01; later
+  must agree (the interpreter performs no recovery; later
   diagnostics are a compiler-quality concern, never compared).
   At `resolve|typecheck|mem`: same, plus `fail` codes drawn from the
   E1xxx+ families. At `run`: compare `verdict`; for `exit`, compare
@@ -210,14 +216,14 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   `[proto.cmp.warn]` treats a missing `warnings` array. For `ub`,
   compare the finding; output bytes are not compared on a program with
   undefined behaviour. (The trap sentence ruled 2026-09-11, BACKLOG
-  B25, as is35 drafted it on wolf-lang#216, and written by s163. At
+  B25, as drafted on wolf-lang#216, and written by wolf-lang#399. At
   its writing every tier that runs a writing trap returned one digest:
   63 trap records in lupin 0.1.24's bundle, 61 writing nothing and
   both writers byte-identical on `--checked`, `--native`, `--release`
   and lupin. **The cost, stated:** none to any program — the digest is
   already in both records — and one string comparison per trap record
   to the comparator.)
-- `[proto.cmp.rung]` Rejection-rung tolerance (s70, the DIV-011
+- `[proto.cmp.rung]` Rejection-rung tolerance (`feb29b8`, the DIV-011
   family's ruling): when both records reject with `fail(CODE)` and the
   **first** diagnostic's code and span agree, the records AGREE even
   when `phase_reached` names different rungs of the shared ladder.
@@ -232,7 +238,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   reports `pass` at `<p>` while the other already rejected is likewise
   still a divergence — the tolerance compares two rejections, never a
   rejection against silence.
-- `[proto.cmp.warn]` Warning parity (s67): when **both** records carry
+- `[proto.cmp.warn]` Warning parity (`5fb500e`): when **both** records carry
   the `warnings` array, the sorted `{code, span}` sets must agree —
   a mismatch is a span/code-class divergence. Absent on either side is
   never a divergence (`[proto.record.warn]`'s honest-absent), so lupin
@@ -245,7 +251,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   `x-` keys absent on one side; the `warnings` array absent on one side;
   `trap_message` on either side (`[proto.record.trap]`);
   `unsupported` on either side.
-- `[proto.cmp.pass]` `pass` on a FULL-LADDER run (added s169). On a run
+- `[proto.cmp.pass]` `pass` on a FULL-LADDER run (added wolf-lang#427). On a run
   that named no `--phase`, a side reporting `pass`
   (`[proto.record.pass]`) against a DYNAMIC verdict — `exit`, `trap`,
   `ub` — is **never a divergence**: the passing side stopped without
@@ -257,7 +263,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
     class). One implementation completed the static ladder clean and
     the other rejected the program statically; that is a disagreement
     about the language, and it is the disagreement the protocol most
-    wants to see. Note what this buys: before s169 wolfgang answered
+    wants to see. Note what this buys: before wolf-lang#427 wolfgang answered
     `unsupported` here, which the clause above excuses on either side,
     so this pair was invisible. The amendment does not only rename a
     verdict — it **opens a hole the old spelling kept shut**.
@@ -270,7 +276,7 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   At an explicit `--phase=<p>` nothing changes: `[proto.cmp.rung]`'s
   last sentence already rules `pass` there, and it still rules it.
 - `[proto.cmp.coverage]` Coverage, the conservatism ledger's sibling
-  (s82, wolf-lang#90). A report states, per lane and as their **union**,
+  (`f58da21`, wolf-lang#90). A report states, per lane and as their **union**,
   how many corpus entries the lane *executed*: `phase_reached` is `run`
   and the verdict is a dynamic observation — `exit`, `trap` or `ub`.
   Nothing else is coverage. `unsupported` is a refusal
@@ -303,8 +309,8 @@ One JSON object on stdout. Schema (`"protocol": 1`):
   compare structurally only (`[proto.cmp.defined-divergence]`).
 - `[proto.seed.equal]` For two records with `seeded: true` and equal
   seeds, comparison proceeds as if sequential: equal seeds ⇒ comparable
-  observations, including output bytes (is06/is07 depend on this; the
-  compiler honors it from s36).
+  observations, including output bytes (`79ceec6` and later work depend on this; the
+  compiler honors it from `9c337ba`).
 
 ## §5 Reference harness `[proto.harness]`
 

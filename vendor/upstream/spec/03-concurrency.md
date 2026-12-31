@@ -1,8 +1,8 @@
 # Wolf Language Specification — 03: Concurrency
 
-Status: normative, v0 (sprint s05). Anchors `[conc.*]` are stable. The
-runtime (s32–s36) implements §2–§5; the interpreter (is06) executes them
-and the explorer (is07) enumerates §5's events. Written in the Go memory
+Status: normative, v0. Anchors `[conc.*]` are stable. The
+runtime (s32–`9c337ba`) implements §2–§5; the interpreter (`79ceec6`) executes them
+and the explorer enumerates §5's events. Written in the Go memory
 model document's shape — advice first, formalism beneath — because that
 document's restraint is the correct register for memory models
 (`.docs/refs/specs/go-memory-model.html`;
@@ -17,7 +17,7 @@ core and not a library README).
 
 Safe wolf code cannot data-race: sharing requires `move` (region
 transfer), `freeze` (`imm`), or a `sync` wrapper, and everything else
-does not typecheck (D14). If a program has no `unsafe` and no FFI, every
+does not typecheck. If a program has no `unsafe` and no FFI, every
 execution is sequentially consistent and this section's remainder is not
 needed to reason about it. Stop reading here.
 
@@ -159,7 +159,7 @@ premise by construction.
 ### Races in unsafe/FFI `[conc.mm.race]`
 
 - `[conc.mm.race.1]` A data race on non-atomic memory (reachable only
-  via Tier 3 or FFI) is UB — s04 §7 row **C1**, whose licensing this
+  via Tier 3 or FFI) is UB — spec 02 §7 row **C1**, whose licensing this
   clause completes: sync-free stretches permit store motion, load/store
   combining, and register promotion of memory the model proves
   unshared.
@@ -173,7 +173,7 @@ premise by construction.
 ## §2 Tasks `[conc.task]`
 
 - `[conc.task.scope]` `scope name? { … }` opens a structured-concurrency
-  scope. Scope handles are ordinary values (D16): a function that spawns
+  scope. Scope handles are ordinary values: a function that spawns
   into its caller's scope takes the handle as a parameter — lifetime
   extension is visible at every call site. No detached spawn exists in
   the language or standard library.
@@ -185,11 +185,11 @@ premise by construction.
   and `fn watch(p: Proc[int])` its proc twin. The lowercase `scope`
   and `proc` are the block and spawn KEYWORDS and are not admitted in
   type position; a program that writes one there is E0206, whose help
-  names the capitalised spelling. (Added 2026-09-18, s170 — BACKLOG
+  names the capitalised spelling. (Added 2026-09-18, wolf-lang#430 — BACKLOG
   B21's ruling on wolf-lang#316: prelude names with a signature
   elaboration, not keywords in type position the way `region` is.)
 - `[conc.task.spawn]` `s.spawn(closure)` schedules a task. The closure's
-  captures obey D14: `Copy` values copy; `imm` shares; everything else
+  captures obey the race-freedom rule: `Copy` values copy; `imm` shares; everything else
   must `move` (a captured region transfers). Capturing a `mut` borrow of
   enclosing state is a compile error (E1101) unless the state is a
   `sync` type.
@@ -211,38 +211,38 @@ premise by construction.
   connection holds as many as the host lets it start. The host's thread
   limit is the last word, and a thread it refuses is reported once on
   stderr; a task queued then waits for a parked one to return. (Since
-  s231, wolf-lang#713: compensation used to stop at eight threads a
+  wolf-lang#716, wolf-lang#713: compensation used to stop at eight threads a
   core, and `waitwolf loop 0 N`, which parks 2N + 1 tasks, stopped at
   N = 8 on one cpu, 16 on four and 64 on sixteen.) **The cost, stated**
   (measured, not derived): a parked task costs its thread and no cpu.
   On wolf's native tier on linux x86-64 the thread is about 15 KiB of
   resident memory — the stack pages its frames touch — plus the
-  kernel's own record of a thread (s231's soak, 10,000 tasks parked at
-  once on kasumi: 15.1 KiB a task in a channel `recv`, 19.6 KiB in
+  kernel's own record of a thread (wolf-lang#716's soak, 10,000 tasks parked at
+  once on the 16-cpu Linux host: 15.1 KiB a task in a channel `recv`, 19.6 KiB in
   `net_read`, 15.3 KiB in `net_accept`). A wait parked in the reactor
   (`net_read`, `net_accept`, `net_write`), a channel operation or a
   `when` acquisition sleeps until its completion, its deadline or a
   cancellation, with no system call meanwhile: one task parked 8 s in
   an unbudgeted `net_accept` made 8 `futex` calls in its whole run,
-  against 1,741 before s231, when every parked wait woke each 5 ms to
+  against 1,741 before wolf-lang#716, when every parked wait woke each 5 ms to
   look for a cancellation. **`os_signal_wait` makes none either** since
-  0.2.31 (s242, wolf-lang#680, `[os.signal.wait]`): outside a scope that
+  0.2.31 (wolf-lang#771, wolf-lang#680, `[os.signal.wait]`): outside a scope that
   can be killed it has no timer, and an idle `os_signal_wait(INTERRUPT)`
   made **0** system calls on any of its threads in an 8 s window —
   `futex`, `poll`, `ppoll`, `epoll_wait`, `nanosleep`,
-  `clock_nanosleep` and `read` counted under `strace -f -tt` (s246,
-  wolf-lang#788: wolf 0.2.32 on kasumi, linux 7.2.8, in a container,
+  `clock_nanosleep` and `read` counted under `strace -f -tt` (wolf-lang#789,
+  wolf-lang#788: wolf 0.2.32 on the 16-cpu Linux host, linux 7.2.8, in a container,
   the dev and release tiers on all cpus and under `taskset -c 0-3`,
-  kasumi `~/lanes/s246/ev/idle788-trunk.log`). Inside a scope that can
+  the 16-cpu Linux host `~/lanes/s246/ev/idle788-trunk.log`). Inside a scope that can
   be killed it still looks for a kill every 5 ms. Until 0.2.31 every
   `os_signal_wait` woke on that 5 ms clock: ~196 `futex` calls a
   second, every one an error return, for as long as it stayed parked,
   and a process with two such waits paid two clocks — lobo's four
   measurements on ubuntu-latest (4 vcpus) under `strace -c -f`, 8 s
-  idle windows: ws30 (wolf 0.2.9 and `fc07cc5`, runs 34553773533,
-  34554207566), ws31 (0.2.11, run 34598620069), ws32 (0.2.11, run
+  idle windows: lobo#12 (wolf 0.2.9 and `fc07cc5`, runs 34553773533,
+  34554207566), lobo#13 (0.2.11, run 34598620069), lobo#15 (0.2.11, run
   34603180650, 6,273 calls over four hands, and run 34603229602 for
-  the per-wait increment). (That number was written 2026-09-15 by s163
+  the per-wait increment). (That number was written 2026-09-15 by wolf-lang#399
   — wolf-lang#302 item 2; item 1, whether a deadline-less park can cost
   nothing, is now answered for every wait above, `os_signal_wait`
   included.)
@@ -277,8 +277,8 @@ premise by construction.
   whole expression (`[mem.iter.excl]`), the writes go to pairwise
   disjoint slots, and no slot is read before the scope joins, so no
   execution of the desugar has a data race (`[conc.mm.drf]`).
-  (Completed 2026-09-15 by s166, wolf-lang#390 option 1. The clause was
-  one sentence from s05 to this date; neither machine implemented it,
+  (Completed 2026-09-15 by wolf-lang#409, wolf-lang#390 option 1. The clause was
+  one sentence from v0 to this date; neither machine implemented it,
   and E1101's note stopped recommending it at 0.2.13 because nothing
   did.)
 - `[conc.task.par.order]` **Results are in input order, whatever the
@@ -303,7 +303,7 @@ premise by construction.
   path; a failure costs the cancellation `[conc.cancel]` already
   prices.
 - `[conc.task.par.capture]` **`f` is checked as a spawned closure's
-  body** (`[conc.task.spawn]`, D14): `Copy` captures copy, `imm` and
+  body** (`[conc.task.spawn]`): `Copy` captures copy, `imm` and
   `sync` captures share, a captured `List` or other value is read
   through the shared loan every spawned closure's captures take, and a
   write to captured enclosing state is **E1101**, reported at the
@@ -368,12 +368,39 @@ premise by construction.
   process lifetime; `spawn proc` targets it (or a nested supervisor).
   Daemon-shaped work is therefore named, supervised, and enumerable —
   never detached.
+- `[conc.task.helper]` **A panic in one of the runtime's own threads
+  ends the program.** The runtime starts threads for itself: one that
+  receives signals (`wolf-signal`), one that waits for sockets
+  (`wolf-reactor`), one for each name lookup (`wolf-resolve`), on macOS
+  one for an open that may wait for a FIFO's other end (`wolf-open`),
+  and those that tasks run on (`wolf-worker`), while they do the
+  runtime's work and not a task's. The checked machine starts one for
+  each name lookup and one for each dial (`wolf-checked-resolve`,
+  `wolf-checked-dial`). Only a fault of the runtime itself can panic
+  there. When one does, standard error gets one line, `wolf-rt: the
+  runtime's own thread <name> panicked, so the program ends: <why>
+  (<file>:<line>)`, and the process ends by `SIGABRT` (134 to a shell),
+  whatever the program made of that signal. On windows it ends as abort
+  does there. The line is at most 512 bytes and is written whole and
+  once, also when several threads panic together. What the program has
+  handed to the host stays done; a compiled program's `print` is.
+  Nothing is flushed: text that the program, or a C library it links,
+  keeps in a buffer of its own is lost, and on the checked machine what
+  the program printed, which that machine keeps until the end. No
+  `defer` runs, and a standard error that takes nothing holds the end up
+  for two seconds at most. The rule is the same on every tier, with
+  every linker, in a static program and a dynamic one. A panic in a
+  task's body is still that task's exit reason, and one in a proc's exit
+  sequence ends the process in this same way, with the line `wolf-proc:
+  exit sequence panicked: <why> (<file>:<line>)`. Before this rule the
+  thread alone ended and the program lived on without it: a lookup
+  answered `io`, and signals or sockets were waited for in vain.
 - `[conc.task.fail.owner]` `[conc.task.fail]`'s cancellation reaches
   the scope **owner** too: when a child fails, an owner blocked at a
   `[conc.cancel.points]` blocking point it entered inside the scope's
   extent is cancelled exactly like a sibling — the scope is the
   cancellation unit, owner included (the Trio posture, adopted
-  2026-08-10 after is06's machine deadlocked `procs.lu`'s second
+  2026-08-10 after `79ceec6`'s machine deadlocked `procs.lu`'s second
   scope without it — finding S-4). The failure still re-raises at the
   scope exit, after the join (`[conc.task.join]`).
 
@@ -386,7 +413,7 @@ premise by construction.
   OS-process backend also satisfies it — nothing may assume shared
   address-space visibility into a proc beyond its channels. "Owning
   its regions" includes the **ambient** one the proc's body allocates
-  into: `[mem.region.proc]` (s160, wolf-lang#355) reads that here, so
+  into: `[mem.region.proc]` (wolf-lang#373, wolf-lang#355) reads that here, so
   a value built inside a proc and sent out of it is E1010, not a
   payload — the shape below rules the send, and that clause rules
   where the bytes live.
@@ -401,8 +428,8 @@ premise by construction.
   `[conf.trap.set]`'s closed vocabulary, so containment adds **no**
   new trap kind). Physical stack exhaustion is the exception:
   `[conf.trap.stack]` ends the process without entering containment,
-  even on a task inside a proc. Reasons are values (D30) — never unwinding.
-  (Amended 2026-09-01, s132 — D68, the ruled fourth shape: the trap
+  even on a task inside a proc. Reasons are values — never unwinding.
+  (Amended 2026-09-01, wolf-lang#204 — the ruled fourth shape: the trap
   fires at its site, the proc is the failure domain that absorbs it.)
   The fault mapping: a contained trap runs the killed-proc sequence
   (`[conc.proc.kill]` — no further user code, regions bulk-free
@@ -412,22 +439,69 @@ premise by construction.
   kind the region-cap contract pins (`[mem.region.cap.3]`,
   wolf-lang#187: the budget breach lobo's per-request 503 matches
   on). In the root domain a trap remains process death
-  (`[conc.proc.root]`, `[conf.trap.exit]`).
+  (`[conc.proc.root]`, `[conf.trap.exit]`). **What containment costs,
+  stated.** On native and release the trapped task's thread is parked
+  for the life of the process, because its frames can be neither
+  unwound nor resumed (`[abi.native.nounwind]`). Each contained trap
+  holds one OS thread and the stack pages it touched (measured: about
+  14.5 kB on linux x86-64 and about 53 kB on macOS arm64), and the
+  process ends when the host refuses another thread. The checked
+  machine and the reference interpreter keep no thread for a trap.
+  (Stated for wolf-lang#670: the runtime is to return the thread once
+  every task of the proc has finished, and until it does, this is
+  what each contained trap costs.)
 - `[conc.proc.join]` `p.join()` blocks the calling task until `p`
   exits and yields its result: `T ! {error, killed, cancelled, fault}`,
   where the ok half is `[conc.proc.exit]`'s `normal(value)` read as a
   VALUE and each row tag is one abnormal class read as a tag. This is
   the proc's talk-back channel: before it, a proc could report only
-  its exit class and its stdout. The join is a blocking point, so
-  cancellation of the JOINING task surfaces at it
-  (`[conc.cancel.points]`); it is not a second delivery of the exit
-  reason, but the same one `w.monitor()` carries, read
-  synchronously — a join after the proc has already exited answers
-  immediately and never blocks. The row is payload-free at v1: an
-  `error(tag)`'s tag rides the monitor channel, and a caller that
-  needs it reads the reason there. (Added 2026-09-18, s170 — BACKLOG
-  B21's ruling on wolf-lang#110: a typed result the supervisor
-  collects at the join, NOT a channel handle as a proc parameter.)
+  its exit class and its stdout. **A join returns only once `p` has
+  exited.** The join is a blocking point, and cancellation of the
+  JOINING task reaches it there (`[conc.cancel.points]`), but the join
+  forwards it instead of surfacing it: the join delivers `p.cancel()`
+  (`[conc.proc.cancel]`) and keeps waiting, then answers the reason
+  `p` exits with — `cancelled`, or `normal(value)` when `p` completes
+  despite the cancellation. The joining task stays cancelled, and its
+  next blocking point surfaces the cancellation as usual. So a join
+  that has returned always means `p` has exited, which
+  `[conc.proc.arg]`'s obligation counts on: a join its own task's
+  cancellation cut short would let the frame free bytes `p` still
+  reads. A kill of the joining task is `[conc.proc.kill]`'s case. The
+  join is not a second delivery of the exit reason, but the same one
+  `w.monitor()` carries, read synchronously — a join after the proc
+  has already exited answers immediately and never blocks. **The cost,
+  stated.** Nothing when no cancellation arrives. A cancelled joiner
+  waits for `p`'s cancellation to finish instead of leaving at once,
+  and `p` receives one cancellation it would not otherwise have.
+  (Amended for wolf-lang#732: the join used to return on its own
+  task's cancellation with `p` still running, so a frame that joined
+  on every path could still return, and its caller free, the bytes `p`
+  was reading; native and release printed reused bytes in every run.)
+  The row is payload-free at v1: an `error(tag)`'s tag rides the
+  monitor channel, and a caller that needs it reads the reason there.
+  (Added 2026-09-18, wolf-lang#430 — BACKLOG B21's ruling on wolf-lang#110: a
+  typed result the supervisor collects at the join, NOT a channel
+  handle as a proc parameter.)
+  **What answering late costs.** Because a `Proc[T]` is a copyable id
+  with no lifetime, the runtime cannot know that an id will not be
+  asked about again, so it keeps every finished proc's reason for the
+  life of the process: one word for a proc whose result differs from
+  its neighbours', and almost nothing for procs that end alike (a
+  block of 512 shares one word). A program that spawns without bound
+  procs that each return their own value grows by 8 bytes a proc.
+  (Stated for wolf-lang#671. Tying a reason's life to the region the
+  proc was spawned in would remove the cost, and is a separate
+  question, because it changes which programs are legal.)
+  **What a proc can return, stated.** At v1 the completion value `T`
+  is an integer type or `()`, carried in that one word. wolf answers
+  any other `T` as unsupported (`[conf.exit.refused]`): a refusal, not
+  a rejection. A proc with bytes to hand back sends them on a
+  `channel[byte]` before it exits, and the spawner reads them after the
+  join (`corpus/conc/chan_bytes_after_join.lu`). A proc with storage to
+  hand back moves a closed region on `channel[region]`
+  (`[conc.chan.move]`). The receiver owns the region and its charge,
+  but has no way to find a list inside it (`[mem.region.root]`,
+  `corpus/conc/chan_region_after_join.lu`). (Stated for wolf-lang#1480.)
 - `[conc.proc.arg]` A `spawn proc` argument crosses into a domain
   that outlives the spawner, so it is **moved** — with one exception:
   FROZEN data is **shared, not moved**. `[mem.region.freeze.1]` makes
@@ -436,9 +510,9 @@ premise by construction.
   neither reason to move an argument — a later write by the spawner,
   a free before the proc reads — can arise. One frozen snapshot may
   therefore be handed to any number of procs. (Added 2026-09-18,
-  s170, wolf-lang#312: the mem tier moved it, so the same two calls
+  wolf-lang#430, wolf-lang#312: the mem tier moved it, so the same two calls
   compiled as plain calls and refused as spawns.)
-  (Extended 2026-10-11 by s229 for wolf-lang#678, the spawn twin of
+  (Extended 2026-10-11 by wolf-lang#697 for wolf-lang#678, the spawn twin of
   wolf-lang#665; ruled A (#66), 2026-10-11. **A `spawn proc` argument outlives the
   spawning frame.** "Moved" does not move a `str`: it is `Copy`, the
   proc receives its view, and the bytes stay where they were built. So
@@ -463,7 +537,7 @@ premise by construction.
   may spawn with what it is handed — every callee may, so a signature
   rule would refuse every call that passes region bytes. What decides
   it is whether the proc is joined before the frame returns: a
-  must-join check over the proc handle on every path (s233 adds it,
+  must-join check over the proc handle on every path (wolf-lang#727 adds it,
   below; a killed proc is not yet a finished one, wolf-lang#683, so the
   join and not the kill is the fact to track). Measured before it
   landed: the same census as `[conc.chan.payload]`'s, zero rows moved;
@@ -472,7 +546,7 @@ premise by construction.
   join, and compile unchanged. Witnesses: the gate
   `chan_sent_arg_lanes`'s spawn rows and
   `corpus/conc/chan_sent_arg_spawn.lu`.)
-  (Extended 2026-10-12 by s233 for wolf-lang#678's helper half; ruled
+  (Extended 2026-10-12 by wolf-lang#727 for wolf-lang#678's helper half; ruled
   A (#71), 2026-10-12. **A function that may leave a proc running with its caller's
   bytes is held to the frame rule at every call.** A `spawn proc`
   whose arguments can name a parameter's bytes, or bytes in the
@@ -484,10 +558,21 @@ premise by construction.
   that meets it on every path of its own. A kill meets nothing
   (wolf-lang#683). "Every path" is a forward dataflow over the memory
   checker's control-flow graph: `return`, `?`, `defer` and loop edges
-  included, a trap ending the path; an `int` or `bool` local assigned
-  a literal is carried across an `if` on it, so lobo's `cls = 4` on a
-  `select`'s timeout arm followed by `if cls == 4 { end_body(w) }` is
-  read path by path. A proc whose handle is rebound, stored, returned
+  included. **A path that ends in a trap meets nothing, and the
+  dataflow does not ask it to:** a trap can end almost any path, so
+  what keeps the proc from outliving the bytes on that path is the
+  runtime, not the frame. In the root domain the trap ends the process
+  and every proc in it (`[conc.proc.root]`); a trap contained at a
+  proc boundary runs the killed-proc sequence, whose step (2) stops
+  every proc the dying domain still owes before its regions free
+  (`[conc.proc.kill]`). A kill of the spawning proc is the same case.
+  A cancellation that reaches a `select` with no timeout arm leaves it
+  as `?` would leave a receive (`[conc.select.ready]`), so that edge
+  is a path out of the frame like any `?`. An `int` or `bool` local
+  assigned a literal is carried across an `if` on it, so lobo's
+  `cls = 4` on a `select`'s timeout arm followed by
+  `if cls == 4 { end_body(w) }` is read path by path. A proc whose
+  handle is rebound, stored, returned
   or spawned again while the first is open is never met. A function
   that misses an obligation **leaves a proc running** with those
   parameters (or its caller's region): a per-callee summary, the least
@@ -511,7 +596,7 @@ premise by construction.
   value nothing outlives-checks; a join through a value whose literal
   the dataflow does not carry (a `match` on it, a value computed rather
   than assigned); a handle joined from a list or a struct field; and,
-  still, s229's proc joined inside the block that built its argument.
+  still, wolf-lang#697's proc joined inside the block that built its argument.
   Measured: the downstream census at the memory check (wolf-std,
   boreutils, lobo, pelt, pax, muzzle, the book, lobo's staged tests,
   1,383 records) moved zero rows; lobo compiles unchanged — its
@@ -524,23 +609,50 @@ premise by construction.
 - `[conc.proc.kill]` **Killed-proc sequence, in order** (the decided
   rule): (1) the proc's task tree is cancelled *without running any
   further user code* — pending `defer`/`errdefer` in the killed proc
-  **do not run**; (2) external frames are waited out or fenced (§4);
-  (3) the proc's regions bulk-free; (4) exit reasons deliver.
-  Consequence, stated normatively: resources shared *across* proc
-  boundaries must be owned by channels/supervisors (release-on-exit
-  messages), never by defers inside the proc. Contrast
-  `[conc.cancel.defer]`.
+  **do not run**; (2) external frames are waited out or fenced (§4),
+  **and every proc the dying proc still owes is killed and its own
+  killed-proc sequence runs to its end**: a proc it owes is one a task
+  of the dying proc spawned under `[conc.proc.arg]`'s obligation and has
+  not yet met (not joined, its exit not received); (3) the proc's
+  regions bulk-free; (4) exit reasons deliver. So no proc reads a region
+  after the domain that owns the region has died: an owed proc has
+  stopped before step (3) frees the bytes it was handed. An owed proc
+  killed in step (2) exits `killed`, as any killed proc does, and the
+  procs it owes in turn go first. **The cost, stated.** A spawn that
+  raises the obligation records its proc on the spawning proc, and
+  meeting the obligation removes the record: one entry per such spawn
+  and nothing for a spawn that raises none. A kill, or a trap contained
+  at the boundary, waits for its owed procs' teardown before its own
+  regions free and its reason is delivered, bounded as step (2)'s
+  fencing bounds any teardown. Consequence, stated normatively:
+  resources shared *across* proc boundaries must be owned by
+  channels/supervisors (release-on-exit messages), never by defers
+  inside the proc. Contrast `[conc.cancel.defer]`. (Amended for
+  wolf-lang#730: before step (2) waited out owed procs, a trap contained
+  between a spawn and its join, or a kill of a proc waiting in that
+  join, freed the region whose bytes the spawned proc was still reading,
+  and native and release printed the bytes the next allocation left
+  there. Witnesses: the gate `proc_must_join_lanes`'s trap and kill
+  rows, each run on all four machines.) **Where a task goes no further**
+  in a compiled program (wolf-lang#1641): in a wait that a kill ends;
+  else at the return of its next call that waits, prints, or opens,
+  reads, writes or syncs a file. This holds for a proc's body, for a
+  task and for each part of an `xs.par(f)`, one inside another too. A
+  task that computes and makes no such call runs until it does.
+  While C runs the program back, the task goes on until its call into C has
+  returned (`[conc.cancel.c]`), so a callback that never ends keeps the kill
+  waiting for as long.
 - `[conc.proc.cancel]` `w.cancel()` delivers **structured
   cancellation** to a proc: its task tree is cancelled cooperatively
   at `[conc.cancel.points]` blocking points, and its defers run
   (`[conc.cancel.defer]` — contrast `[conc.proc.kill]`, which skips
   them). A proc that exits because this cancellation reached it exits
   with reason `cancelled`; one that completes its value despite it
-  keeps `normal(value)`. (Appended 2026-08-10: is06 found
+  keeps `normal(value)`. (Appended 2026-08-10: `79ceec6` found
   `[conc.proc.exit]`'s `cancelled` label unreachable from the pinned
   surface — finding S-6; this clause is the delivery mechanism.)
 - `[conc.proc.link.pair]` `a.link(b)` couples two procs symmetrically
-  — the two-proc spelling is06 found missing (finding S-7);
+  — the two-proc spelling `79ceec6` found missing (finding S-7);
   `w.link()` is `w.link(<the calling task's proc>)`. Linking is
   idempotent per pair; delivery is `[conc.proc.2]`'s.
 - `[conc.proc.root]` The **root supervisor's domain is the process**:
@@ -555,14 +667,22 @@ premise by construction.
   `conc/proc_link_root_death.lu`, where wolf's native tier exits 121
   and lupin 0.1.36 exits 1). (Appended 2026-08-10, finding S-7's
   second half: the machine reported the root kill `unsupported`; it is
-  now specified. The spelling sentence, 2026-09-15, s163 —
+  now specified. The spelling sentence, 2026-09-15, wolf-lang#399 —
   wolf-lang#371.)
 
 ### Channels `[conc.chan]`
 
 - `[conc.chan.type]` `channel[T](n)` requires T sendable: `Copy`, `imm`,
   a region value (moved on send), or a `sync` type. Anything else is a
-  compile error (E1102) pointing at D14's three verbs.
+  compile error (E1102) pointing at the three task-boundary verbs.
+  In a generic body the payload may name a type parameter. The body is
+  checked once, as `[type.map.key]` checks a key, and asks nothing
+  there: the call that picks a type the payload may not carry is E1102
+  at that call, however many generic calls, methods or trait defaults
+  lie between it and the constructor. For a trait object the cast picks
+  the type. A function that only takes a `channel[T]` asks nothing of
+  `T`. (wolf-lang#1512. Cost stated: nothing at run time; the
+  signature does not show the requirement, as it does not for a key.)
 - `[conc.chan.payload]` **A payload is any value the type system can
   move, and the channel owns it in flight.** `[conc.chan.type]`'s four
   kinds are payloads; so is a struct, an enum or a tuple whose every
@@ -587,11 +707,11 @@ premise by construction.
   and the receiver empties, one allocation and two copies per message.
   A send that fails (`closed`, `cancelled`) frees its box before it
   answers, and a channel freed while boxes are still in it frees them
-  with itself. (Ruled 2026-09-10, s150 — wolf-lang#268's largest
-  family: the native tier carried one word since s39 and E1102 refused
+  with itself. (Ruled 2026-09-10, wolf-lang#315 — wolf-lang#268's largest
+  family: the native tier carried one word since `dae8ea0` and E1102 refused
   every aggregate, which held chapter 12 §12.1's `channel[Doc]` on one
   machine. Witness `corpus/conc/chan_struct_payload.lu`.)
-  (Extended 2026-10-11 by s229 for wolf-lang#665; ruled A (#66), 2026-10-11. **What
+  (Extended 2026-10-11 by wolf-lang#697 for wolf-lang#665; ruled A (#66), 2026-10-11. **What
   a call can send, it is taken to send.** The frame rule above was
   demanded at the builtin `send` alone, and a callee handed the channel
   sends too. `fn fwd(ch: channel[str], s: str) { ch.send(s) }` is legal
@@ -621,7 +741,19 @@ premise by construction.
   `"built {n}"`, read freed bytes the same way. A `spawn proc`
   argument is demanded the same way whether or not a channel is handed
   over (`[conc.proc.arg]`); (b) does not apply there, a proc allocating
-  in its own region. A channel is NOT a `mut` argument that
+  in its own region. And (c) **what a callee builds in a region it was
+  passed and sends lives in the caller's argument**
+  (`[mem.region.escape]`): E1010 at the argument when that region is
+  frame-local, whatever region is current at the call, and at a `spawn
+  proc` always, because the region ends with the proc. This one reads the
+  callee's body, so a callee that sends nothing it built there is
+  unaffected; a callee the checker cannot see, a fn value or a trait's
+  method, is taken to send it when it is handed such a channel. (Added
+  2026-12-25 for wolf-lang#1511: (b) looks at the current region alone, so
+  `in keep { emit(a, ch) }` with `keep` a parameter was accepted, and
+  native and release printed freed storage. Witnesses
+  `crates/wolf_driver/tests/fixtures/region_value/sent_out_named`,
+  `sent_out_value` and `sent_out_trait`.) A channel is NOT a `mut` argument that
   shares bytes: a handle is a word that copies to any binding and
   crosses channels itself, and a channel is never freed with a region,
   so no binding's lifetime bounds its receiver's — the frame is the
@@ -693,8 +825,8 @@ premise by construction.
   receiver announces itself before it receives, so its line precedes
   the sender's on both machines, and `channel[int](1)` reverses the
   two. (Ruled 2026-09-11, BACKLOG B24 — wolf-lang#155's ch12 row: the
-  default is specified as rendezvous; written by s163. Appended
-  2026-08-11 as a draft from the bs06 ledger's spec-gap row: the
+  default is specified as rendezvous; written by wolf-lang#399. Appended
+  2026-08-11 as a draft from a ledger's spec-gap row: the
   reference machine defaulted to rendezvous with no clause behind it;
   this clause adopts that behavior as normative rather than repairing
   it. Rationale: rendezvous is the synchronization-first default —
@@ -717,7 +849,7 @@ premise by construction.
   send whose value nobody reads — a loop body, an else-less `if` — is
   `[type.unit.discard]`'s warned discard, never a mismatch; `?` hands
   the failure to the enclosing row, a task's to its scope
-  (`[type.unit.consume]`). (Typed 2026-09-10, wolf-lang#275, s146: the
+  (`[type.unit.consume]`). (Typed 2026-09-10, wolf-lang#275, wolf-lang#288: the
   compiler had `send` as `()` for two releases after this clause said
   otherwise, and the fix waited on `[type.unit]` being written;
   `corpus/conc/chan_send_closed_row.lu` witnesses the send side, the
@@ -757,8 +889,28 @@ premise by construction.
 ### Select `[conc.select]`
 
 - `[conc.select.ready]` `select` evaluates readiness of its arms;
-  exactly one ready arm's body runs. With no ready arm, `select` blocks
-  (cancellation point).
+  exactly one ready arm's body runs. With no ready arm, `select`
+  blocks (cancellation point). **A cancellation that reaches a blocked
+  `select`** ends the wait without running a channel arm. If the
+  select has a `timeout(…)` arm, that arm runs, as though its deadline
+  had come: a cancellation is the earliest deadline. The task stays
+  cancelled, so its next blocking point surfaces the cancellation
+  again. A select without a timeout arm has no arm for it. There the
+  cancellation leaves the select as the `cancelled` error value of the
+  enclosing function, exactly as `?` would propagate it from a
+  receive, so the function's row must admit `cancelled`. A select that
+  can block, has no timeout arm and sits in a function whose row
+  cannot carry `cancelled` is refused at the `select` with the code
+  `?` reports there: **E0604** when the function has no row, **E0602**
+  when its declared row lacks `cancelled` (an inferred row gains it).
+  A `select` whose arms include one that is always ready (a
+  drained-closed receive, `[conc.select.closed]`) cannot block and is
+  unaffected. **The cost, stated.** Nothing when no cancellation
+  arrives. A refusal at compile time for the one shape that had no
+  answer. (Added for wolf-lang#1143: the compiled tiers trapped
+  `assert` inside the select, and the checked machine and the
+  reference interpreter returned early from a function typed `int`
+  with the row in its result.)
 - `[conc.select.fair]` Among simultaneously-ready arms the choice is
   **pseudo-random, seeded by the scheduler** — a recorded decision
   (`[conc.det.events]`), never wall-clock incidental. This wording is
@@ -772,7 +924,7 @@ premise by construction.
 - `[conc.select.closed]` A **drained-closed** channel makes its
   receive arm **ready** (`[conc.select.ready]`): the arm runs and
   receives the closed error value (`[conc.chan.close]`'s error, an
-  ordinary error value). Go's posture, adopted 2026-08-10 from is06's
+  ordinary error value). Go's posture, adopted 2026-08-10 from `79ceec6`'s
   machine (finding S-8): a `select` that blocked forever on a channel
   that can never deliver would contradict `[conc.chan.close]`'s
   never-a-fault discipline.
@@ -781,7 +933,7 @@ premise by construction.
 
 (Appended 2026-08-10. 03 Q6 decided `when` is a language construct;
 the corpus exercised it with no clauses behind it — finding S-1.
-is06's machine was the first executable evidence; these clauses adopt
+`79ceec6`'s machine was the first executable evidence; these clauses adopt
 its sound choices, per the approximation contract §10.5, and deviate
 only where noted.)
 
@@ -810,7 +962,7 @@ only where noted.)
   is a **compile error (E1103)**. Reaching an acquisition of a sync
   object the task already holds *dynamically* (through a call) can
   never complete and is `trap(deadlock)` — `[conc.deadlock.self]`.
-  (Deviation from the machine, with rationale: is06 trapped `assert`
+  (Deviation from the machine, with rationale: `79ceec6` trapped `assert`
   here only because no fitting kind existed; this amendment adds one,
   and `assert` was recorded as a stopgap, not a choice.)
 
@@ -831,9 +983,9 @@ schedule deadlocks"; `unsupported` was honest and insufficient.)
   demands), reporting the blocked-task roster (names and blocking
   points; contents implementation-specified, existence contract,
   `[conc.task.name]`'s discipline). Detection is **required** in
-  deterministic test modes (record/replay, the is07 explorer) and
+  deterministic test modes (record/replay, the schedule explorer) and
   permitted elsewhere. `trap(deadlock)` is the verdict spelling
-  is07 reports per schedule. The checked tier (`[exec.checked]`) is
+  the explorer reports per schedule. The checked tier (`[exec.checked]`) is
   one of the deterministic modes: its scheduler knows every task's
   state (`[exec.checked.sched]`), so when a task blocks and nothing
   else is ready and no timer is pending, every blocked task is woken
@@ -845,9 +997,9 @@ schedule deadlocks"; `unsupported` was honest and insufficient.)
   ready queue and the timers. A wait the host may still end — a
   socket, a signal — is not a blocking point of this definition and
   is never called a deadlock. The native tier is permitted not to
-  detect it and, at 0.2.14, waits. (s161, wolf-lang#342: the checked
+  detect it and, at 0.2.14, waits. (wolf-lang#394, wolf-lang#342: the checked
   tier served no channel method at all before; lupin 0.1.36 answers
-  the same `trap(deadlock)` on the same four shapes. s226: the tier
+  the same `trap(deadlock)` on the same four shapes. wolf-lang#657: the tier
   ran exactly one task until then and refused `spawn`, `scope`,
   `select` and `when` by name. Witnesses:
   `corpus/conc/chan_root_task.lu` for the operations that complete,
@@ -867,9 +1019,11 @@ schedule deadlocks"; `unsupported` was honest and insufficient.)
 - `[conc.cancel.points]` Cancellation is cooperative, delivered at
   **runtime-owned blocking points**, closed set: channel send/receive,
   `select`, `Mutex`/`when` acquisition, I/O completion waits, timer
-  waits, and explicit `checkpoint()`. `--checked` builds additionally
-  poll at function entry and loop back-edges; release builds do not
-  (the kernel preempts for scheduling, not cancellation).
+  waits, a proc join (which forwards the cancellation to the proc,
+  `[conc.proc.join]`), and explicit `checkpoint()`. `--checked` builds
+  additionally poll at function entry and loop back-edges; release
+  builds do not (the kernel preempts for scheduling, not
+  cancellation).
 - `[conc.cancel.defer]` A **cancelled task** runs its own frames'
   `defer`/`errdefer` as its frames unwind-by-return (no unwinding
   mechanism — cancellation surfaces as an error value at blocking
@@ -878,7 +1032,14 @@ schedule deadlocks"; `unsupported` was honest and insufficient.)
   structural (regions free, defers don't).
 - `[conc.cancel.c]` C frames are never unwound and never interrupted: a
   task blocked in an FFI call is cancelled at its next safe point after
-  return (§4).
+  return (§4). That holds for a kill too (wolf-lang#1641). A function that C
+  calls back meanwhile runs to its end, with the tasks it starts, also in a
+  killed proc: its blocking calls answer as cancelled ones. The task ends
+  when the outermost call into C has returned, and nothing after that call
+  runs. A program's own call of its `export fn` is no call into C.
+  A signal handler that C installed and that calls an exported function is
+  held in the same way, and so is inline assembly that calls one. Neither is
+  a call into C, so the task ends at its next blocking point.
 
 ## §4 FFI safe points `[conc.ffi]`
 
@@ -892,7 +1053,7 @@ schedule deadlocks"; `unsupported` was honest and insufficient.)
   (which is a safe-point domain re-entry).
 - `[conc.ffi.kill]` Proc kill with running-external members: region
   bulk-free (step 3 of `[conc.proc.kill]`) **waits out or fences**
-  external frames — memory reachable by C per s04
+  external frames — memory reachable by C per spec 02
   `[mem.boundary.ffi]` (handles / pinned `#[trusted]` regions) is not
   reclaimed while any external frame may hold it.
 
@@ -921,8 +1082,8 @@ as the things that emit these events.
   events *would* be (no fused fast paths that skip an event point).
 - `[conc.det.flow]` All nondeterminism flows through runtime-owned
   primitives: stdlib concurrency paths may not call clocks, futexes, or
-  OS randomness directly — s32–s36's enforcement hook, checked by
-  review + the is07 explorer (an event the explorer cannot enumerate is
+  OS randomness directly — s32–`9c337ba`'s enforcement hook, checked by
+  review + the schedule explorer (an event the explorer cannot enumerate is
   a spec violation).
 - `[conc.det.seed]` `--schedules=N` explores N seeds; `--replay=SEED`
   regenerates the identical event stream deterministically (the stream
@@ -932,13 +1093,13 @@ as the things that emit these events.
   (delaying `unpark`s, reordering `io` deliveries, injecting fault
   outcomes at blocking points) — chaos runs are therefore replayable by
   construction.
-- `[conc.det.dpor]` Explorer obligation (is07): reductions (DPOR) must
+- `[conc.det.dpor]` Explorer obligation: reductions (DPOR) must
   preserve recorded-event semantics — two executions identified by the
   reduction must produce identical event streams up to the reduction's
   proven-commutative reorderings.
 
 ---
 
-Cross-references: s04 §7 C1 licensing lives in `[conc.mm.race.1]`.
+Cross-references: spec 02 §7 C1 licensing lives in `[conc.mm.race.1]`.
 Error-value mechanics at boundaries: spec 04 §4. Trap kind `race`:
 `[conc.mm.race.3]`.

@@ -1,0 +1,39 @@
+//! check: run(exit=0, stdout="tick 1\ntick 2\n17693923505768731003 8670687676799849587\n17693923505768731003\n8670687676799849587\ntrue\n17693923505768731003 8670687676799849587\n17693923505768731003 8670687676799849587\n")
+//! phase: run
+//! conforms: type.wrap.wide
+//!
+//! The operands of `u64_mul_wide` are evaluated once each, left to right
+//! (`[type.wrap.wide]`). One half may be used without the other, the low
+//! one is `a * b`, the pair can be kept whole, and asking twice with equal
+//! operands answers both halves twice.
+
+fn tick(n: int, x: wrapping[u64]) -> wrapping[u64] {
+    print("tick {n}")
+    x
+}
+
+fn low_of(a: wrapping[u64], b: wrapping[u64]) -> wrapping[u64] {
+    u64_mul_wide(a, b).0
+}
+
+fn high_of(a: wrapping[u64], b: wrapping[u64]) -> wrapping[u64] {
+    u64_mul_wide(a, b).1
+}
+
+fn twice(a: wrapping[u64], b: wrapping[u64]) {
+    let (l1, h1) = u64_mul_wide(a, b)
+    let (l2, h2) = u64_mul_wide(a, b)
+    print("{l1} {h1}")
+    print("{l2} {h2}")
+}
+
+fn main() {
+    let a: wrapping[u64] = 11400714819323198485
+    let b: wrapping[u64] = 14029467366897019727
+    let pair = u64_mul_wide(tick(1, a), tick(2, b))
+    print("{pair.0} {pair.1}")
+    print("{low_of(a, b)}")
+    print("{high_of(a, b)}")
+    print("{low_of(a, b) == a * b}")
+    twice(a, b)
+}

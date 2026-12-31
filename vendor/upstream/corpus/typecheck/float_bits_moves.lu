@@ -1,0 +1,252 @@
+//! check: run(exit=0, stdout="let 20\nvar 20\ntake 20\nreturn 20\nfield 20\nfield_store 20\ntuple 20\nenum 20\nfallible 20\nlist 20\nlist_store 20\nlist_walk 20\nlist_of_struct 20\nmap 20\nclosure 20\ngeneric 20\nregion 20")
+//! phase: run
+//! conforms: type.float.move, type.float.bits
+//!
+//! A move keeps all 64 bits of an `f64`, a NaN's sign, quiet bit and
+//! payload included (`[type.float.move]`). One line per way a value
+//! moves, with how many of the twenty bit patterns came out unchanged:
+//! bindings, a `take` parameter, a return, a struct's field built and
+//! stored, a tuple, an enum's payload, a `!T`'s ok value, a `List` built
+//! by `push` past its first allocation, stored into, walked, and of
+//! structs, a `Map`'s value, a closure's capture, a generic function and
+//! the value of a `copy region`.
+
+struct Cell { tag: int, x: f64 }
+
+enum Held { Nothing, One(f64) }
+
+fn taken(take v: f64) -> f64 {
+    let c = Cell { tag: 0, x: v }
+    c.x
+}
+
+fn maybe(v: f64, there: bool) -> f64 ! {none} {
+    if there {
+        return v
+    }
+    none
+}
+
+fn same[T](x: T) -> T {
+    copy x
+}
+
+fn by_let(v: f64) -> f64 {
+    let a = v
+    a
+}
+
+fn by_var(v: f64) -> f64 {
+    var a = 0.0
+    a = v
+    a
+}
+
+fn by_take(v: f64) -> f64 {
+    let a = v
+    taken(take a)
+}
+
+fn by_return(v: f64) -> f64 {
+    if v == 0.0 {
+        return v
+    }
+    return v
+}
+
+fn by_field(v: f64) -> f64 {
+    var c = Cell { tag: 1, x: v }
+    c.tag = 2
+    c.x
+}
+
+fn by_field_store(v: f64) -> f64 {
+    var c = Cell { tag: 1, x: 0.0 }
+    c.x = v
+    c.x
+}
+
+fn by_tuple(v: f64) -> f64 {
+    let t = (1, v, 2)
+    let (_, x, _) = t
+    x
+}
+
+fn by_enum(v: f64) -> f64 {
+    let h = Held.One(v)
+    match h {
+        Nothing => 0.0,
+        One(x) => x,
+    }
+}
+
+fn by_fallible(v: f64) -> f64 {
+    maybe(v, true) else 0.0
+}
+
+fn by_list(v: f64) -> f64 {
+    var xs = List[f64]()
+    (mut xs).push(v)
+    var i = 0
+    while i < 40 {
+        (mut xs).push(1.0)
+        i += 1
+    }
+    xs[0]
+}
+
+fn by_list_store(v: f64) -> f64 {
+    var xs: List[f64] = [0.0, 0.0]
+    xs[1] = v
+    xs[1]
+}
+
+fn by_list_walk(v: f64) -> f64 {
+    let xs: List[f64] = [v]
+    var out = 0.0
+    for x in xs {
+        out = x
+    }
+    out
+}
+
+fn by_list_of_struct(v: f64) -> f64 {
+    let xs: List[Cell] = [Cell { tag: 0, x: 0.0 }, Cell { tag: 1, x: v }]
+    xs[1].x
+}
+
+fn by_map(v: f64) -> f64 {
+    var m = Map[int, f64]()
+    m[7] = v
+    m[7] else 0.0
+}
+
+fn by_closure(v: f64) -> f64 {
+    let f = fn() { v }
+    f()
+}
+
+fn by_generic(v: f64) -> f64 {
+    same(v)
+}
+
+fn by_region(v: f64) -> f64 {
+    copy region scratch {
+        let c = Cell { tag: 1, x: v }
+        c.x
+    }
+}
+
+fn main() {
+    let ps: List[u64] = [
+        0x0000000000000000,
+        0x8000000000000000,
+        0x0000000000000001,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x800fffffffffffff,
+        0x0010000000000000,
+        0x8010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff800000000007b,
+        0xfff800000000007b,
+        0x7ff0000000000001,
+        0xfff0000000000001,
+    ]
+    var n_let = 0
+    var n_var = 0
+    var n_take = 0
+    var n_return = 0
+    var n_field = 0
+    var n_field_store = 0
+    var n_tuple = 0
+    var n_enum = 0
+    var n_fallible = 0
+    var n_list = 0
+    var n_list_store = 0
+    var n_list_walk = 0
+    var n_list_of_struct = 0
+    var n_map = 0
+    var n_closure = 0
+    var n_generic = 0
+    var n_region = 0
+    for raw in ps {
+        let p: u64 = raw
+        let v = f64_from_bits(p)
+        if f64_bits(by_let(v)) == p {
+            n_let += 1
+        }
+        if f64_bits(by_var(v)) == p {
+            n_var += 1
+        }
+        if f64_bits(by_take(v)) == p {
+            n_take += 1
+        }
+        if f64_bits(by_return(v)) == p {
+            n_return += 1
+        }
+        if f64_bits(by_field(v)) == p {
+            n_field += 1
+        }
+        if f64_bits(by_field_store(v)) == p {
+            n_field_store += 1
+        }
+        if f64_bits(by_tuple(v)) == p {
+            n_tuple += 1
+        }
+        if f64_bits(by_enum(v)) == p {
+            n_enum += 1
+        }
+        if f64_bits(by_fallible(v)) == p {
+            n_fallible += 1
+        }
+        if f64_bits(by_list(v)) == p {
+            n_list += 1
+        }
+        if f64_bits(by_list_store(v)) == p {
+            n_list_store += 1
+        }
+        if f64_bits(by_list_walk(v)) == p {
+            n_list_walk += 1
+        }
+        if f64_bits(by_list_of_struct(v)) == p {
+            n_list_of_struct += 1
+        }
+        if f64_bits(by_map(v)) == p {
+            n_map += 1
+        }
+        if f64_bits(by_closure(v)) == p {
+            n_closure += 1
+        }
+        if f64_bits(by_generic(v)) == p {
+            n_generic += 1
+        }
+        if f64_bits(by_region(v)) == p {
+            n_region += 1
+        }
+    }
+    print("let {n_let}")
+    print("var {n_var}")
+    print("take {n_take}")
+    print("return {n_return}")
+    print("field {n_field}")
+    print("field_store {n_field_store}")
+    print("tuple {n_tuple}")
+    print("enum {n_enum}")
+    print("fallible {n_fallible}")
+    print("list {n_list}")
+    print("list_store {n_list_store}")
+    print("list_walk {n_list_walk}")
+    print("list_of_struct {n_list_of_struct}")
+    print("map {n_map}")
+    print("closure {n_closure}")
+    print("generic {n_generic}")
+    print("region {n_region}")
+}

@@ -1,0 +1,60 @@
+//! check: run(exit=0, stdout="a 1 1 1 1\n")
+//! phase: run
+//! conforms: type.fn.value, mem.model.value, mem.tier0.excl.1
+//! wolf-lang#1194, wolf-lang#1203 — a closure holds a COPY of each
+//! captured value, taken where it is written (`[type.fn.value]`), and a
+//! piece of a capture that it answers is a copy too: the closure's state
+//! is its own value. Through 0.2.45 the compiling machines copied only a
+//! capture's header, so the closure and its creator's caller shared one
+//! list, and a caller writing through an answer changed what the closure
+//! answered next (`z 9 9 9 9`; lupin answers `a 1 1 1 1`):
+//! - `lookup`: a factory over a `read` parameter, the caller writing its
+//!   own value after the closure is built;
+//! - `src`: the same with a list of lists;
+//! - `bound`: the closure `let`-bound and returned by name;
+//! - `first`: a write through the closure's answer, then the caller's
+//!   own list read (#1194);
+//! - `make`: over a `take` parameter, a write through the answer, then
+//!   the closure called again (#1203).
+
+fn lookup(table: List[str]) -> fn(int) -> str {
+    fn(i: int) table[i]
+}
+
+fn src(xs: List[List[int]]) -> fn() -> List[int] {
+    fn() copy xs[0]
+}
+
+fn bound(xs: List[List[int]]) -> fn() -> List[int] {
+    let g = fn() copy xs[0]
+    g
+}
+
+fn first(xs: List[List[int]]) -> fn() -> List[int] {
+    fn() xs[0]
+}
+
+fn make(take rows: List[List[int]]) -> fn(int) -> List[int] {
+    fn(n: int) rows[0]
+}
+
+fn main() -> !int {
+    var names = ["a", "b"]
+    let g = lookup(names)
+    names[0] = "z"
+    var yss = [[1, 2]]
+    let s = src(yss)
+    let b = bound(yss)
+    yss[0][0] = 9
+    var zss = [[1, 2]]
+    let f = first(zss)
+    var t = f()
+    t[0] = 9
+    var source = [[1, 2]]
+    let step = make(take source)
+    var r = step(0)
+    r[0] = 9
+    let again = step(0)
+    print("{g(0)} {s()[0]} {b()[0]} {zss[0][0]} {again[0]}")
+    0
+}

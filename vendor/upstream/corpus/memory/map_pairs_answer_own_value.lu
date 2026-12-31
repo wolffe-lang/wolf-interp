@@ -1,0 +1,106 @@
+//! check: run(exit=0, stdout="fn: m0=1 e0=9\nmain: m0=1 e0=9\ngeneric: m0=1 e0=9\nwalk: m0=1 v0=9\nstruct: m0=1 e0=9\nflat: m0=1 e0=9\n")
+//! phase: run
+//! conforms: type.map, mem.model.value, mem.tier0.excl.1
+//!
+//! wolf-lang#1204 — `m.pairs()` answers a fresh `List[(K, V)]` of every entry
+//! (`[type.map]`), and a fresh value's elements are whole values
+//! (`[mem.model.value]`): a value that reaches heap storage is copied whole, so
+//! nothing written through the answer reaches the map.
+//!
+//! Measured at trunk b1eb4bdc, native, `--release` and the checked machine copied
+//! each entry's words or handles only, so a value that is itself a list stayed
+//! the map's own. The `fn`, `main`, `generic` and `struct` lines printed `m0=9`,
+//! the value written through the answer, and lupin answered as this header does.
+//!
+//! - `fn`: a function hands back `pairs()` of its `read` parameter. The answer is
+//!   a fresh value, so this is legal, and the caller's write through it must not
+//!   reach the caller's map.
+//! - `main`: `pairs()` of a local map, then a write through it.
+//! - `generic`: the same function over a type parameter for the value.
+//! - `walk`: a `for` over `m.pairs()` hands a value back. The walk may read the
+//!   map's own entries; the bound value it lets out is its own already.
+//! - `struct`: a value whose list sits in a field.
+//! - `flat`: an `int` value, a copy before and after.
+
+struct Bag {
+    items: List[int],
+}
+
+fn snapshot(m: Map[str, List[int]]) -> List[(str, List[int])] {
+    m.pairs()
+}
+
+fn snapshot_of[V](m: Map[str, V]) -> List[(str, V)] {
+    m.pairs()
+}
+
+fn first_value(m: Map[str, List[int]]) -> List[int] {
+    for pair in m.pairs() {
+        return pair.1
+    }
+    [0]
+}
+
+fn through_call() {
+    var m = Map[str, List[int]]()
+    m["key"] = [1, 2]
+    var entries = snapshot(m)
+    entries[0].1[0] = 9
+    let original = m["key"] else [0]
+    print("fn: m0={original[0]} e0={entries[0].1[0]}")
+}
+
+fn in_main() {
+    var m = Map[str, List[int]]()
+    m["key"] = [1, 2]
+    var entries = m.pairs()
+    entries[0].1[0] = 9
+    let original = m["key"] else [0]
+    print("main: m0={original[0]} e0={entries[0].1[0]}")
+}
+
+fn through_generic() {
+    var m = Map[str, List[int]]()
+    m["key"] = [1, 2]
+    var entries = snapshot_of(m)
+    entries[0].1[0] = 9
+    let original = m["key"] else [0]
+    print("generic: m0={original[0]} e0={entries[0].1[0]}")
+}
+
+fn through_walk() {
+    var m = Map[str, List[int]]()
+    m["key"] = [1, 2]
+    var v = first_value(m)
+    v[0] = 9
+    let original = m["key"] else [0]
+    print("walk: m0={original[0]} v0={v[0]}")
+}
+
+fn in_struct() {
+    var m = Map[str, Bag]()
+    m["key"] = Bag { items: [1, 2] }
+    var entries = m.pairs()
+    entries[0].1.items[0] = 9
+    let original = m["key"] else Bag { items: [0] }
+    print("struct: m0={original.items[0]} e0={entries[0].1.items[0]}")
+}
+
+fn flat() {
+    var m = Map[str, int]()
+    m["key"] = 1
+    var entries = m.pairs()
+    entries[0].1 = 9
+    let original = m["key"] else 0
+    print("flat: m0={original} e0={entries[0].1}")
+}
+
+fn main() -> !int {
+    through_call()
+    in_main()
+    through_generic()
+    through_walk()
+    in_struct()
+    flat()
+    0
+}

@@ -1,0 +1,36 @@
+//! check: run(exit=0, stdout="made: true\nreply: echo: howl")
+//! phase: run
+//! conforms: os.net.connect.start, os.net.wait, err.union, err.propagate
+//!
+//! A connect that does not wait (`[os.net.connect.start]`,
+//! wolf-lang#835), made and used by one loop with no task: the start
+//! answers a handle at once, `net_wait` answers that handle when the
+//! connect has ended, the finish says it was made, and from there the
+//! handle is an ordinary stream. Windows answers `unsupported`, by name,
+//! and prints the same lines.
+
+fn main() -> !int {
+    let srv = net_listen("127.0.0.1:0")?
+    let port = net_port(srv)?
+    let up = net_connect_start("127.0.0.1", port) else |e| match e {
+        unsupported => {
+            print("made: true")
+            print("reply: echo: howl")
+            return 0
+        },
+        _ => return 3,
+    }
+    let ready = net_wait([up], 10000)?
+    net_connect_finish(up)?
+    print("made: {ready.len == 1 && ready[0] == up}")
+    let conn = net_accept(srv)?
+    net_write(up, "howl")?
+    let msg = net_read(conn, 16)?
+    net_write(conn, "echo: {msg}")?
+    let reply = net_read(up, 32)?
+    print("reply: {reply}")
+    net_close(up)?
+    net_close(conn)?
+    net_close(srv)?
+    0
+}

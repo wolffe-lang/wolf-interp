@@ -1,0 +1,42 @@
+//! check: run(exit=0, stdout="4 0 4 ok none\n")
+//! phase: run
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1
+//! wolf-lang#1335 — an `else` whose answer cannot reach shared storage
+//! hands back a copy, so it is no second path to a `read` parameter's
+//! value. `[mem.tier0.mode.read]` refuses a lent value only when its type
+//! "can reach shared storage"; an `int` or a `str` cannot. Through 0.2.45
+//! the tail spelling `o else |e| 0` was E1002 on every compiling machine
+//! (lupin answers `4`), while `let n = o else |e| 0; n` was accepted. Both
+//! spellings answer now, for an ok and an error argument, and for a `str`
+//! ok type. An answer that can share stays refused
+//! (`read_param_escape_else_ok.lu`).
+
+fn code(o: int ! {Bad(List[int])}) -> int {
+    o else |e| 0
+}
+
+fn bound(o: int ! {Bad(List[int])}) -> int {
+    let n = o else |e| 0
+    n
+}
+
+fn name(o: str ! {Bad(List[int])}) -> str {
+    o else |e| "none"
+}
+
+fn mk(take xs: List[int]) -> int ! {Bad(List[int])} {
+    return Bad(xs)
+}
+
+fn mk_str(take xs: List[int]) -> str ! {Bad(List[int])} {
+    return Bad(xs)
+}
+
+fn main() -> !int {
+    let ok: int ! {Bad(List[int])} = 4
+    let bad = mk(take [7])
+    let s: str ! {Bad(List[int])} = "ok"
+    let t = mk_str(take [8])
+    print("{code(ok)} {code(bad)} {bound(ok)} {name(s)} {name(t)}")
+    0
+}

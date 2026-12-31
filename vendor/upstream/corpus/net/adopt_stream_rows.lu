@@ -1,0 +1,31 @@
+//! check: run(exit=0, stdout="-1=invalid\n1=invalid\n2=invalid\n2147483648=invalid\nnot open=io")
+//! phase: run
+//! conforms: os.proc.adopt.stream, err.union
+//!
+//! `[os.proc.adopt.stream]`: the rows that need no parent. A number no
+//! connection can be adopted from is `invalid` before the host is asked,
+//! on windows too; a number that is not open is `io`, and on windows
+//! `unsupported`, printed here as the same word. The rows that need a
+//! descriptor handed down are
+//! `crates/wolf_driver/tests/socket_handoff_lanes.rs`'s.
+
+fn row(fd: int) -> str {
+    let h = net_adopt_stream(fd) else |e| {
+        return match e {
+            invalid => "invalid",
+            io => "io",
+            unsupported => "io",
+        }
+    }
+    net_close(h) else |_| {}
+    "adopted"
+}
+
+fn main() -> !int {
+    print("-1={row(0 - 1)}")
+    print("1={row(1)}")
+    print("2={row(2)}")
+    print("2147483648={row(2147483648)}")
+    print("not open={row(1000000)}")
+    0
+}

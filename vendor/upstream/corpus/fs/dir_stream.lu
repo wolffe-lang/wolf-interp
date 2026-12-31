@@ -1,0 +1,35 @@
+//! check: run(exit=0, stdout="open_shape=true\nnext_identity=true\nclose_identity=true")
+//! phase: run
+//! conforms: os.fs.dir.stream, os.fs.error, err.row
+
+fn main() -> !int {
+    var shape = false
+    fs_dir_stream_open("bad\0name") else |e| {
+        shape = match e {
+            invalid => os_error() == 0,
+            _ => false,
+        }
+        0
+    }
+    var next = false
+    fs_dir_stream_next(0) else |e| {
+        next = match e {
+            invalid => os_error() == 0,
+            unsupported => os_error() == 0 && (os_name() == "windows" || os_name() == "freebsd"),
+            _ => false,
+        }
+        ([], [])
+    }
+    var close = false
+    fs_dir_stream_close(0) else |e| {
+        close = match e {
+            invalid => os_error() == 0,
+            unsupported => os_error() == 0 && (os_name() == "windows" || os_name() == "freebsd"),
+            _ => false,
+        }
+    }
+    print("open_shape={shape}")
+    print("next_identity={next}")
+    print("close_identity={close}")
+    0
+}

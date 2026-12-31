@@ -1,0 +1,29 @@
+//! check: run(exit=0, stdout="2 0 255")
+//! phase: run
+//! conforms: conc.chan.payload, conc.chan.buf, conc.chan.close, conc.proc.join, mem.region.freeze.1, type.byte
+//! Each message is a byte, not a reference to the writer's list.
+//! Two slots let the writer finish before the reader starts. For a
+//! longer stream, drain the channel while the writer is running.
+
+fn writer(out: channel[byte]) -> !int {
+    let xs = freeze region {
+        var data = List[byte]()
+        (mut data).push(0 as byte)
+        (mut data).push(255 as byte)
+        data
+    }
+    out.send(xs[0])?
+    out.send(xs[1])?
+    0
+}
+
+fn main() -> !int {
+    let out = channel[byte](2)
+    let p = spawn proc writer(out)
+    let rc = p.join() else |_| { return 1 }
+    out.close()
+    var result = List[byte]()
+    for b in out { (mut result).push(b) }
+    print("{result.len} {result[0]} {result[1]}")
+    rc
+}

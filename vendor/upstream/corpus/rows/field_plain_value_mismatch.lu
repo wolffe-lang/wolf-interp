@@ -1,0 +1,14 @@
+//! check: fail(E0401)
+//! phase: resolve
+//! conforms: err.union
+//!
+//! wolf-lang#1263, the other control: a value of another type in a field of
+//! a row type is still a type mismatch, at the value. Only a value of the
+//! ok type converts.
+
+struct H { r: int ! {none}, n: int }
+
+fn main() {
+    let h = H { r: "seven", n: 2 }
+    print("{h.n}")
+}

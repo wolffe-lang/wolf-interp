@@ -1,0 +1,27 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! warns: W0304
+//! conforms: mem.region.escape, mem.region.host
+//!
+//! A declared `str_from_utf8` wins over the host builtin and may hand back
+//! a view of its argument. The call is made in the longer-lived region
+//! `r`, but the bytes are `inner`'s, so the binding cannot keep them.
+
+fn str_from_utf8(s: str) -> str {
+    s.trim()
+}
+
+fn main() {
+    let n = 7
+    let r = region()
+    var kept = ""
+    in r {
+        region inner {
+            let built = "built {n} "
+            in r {
+                kept = str_from_utf8(built)
+            }
+        }
+        print(kept)
+    }
+}

@@ -1,0 +1,46 @@
+//! check: run(exit=0, stdout="first: refused\nagain: refused\nclosed: io")
+//! phase: run
+//! conforms: os.net.connect.start, os.net.wait, err.union, err.propagate
+//!
+//! A connect that does not wait, to a port nobody listens on
+//! (`[os.net.connect.start]`, wolf-lang#835). `net_wait` answers the
+//! handle, the finish says `refused`, and says it again until the handle
+//! is closed; a closed handle is `io`. A host may refuse at the start
+//! itself, which leaves no handle: the same lines. Windows answers
+//! `unsupported`, by name, and prints them too.
+
+fn finish(fd: int) -> str {
+    net_connect_finish(fd) else |e| {
+        return match e {
+            busy => "busy",
+            refused => "refused",
+            timeout => "timeout",
+            unreachable => "unreachable",
+            io => "io",
+        }
+    }
+    "made"
+}
+
+fn main() -> !int {
+    let srv = net_listen("127.0.0.1:0")?
+    let port = net_port(srv)?
+    net_close(srv)?
+    let up = net_connect_start("127.0.0.1", port) else |e| match e {
+        invalid => return 3,
+        io => return 4,
+        unreachable => return 5,
+        _ => {
+            print("first: refused")
+            print("again: refused")
+            print("closed: io")
+            return 0
+        },
+    }
+    let _ready = net_wait([up], 10000)?
+    print("first: {finish(up)}")
+    print("again: {finish(up)}")
+    net_close(up)?
+    print("closed: {finish(up)}")
+    0
+}

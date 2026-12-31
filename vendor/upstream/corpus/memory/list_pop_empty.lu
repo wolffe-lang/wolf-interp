@@ -1,6 +1,7 @@
 //! check: run(exit=0, stdout="2 3\nnone\n7 8 9 10")
 //! phase: run
 //! conforms: mem.list.pop, type.interp.union
+//! warns: W0605
 //! `[mem.list.pop]` (wolf-lang#274): the recoverable `List` reads answer
 //! the `none` row. `pop` on an empty list is the payload-free tag
 //! `none` — never a `bounds` trap (`[mem.ub.defined]` rules indices,

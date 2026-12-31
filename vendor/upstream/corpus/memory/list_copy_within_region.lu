@@ -1,0 +1,35 @@
+//! check: run(exit=0, stdout="32 63 inner=0 outer=0\n")
+//! phase: run
+//! conforms: mem.list.copy-within, mem.region.outer-write, mem.region.account.1
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): the copy stores nothing that
+//! names a region (the elements reach no storage), so a `region` block may
+//! call it on a list declared outside the block
+//! (`[mem.region.outer-write]`), and it allocates nothing: neither the
+//! block's ledger nor the list's own region's moves across the call
+//! (`[mem.region.account.1]`).
+
+fn main() {
+    var first = 0
+    var last = 0
+    var inner = 0 - 1
+    var outer_moved = 0 - 1
+    region outer {
+        var xs = List[int]()
+        var i = 0
+        while i < 64 {
+            (mut xs).push(i)
+            i += 1
+        }
+        region turn {
+            let o0 = region_bytes(outer)
+            let t0 = region_bytes(turn)
+            (mut xs).copy_within(32..64, 0)
+            inner = region_bytes(turn) - t0
+            outer_moved = region_bytes(outer) - o0
+        }
+        first = xs[0]
+        last = xs[63]
+    }
+    print("{first} {last} inner={inner} outer={outer_moved}")
+}

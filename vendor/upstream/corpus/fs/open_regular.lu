@@ -1,0 +1,25 @@
+//! check: run(exit=0, stdout="options=true\nnul=true")
+//! phase: run
+//! conforms: os.fs.open.regular, os.fs.error, err.row
+
+fn main() -> !int {
+    var options = false
+    fs_open_regular("unused", false, false, true, false, false, false, false, 384) else |e| {
+        options = match e {
+            invalid => os_error() == 0,
+            _ => false,
+        }
+        0
+    }
+    var nul = false
+    fs_open_regular("bad\0name", true, false, false, false, false, false, false, 384) else |e| {
+        nul = match e {
+            invalid => os_error() == 0,
+            _ => false,
+        }
+        0
+    }
+    print("options={options}")
+    print("nul={nul}")
+    0
+}

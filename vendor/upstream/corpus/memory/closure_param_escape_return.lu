@@ -1,0 +1,26 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1, gram.expr.closure
+//! wolf-lang#1197 — the `return` spelling of `closure_param_escape.lu`. A
+//! `return` in a closure leaves the closure (#268), so a piece of the
+//! closure's own `read` parameter returned there is answered to the
+//! closure's caller exactly as at its tail: E1002. Before this row every
+//! machine ran it and a write through the answer changed the caller's
+//! list (`9`; lupin answers `1`). The fix is `return copy v[0]`.
+
+fn via(xs: List[List[int]], f: fn(List[List[int]]) -> List[int]) -> List[int] {
+    f(xs)
+}
+
+fn main() -> !int {
+    var yss = [[1, 2]]
+    var t = via(yss, fn(v) {
+        return v[0]                             // ERROR E1002: a `return` leaves the closure as its tail does
+    })
+    let early: fn(List[List[int]]) -> List[int] = fn(v) {
+        return v[0]                             // ERROR E1002: the same, bound and called directly
+    }
+    t[0] = 9
+    print("t={t[0]} yss={yss[0][0]} {early(yss).len}")
+    0
+}

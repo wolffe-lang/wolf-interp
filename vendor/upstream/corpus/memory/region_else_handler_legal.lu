@@ -1,0 +1,57 @@
+//! check: run(exit=0, stdout="2 limit 5\n")
+//! phase: run
+//! conforms: mem.region.escape, mem.model.alloc
+//! wolf-lang#1334 — what the region rule leaves alone in an `else`
+//! handler, on every machine: a payload allocated in the region read
+//! inside it (`2`), a callee's payload whose bytes are static stored
+//! into a binding outside the region (`limit`: a literal is no site),
+//! and the same payload raised again from inside the region and read by
+//! the caller (`5`, the length of `limit`).
+
+fn lim(n: int) -> int ! {Unsupported(str)} {
+    if n > 0 { return Unsupported("limit") }
+    n
+}
+
+fn read_inside() -> int {
+    var n = 0
+    region r {
+        let t = [1, 2]
+        let o: int ! {Bad(List[int])} = Bad(t)
+        n = o else |e| match e {
+            Bad(xs) => xs.len,
+        }
+    }
+    n
+}
+
+fn keep_static() -> str {
+    var msg = ""
+    region r {
+        let v = lim(1) else |e| match e {
+            Unsupported(name) => {
+                msg = name
+                0
+            },
+        }
+    }
+    msg
+}
+
+fn relay(n: int) -> int ! {Unsupported(str)} {
+    var out = 0
+    region r {
+        out = lim(n) else |e| match e {
+            Unsupported(name) => { return Unsupported(name) },
+        }
+    }
+    out
+}
+
+fn main() -> int {
+    let why = relay(1) else |e| match e {
+        Unsupported(name) => name.len,
+    }
+    print("{read_inside()} {keep_static()} {why}")
+    0
+}

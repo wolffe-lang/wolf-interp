@@ -1,0 +1,29 @@
+//! check: run(exit=0, stdout="1\n")
+//! phase: run
+//! conforms: type.fn.value, mem.model.value
+//! wolf-lang#1344 — the `return` spelling of
+//! `closure_capture_fallible_answer.lu`. The ok value a fallible closure
+//! answers with `return` is copied there, as at its tail. Through 0.2.46
+//! every compiling machine printed `9` here.
+
+fn check(n: int) -> int ! {neg} {
+    if n < 0 { return neg }
+    n
+}
+
+fn make(take rows: List[List[int]]) -> fn(int) -> List[int] ! {neg} {
+    fn(n: int) {
+        let _ = check(n)?
+        return rows[0]
+    }
+}
+
+fn main() -> !int {
+    var source = [[1, 2]]
+    let step = make(take source)
+    var r = step(0) else |_| [0]
+    r[0] = 9
+    let again = step(0) else |_| [0]
+    print("{again[0]}")
+    0
+}

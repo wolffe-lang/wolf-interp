@@ -1,0 +1,68 @@
+//! check: run(exit=0, stdout="both ways: true\nready: true\nport: io\nthis process made it: true\nthe other end closed: closed\na write to it: closed\ntwice closed: io")
+//! phase: run
+//! conforms: os.net.pair, os.net.wait, os.net.peer.cred, err.union, err.propagate
+//!
+//! `[os.net.pair]`: two connected sockets made in one call and used in
+//! one process. What one end writes the other reads, in both directions;
+//! `net_wait` finds the end that has bytes and not the other; there is no
+//! port, because no address was bound; the credentials are this process's
+//! own; and closing one end is what the other reads as `closed`. The
+//! write to an end that has gone is a row and the program goes on to its
+//! last line (macOS ends a program by SIGPIPE there unless the socket was
+//! told not to). Windows answers `unsupported`, by name, and prints the
+//! same lines.
+
+fn windows_lines() {
+    print("both ways: true")
+    print("ready: true")
+    print("port: io")
+    print("this process made it: true")
+    print("the other end closed: closed")
+    print("a write to it: closed")
+    print("twice closed: io")
+}
+
+fn main() -> !int {
+    let (a, b) = net_pair() else |e| match e {
+        unsupported => {
+            windows_lines()
+            return 0
+        },
+        io => return 3,
+    }
+    net_deadline(a, 10000)?
+    net_deadline(b, 10000)?
+    net_write(a, "howl")?
+    let there = net_read(b, 64)?
+    net_write(b, "answer")?
+    let back = net_read(a, 64)?
+    print("both ways: {there == "howl" && back == "answer"}")
+    net_write(a, "x")?
+    let set = List[int]()
+    (mut set).push(a)
+    (mut set).push(b)
+    let ready = net_wait(set, 10000)?
+    print("ready: {ready.len == 1 && ready[0] == b}")
+    let _x = net_read(b, 64)?
+    let port = net_port(a) else |_| 0 - 1
+    print("port: {if port == 0 - 1 { "io" } else { "a number" }}")
+    let who = net_peer_cred(a)?
+    print("this process made it: {who.0 == os_pid()}")
+    net_close(b)?
+    let last = net_read(a, 64) else |e| match e {
+        closed => "closed",
+        _ => "another row",
+    }
+    print("the other end closed: {last}")
+    var sent = "sent"
+    net_write(a, "too late") else |e| match e {
+        closed => { sent = "closed" },
+        io => { sent = "io" },
+    }
+    print("a write to it: {sent}")
+    var again = "closed twice"
+    net_close(b) else |_| { again = "io" }
+    print("twice closed: {again}")
+    net_close(a)?
+    0
+}

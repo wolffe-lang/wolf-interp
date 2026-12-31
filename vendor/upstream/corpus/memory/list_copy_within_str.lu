@@ -1,0 +1,15 @@
+//! check: fail(E1017)
+//! phase: typecheck
+//! conforms: mem.list.copy-within, mem.region.scalar
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): a `str` reaches storage (its
+//! bytes live where they were built, `[mem.region.scalar]`), so a
+//! `List[str]` has no range copy: E1017 at the call.
+
+fn main() {
+    var xs = List[str]()
+    (mut xs).push("a")
+    (mut xs).push("b")
+    (mut xs).copy_within(1..2, 0)   // ERROR E1017: `str` reaches storage
+    print(xs[0])
+}

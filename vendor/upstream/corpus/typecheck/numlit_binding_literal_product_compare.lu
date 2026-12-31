@@ -1,0 +1,16 @@
+//! check: fail(E0415)
+//! phase: resolve
+//! conforms: type.numlit.default, type.numlit.propagate, type.numlit.value
+//!
+//! wolf-lang#1135, the comparison: the product of two literals that
+//! each fit `i32` is `i32` arithmetic at the binding, and comparing the
+//! binding with an `int` decides only the binding's type. Every
+//! compiled machine printed `ran`; lupin 0.1.62 traps `overflow`.
+
+fn main() {
+    let hour = 3600 * 1000000000
+    let s: int = 0
+    if hour > s {
+        print("ran")
+    }
+}

@@ -1,0 +1,10 @@
+//! check: fail(E0401)
+//! phase: resolve
+//! conforms: type.float.bits
+//!
+//! `f64_bits` takes an `f64` (`[type.float.bits]`), and an `f32` is another type.
+
+fn main() {
+    let x: f32 = 1.0
+    print("{f64_bits(x)}") // ERROR E0401: expected `f64`
+}

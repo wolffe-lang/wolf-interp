@@ -1,0 +1,22 @@
+//! check: run(exit=0, stdout="5 5 2\n4 5 2\n")
+//! phase: run
+//! conforms: err.union, err.rows
+//!
+//! wolf-lang#1263, the control: fields of a row type given values that
+//! already have that type, a call's answers, by a struct literal and by
+//! assignments, the row's tag among them. Each is stored as it is, never
+//! wrapped again.
+
+struct H { r: int ! {none}, s: int ! {none}, n: int }
+
+fn pick(b: bool) -> int ! {none} {
+    if b { 5 } else { none }
+}
+
+fn main() {
+    var h = H { r: pick(true), s: pick(true), n: 2 }
+    print("{h.r else 0} {h.s else 0} {h.n}")
+    h.r = pick(false)
+    h.s = pick(true)
+    print("{h.r else 4} {h.s else 4} {h.n}")
+}

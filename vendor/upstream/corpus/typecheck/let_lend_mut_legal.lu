@@ -1,0 +1,37 @@
+//! check: run(exit=0, stdout="2 2 2 3 2 5\n")
+//! phase: run
+//! conforms: gram.item.let, mem.tier0.mode.mut, gram.pat.let
+//!
+//! wolf-lang#1173: what the `let` lend rule leaves alone. A `var` lent
+//! `mut` (`2`), a field of a `var` (`2`), an element reached through an
+//! index of a `let` list (`2`: `[gram.item.let]` leaves elements open), a
+//! `var` shadowing a `let` (`3`), a `(mut xs)` receiver on a `let` list
+//! (`2`), and a `for` binding lent `mut` (`5`): this rule names `mut`
+//! arguments only, whole or through fields.
+
+struct R {
+    a: int,
+}
+
+fn bump(mut a: int) { a += 1 }
+
+fn main() -> int {
+    var v = 1
+    bump(mut v)
+    var r = R { a: 1 }
+    bump(mut r.a)
+    let xs = [1]
+    bump(mut xs[0])
+    let s = 1
+    var s = s + 1
+    bump(mut s)
+    let ys = [1]
+    (mut ys).push(2)
+    var total = 0
+    for x in [1, 2] {
+        bump(mut x)
+        total += x
+    }
+    print("{v} {r.a} {xs[0]} {s} {ys.len} {total}")
+    0
+}

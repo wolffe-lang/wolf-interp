@@ -1,15 +1,15 @@
-# Wolf Spec — 07: Schedule Points (s36 Phase A + Phase B)
+# Wolf Spec — 07: Schedule Points (`9c337ba` Phase A + Phase B)
 
 Status: normative for hook SHAPE and vocabulary. The `sched` namespace
 is REGISTERED to this document ([conf.anchor.ns], admitted 2026-09-07 by
-s139 for #246): from that change the seven anchors below are published
+wolf-lang#248 for #246): from that change the seven anchors below are published
 in `spec/anchors.json` and citable by `conforms:` tags. Before it they
 were declared here and in no registry, so `[conf.tag.valid]` failed
 every citation of them — the mirror of #239. `sched-ev/1` numbering
-is ASSIGNED (s36 Phase B, §1.1) and append-only from here per
+is ASSIGNED (`9c337ba` Phase B, §1.1) and append-only from here per
 `[sched.stable]`. `sched-ev/0` (the reference interpreter's stream) is
 stable and unchanged. This document gates c07 implementation merges
-(s36's Phase A contract): every runtime seam matches this shape or does
+(`9c337ba`'s Phase A contract): every runtime seam matches this shape or does
 not merge.
 
 ## 1. The taxonomy `[sched.point.set]`
@@ -22,47 +22,47 @@ interleaving. The closed v1 set:
 - `join` — a scope waits; which pending task runs next is a decision.
 - `park` / `unpark` — a worker blocks or wakes (production-only detail;
   under the test scheduler these collapse into `pick`).
-- `chan.send` / `chan.recv` — blocking channel edges (s33's
+- `chan.send` / `chan.recv` — blocking channel edges (`f0da6e6`'s
   implemented inventory: each edge carries a block/commit phase as
   subject detail — the kind vocabulary is exactly this list).
 - `select.arm` — the committed arm among ready arms (the ready set
   rides as subject detail, per `[conc.det.events]` kind 4).
 - `pick` — the generic "which runnable task next" decision; every other
   point reduces to at most one `pick` plus its own identity.
-- `timer.fire` — activated by s33's timeout arms per `[sched.stable]`
-  (reserved-kind activation); s35's timer wheel inherits the name.
+- `timer.fire` — activated by `f0da6e6`'s timeout arms per `[sched.stable]`
+  (reserved-kind activation); `bcbae98`'s timer wheel inherits the name.
 - `chan.close` — `close` wakes every blocked waiter, an
-  interleaving-visible decision. (Appended 2026-08-11 by s33 per
+  interleaving-visible decision. (Appended 2026-08-11 by `f0da6e6` per
   `[sched.stable]`'s append rule — the sprint inventory's `close`
   event; sched-ev/0 has no counterpart, and cross-version comparison
   is by verdict, so the append is safe.)
 - `acquire` — one sync-object acquisition in `when`'s canonical
   order; a whole-set acquisition's steps carry (index, set-size)
   subject detail so the recorder folds them into one event with the
-  set's ids. (Appended 2026-08-11 by s33: `[conc.when.order]` and
+  set's ids. (Appended 2026-08-11 by `f0da6e6`: `[conc.when.order]` and
   sched-ev/0 kind 5 already name `acquire`; this list omitted it only
   because s32 had no sync objects.)
 - `proc.spawn` — a proc comes up under the root supervisor
   (`[conc.task.root]`; subject: the packed generational proc id).
 - `proc.kill` — kill teardown is requested for a proc
-  (`[conc.proc.kill]` step 1 begins; this is also `--chaos`'s s36
+  (`[conc.proc.kill]` step 1 begins; this is also `--chaos`'s `9c337ba`
   kill-injection point).
 - `proc.exit` — a proc's exit reason is determined (sched-ev/0 kind
   8's native twin; subject carries the proc id and the reason class
   per `[conc.proc.exit]`). Monitor and link DELIVERIES ride ordinary
   `chan.send` edges, so delivery order is already recorded without a
-  separate kind. (All three appended 2026-08-11 by s34 per
+  separate kind. (All three appended 2026-08-11 by `b918bad` per
   `[sched.stable]`'s append rule — the module's "proc events join in
-  s34" reservation, activated; cross-version comparison stays by
+  `b918bad`" reservation, activated; cross-version comparison stays by
   verdict.)
 - `io.arrive` — a pending io completion is delivered to its parked
-  waiter (s35's reactor; subject: the submission token). WHICH
+  waiter (`bcbae98`'s reactor; subject: the submission token). WHICH
   pending completion is delivered next, and when, is the
-  interleaving decision; s36's `--chaos` delay/reorder injection
+  interleaving decision; `9c337ba`'s `--chaos` delay/reorder injection
   lands on this seam, and the simulated reactor implements it.
   `timer.fire` gains the reactor's timer wheel as a second producer
   — same activated kind, inherited per this section's rule; a fired
-  io deadline is a `timer.fire` event. (Appended 2026-08-11 by s35
+  io deadline is a `timer.fire` event. (Appended 2026-08-11 by `bcbae98`
   per `[sched.stable]`'s append rule — the net module's reserved
   "completion-arrival appends its own kind" note, activated;
   sched-ev/0 has no counterpart, and cross-version comparison is by
@@ -107,7 +107,7 @@ change bumps the version): a `sched-ev/1` header line, then one
 
 One seam, one site per decision: `sched_point(kind, subject) ->
 Decision`. Release builds compile the seam to the production choice
-with zero cost (D15/D5 — bench-verified); test builds route to the
+with zero cost (pay-for-what-you-use — bench-verified); test builds route to the
 pluggable scheduler. Recording emits `(index, kind, subject, choice)`
 tuples — the v2 flight-recorder schema (c15) extends this tuple, never
 replaces it. s32's implemented seam (event slice + cfg(test) observer,
@@ -131,7 +131,7 @@ decision, an exhausted value keeps choosing 0; encode is the inverse
 and fits iff the product of radixes stays below 2^62. A packed seed
 renders as the schedule token `w1-<base32>` (lowercase Crockford-style
 alphabet `0-9abcdefghjkmnpqrstvwxyz`, ≤ 13 digits) — the short,
-quotable form the bs07 field feedback asked for in place of 19-digit
+quotable form the field feedback asked for in place of 19-digit
 decimals; decimal and token forms are interchangeable everywhere a
 seed is accepted. `--replay=ev:<stream>` replays an explicit decision
 stream; `[proto.seed.equal]` comparisons remain one-sided as specced.
@@ -143,13 +143,13 @@ stream, byte-identical observable output. Adding a NEW point kind
 appends to the taxonomy (never renumbers); implementing a RESERVED kind
 activates its name. Cross-version (0 vs 1) comparison is by verdict,
 never by stream — the CI-checkable conformance property between the
-native sampler and lupin's exhaustive explorer (is07) is VERDICT
+native sampler and lupin's exhaustive explorer is VERDICT
 STABILITY: every seed's verdict for a program agrees, and the native
 sampled schedule set is a subset of the explorer's frontier.
 
 ## 5. The flag surface `[sched.flags]` (X12 naming — decided 2026-08-11)
 
-The X12 naming decision, closed on bs07's ch17 field evidence (the
+The determinism naming decision, closed on ch17 field evidence (the
 three ledger observations: `--seed`/`--schedule` overlap confusingly;
 `--explore` lives on a different subcommand than the workflow it
 belongs to; 19-digit counterexample seeds are unquotable):
@@ -169,9 +169,9 @@ belongs to; 19-digit counterexample seeds are unquotable):
 - **`w1-` schedule tokens** (§3) — packed counterexample seeds print
   as ≤ 13 base32 digits, never 19-digit decimals. Resolves (c).
 - **`--chaos`** — the name is kept (X12/D23); the injection engine is
-  NOT in the s36 slice. It lands on the taxonomy's named seams
+  NOT in the `9c337ba` slice. It lands on the taxonomy's named seams
   (`io.arrive` delay/reorder in the simulated reactor, `proc.kill`
-  injection, short reads/errors at the s35 submit/deliver edge),
+  injection, short reads/errors at the `bcbae98` submit/deliver edge),
   seeded and replayable by the same mechanism. Owner: the c07
   campaign closeout carries it as a named handoff.
 

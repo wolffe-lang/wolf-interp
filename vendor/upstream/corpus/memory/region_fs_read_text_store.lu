@@ -1,0 +1,14 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! conforms: mem.region.escape, mem.region.host
+//!
+//! The text is pushed into a list that outlives its region. The refusal
+//! says to write `copy (...)` at that store.
+
+fn main() {
+    var kept = List[str]()
+    region scratch {
+        (mut kept).push(fs_read_text("probe-region.txt") else "?")
+    }
+    print(kept[0])
+}

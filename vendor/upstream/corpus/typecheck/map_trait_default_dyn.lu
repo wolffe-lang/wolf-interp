@@ -1,0 +1,20 @@
+//! check: fail(E0418)
+//! phase: resolve
+//! conforms: type.map.key, mem.dyn.unsize
+
+trait Probe {
+    fn probe(self) -> bool {
+        let entries = Map[Self, bool]()
+        entries.len == 0
+    }
+}
+
+struct Key { value: f64 }
+
+impl Probe for Key {}
+
+fn main() {
+    let value = Key { value: 1.5 }
+    let shown = value as dyn Probe
+    print("{shown.probe()}")
+}

@@ -1,0 +1,26 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1
+//! A struct passed by value is lent for its call, so the same binding
+//! cannot also go `mut` in that call. The release tier's copy elision
+//! passes such an argument's own address and rests on this refusal: no
+//! call can write the binding while the callee reads it.
+
+struct Big {
+    a: int,
+    b: int,
+    c: int,
+    d: int,
+    e: int,
+}
+
+fn both(v: Big, mut w: Big) -> int {
+    w.a = 100
+    v.a + w.a
+}
+
+fn main() {
+    var x = Big { a: 1, b: 2, c: 3, d: 4, e: 5 }
+    let r = both(x, mut x)
+    print("{r}")
+}

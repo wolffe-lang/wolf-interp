@@ -1,0 +1,20 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1
+//! wolf-lang#1335 — the control for `read_param_else_copy_answer.lu`. An
+//! `else` whose ok value can reach shared storage answers the `read`
+//! parameter's own list on the ok path: a second live path to the
+//! caller's value, E1002, as before. Only an answer that cannot share is
+//! a copy. The fix is `copy` at the move, as the report suggests.
+
+fn first(o: List[int] ! {Bad(int)}) -> List[int] {
+    o else |e| [0]                              // ERROR E1002: the ok value is the caller's list
+}
+
+fn main() -> !int {
+    let o: List[int] ! {Bad(int)} = [1, 2]
+    var t = first(o)
+    t[0] = 9
+    print("{t[0]}")
+    0
+}

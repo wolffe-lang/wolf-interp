@@ -1,0 +1,19 @@
+//! check: run(exit=trap(bounds))
+//! phase: run
+//! conforms: mem.list.copy-within, mem.ub.defined
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): a source range that ends
+//! past the list traps `bounds` at the call, before any element changes.
+//! `8..11` over a list of 10.
+
+fn main() {
+    var xs = List[int]()
+    var i = 0
+    while i < 10 {
+        (mut xs).push(i)
+        i += 1
+    }
+    print("before {xs[0]} {xs[9]}")
+    (mut xs).copy_within(8..11, 0)
+    print("after {xs[0]} {xs[9]}")
+}

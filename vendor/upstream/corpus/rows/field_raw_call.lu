@@ -1,0 +1,15 @@
+//! check: run(exit=0, stdout="0\n")
+//! phase: run
+//! conforms: err.union, err.rows
+//!
+//! wolf-lang#1419: a call that answers its tag supplies the field,
+//! not the whole struct. Only a question mark propagates the tag.
+
+struct H { r: int ! {none}, n: int }
+
+fn nothing() -> int ! {none} { none }
+
+fn main() {
+    var h = H { r: nothing(), n: 2 }
+    print("{h.r else 0}")
+}

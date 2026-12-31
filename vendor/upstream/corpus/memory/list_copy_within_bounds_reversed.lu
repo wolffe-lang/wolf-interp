@@ -1,0 +1,21 @@
+//! check: run(exit=trap(bounds))
+//! phase: run
+//! conforms: mem.list.copy-within, mem.ub.defined
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): a reversed source range is
+//! outside the domain, as it is for a slice, and traps `bounds` at the
+//! call. `5..3` is a range value of its own (`[type.range]`); its start is
+//! past its end.
+
+fn main() {
+    var xs = List[int]()
+    var i = 0
+    while i < 10 {
+        (mut xs).push(i)
+        i += 1
+    }
+    let r = 5..3
+    print("before {xs[0]} {xs[9]}")
+    (mut xs).copy_within(r, 0)
+    print("after {xs[0]} {xs[9]}")
+}

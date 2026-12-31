@@ -1,0 +1,30 @@
+//! check: fail(E1014)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, gram.pat.let
+//! wolf-lang#1258 — a store through a match binding of a `read`
+//! parameter's payload. `[gram.pat.let]` says a pattern binding holds its
+//! own value; `[mem.tier0.mode.read]` says a value moved out of a `read`
+//! parameter is the caller's value lent, and names match bindings. The
+//! second governs for a `read` parameter, so `xs[0] = 5` is the write
+//! through `v` that E1014 refuses, as it is through a `let` or `var`
+//! pattern (`read_param_pattern_write.lu`). lupin runs this program and
+//! prints `5`: it copies a `read` parameter at the crossing and has no
+//! typecheck rung, so the refusal is the compiler's alone. `match copy v`
+//! writes the arm's own copy (`read_param_match_binding_legal.lu`).
+
+enum E { A(List[int]), B }
+
+fn f(v: E) -> int {
+    match v {
+        A(xs) => {
+            xs[0] = 5              // ERROR E1014: a write to `v`'s value, through `xs`
+            xs[0]
+        },
+        B => 0,
+    }
+}
+
+fn main() -> int {
+    print("{f(E.A([1, 2]))}")
+    0
+}

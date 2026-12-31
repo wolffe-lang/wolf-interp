@@ -1,0 +1,24 @@
+//! check: fail(E0410)
+//! phase: parse
+//! conforms: gram.item.let, mem.tier0.mode.mut
+//!
+//! wolf-lang#1173: a `mut` argument lends its place to the callee for
+//! writing (`[mem.tier0.mode.mut]`), and `[gram.item.let]` makes a `let`
+//! binding, fields included, a value named once. So lending a `let`
+//! binding `mut`, or a field of one, is E0410 at the argument, as the
+//! store `x = 2` is. Until this row every machine let the callee write the
+//! `let` binding: this program exited `2`.
+
+struct R {
+    a: int,
+}
+
+fn bump(mut a: int) { a += 1 }
+
+fn main() -> int {
+    let x = 1
+    bump(mut x)                                 // ERROR E0410: `x` is bound with `let`
+    let r = R { a: 1 }
+    bump(mut r.a)                               // ERROR E0410: `r` is bound with `let`
+    x + r.a
+}

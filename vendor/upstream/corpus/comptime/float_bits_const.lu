@@ -1,0 +1,34 @@
+//! check: run(exit=0, stdout="fff800000000007b\n7ff800000000007b\n7ff0000000000001\nfff0000000000001\nbff0000000000000\n3fe0000000000000\nnan -1 true")
+//! phase: run
+//! conforms: type.float.bits, type.float.neg, mem.static.3
+//!
+//! `f64_bits` and `f64_from_bits` evaluate at compile time
+//! (`[type.float.bits]`), so a module item holds a NaN with the sign and
+//! payload it was given, and `-` of it flips the sign alone
+//! (`[type.float.neg]`): a quiet NaN with payload 123 and a signalling one
+//! with payload 1, each beside its negation, the bits of `-1.0` and of the
+//! literal term `1 / 2`, and three of them read as floats.
+
+const QUIET: f64 = f64_from_bits(0xfff800000000007b)
+
+const QUIET_MINUS: f64 = -QUIET
+
+let LOUD: f64 = f64_from_bits(0x7ff0000000000001)
+
+let LOUD_MINUS: f64 = -LOUD
+
+const ONE_BITS: u64 = f64_bits(-1.0)
+
+const HALF_BITS: u64 = f64_bits(1 / 2)
+
+const BACK: f64 = f64_from_bits(ONE_BITS)
+
+fn main() {
+    print("{f64_bits(QUIET):016x}")
+    print("{f64_bits(QUIET_MINUS):016x}")
+    print("{f64_bits(LOUD):016x}")
+    print("{f64_bits(LOUD_MINUS):016x}")
+    print("{ONE_BITS:016x}")
+    print("{HALF_BITS:016x}")
+    print("{LOUD} {BACK} {QUIET != QUIET}")
+}

@@ -1,0 +1,58 @@
+//! check: run(exit=0, stdout="1 9223372036854775807\n9223372036854775808 0 0 1\n18446744073709551614 1 9223372036854775808 18446744073709551615\n0 9223372036854775807 -9223372036854775808 0\n")
+//! phase: run
+//! conforms: mem.static.3
+//!
+//! A `wrapping[T]` constant folds with the type's own wrap
+//! (`[mem.static.3]`) however far the exact result leaves the type. The
+//! first line's products reach 2^127 and past it; the second line's are the
+//! largest below that; then `+`, `-` and the shifts at their edges, unsigned
+//! and signed.
+
+const MAX: wrapping[u64] = 18446744073709551615
+
+const TOP: wrapping[u64] = 9223372036854775808
+
+const ZERO: wrapping[u64] = 0
+
+const WORD: wrapping[uint] = 18446744073709551615
+
+const HALF: wrapping[u32] = 4294967295
+
+const LEAST: wrapping[i64] = -9223372036854775807 - 1
+
+const MINUS: wrapping[i64] = -1
+
+const SQUARE: wrapping[u64] = MAX * MAX
+
+const WORDS: wrapping[uint] = WORD * 9223372036854775809
+
+const BELOW: wrapping[u64] = MAX * TOP
+
+const TOPS: wrapping[u64] = TOP * TOP
+
+const LEASTS: wrapping[i64] = LEAST * LEAST
+
+const HALVES: wrapping[u32] = HALF * HALF
+
+const SUM: wrapping[u64] = MAX + MAX
+
+const DIFF: wrapping[u64] = ZERO - MAX
+
+const LEFT: wrapping[u64] = MAX << 63
+
+const LEFT_WIDTH: wrapping[u64] = MAX << 64
+
+const SIGNED_SUM: wrapping[i64] = LEAST + LEAST
+
+const SIGNED_DIFF: wrapping[i64] = LEAST - 1
+
+const SIGNED_LEFT: wrapping[i64] = MINUS << 63
+
+const SIGNED_OUT: wrapping[i64] = LEAST << 1
+
+fn main() {
+    print("{SQUARE} {WORDS}")
+    print("{BELOW} {TOPS} {LEASTS} {HALVES}")
+    print("{SUM} {DIFF} {LEFT} {LEFT_WIDTH}")
+    print("{SIGNED_SUM} {SIGNED_DIFF} {SIGNED_LEFT} {SIGNED_OUT}")
+}

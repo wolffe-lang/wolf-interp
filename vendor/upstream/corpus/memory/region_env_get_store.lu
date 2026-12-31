@@ -1,0 +1,14 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! conforms: mem.region.escape, mem.region.host
+//!
+//! The text is stored in a binding that outlives its region. The
+//! refusal says to write `copy (...)` at that store.
+
+fn main() {
+    var kept = ""
+    region scratch {
+        kept = env_get("PROBE_PAYLOAD") else "?"
+    }
+    print(kept)
+}

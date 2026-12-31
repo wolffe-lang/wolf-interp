@@ -1,12 +1,12 @@
 # Wolf Language Specification — 10: Types
 
-Status: normative, v1 (campaign c27, sprint s113). Anchors `[type.*]`.
+Status: normative, v1 (campaign c27, sprint `77466a3`). Anchors `[type.*]`.
 The numeric-literal typing rules this chapter writes down were, before
-D54, scattered across s13 (the unification-with-levels engine), D49 (the
-operator bridge), and s17 (the closed coercion set); D54 unified them
+the numeric ruling, scattered across the unification-with-levels engine, the
+operator bridge, and the closed coercion set; that ruling unified them
 and this chapter is their single home. Implemented by `wolf_sema`
 (literal kinds are variable constraints in `unify`, the cast lowers in
-`wolf_wir`). Evidence: `.docs/planning/02-decisions.md` D54, D49; the
+`wolf_wir`). Evidence: the
 `corpus/typecheck/numlit_*` and `corpus/faults/cast_*` litmus files are
 the checkable consequences.
 
@@ -44,13 +44,21 @@ system.
   literal never satisfies an integer expectation (`let n: int = 0.0` is
   refused, E0401), because `0.0` is not an integer denotation. Adoption
   is a property of **literals only**; a concrete value never adopts
-  (§`[type.numlit.value]`).
+  (§`[type.numlit.value]`). **A literal never adopts a `distinct`
+  type.** `type Col = distinct u8` keeps a meaning apart from its base,
+  so `let c: Col = 7`, a `Col` argument written `7` and a literal
+  pattern over a `Col` are all E0401 at the literal. The spelling is
+  the adapter's cast, `7 as Col`: the literal takes the base type
+  there and must fit it, so `300 as Col` is E0415 at the literal, as
+  `let b: u8 = 300` is. (Added for wolf-interp#350: the reference
+  interpreter let the literal adopt the adapter, then held 300 in a
+  `distinct u8`.)
 
 - `[type.numlit.propagate]` **Adoption propagates through an arithmetic
   or comparison term.** The operators `+ - * / %` and `< <= > >= == !=`
   bridge to their arithmetic/ordering meaning over the numeric
-  primitives (the D49 lineage extended from comparison to arithmetic by
-  D54; same static-dispatch-over-visible-primitive-impls temperament, no
+  primitives (the operator-bridge lineage extended from comparison to arithmetic by
+  the numeric ruling; same static-dispatch-over-visible-primitive-impls temperament, no
   erasure, no implicit value coercion). Because the operands of a term
   share one type through the checker's unification, a float expectation
   reaching **any** point of the term pins the **whole** term: in
@@ -70,7 +78,7 @@ system.
 - `[type.numlit.default]` **A literal with no reachable numeric context
   defaults by kind.** When no expectation decides a literal's type, an
   `{integer}` literal resolves as `i32` and a `{float}` literal as
-  `f64` (the s13 rule), applied once at the end of the enclosing body,
+  `f64` (the unification engine's rule), applied once at the end of the enclosing body,
   not as a solver step. Defaulting is a *rule*, never a guess: a literal
   whose kind itself cannot be determined is an inference error (E0405),
   and a literal reached by two **incompatible** concrete expectations
@@ -113,7 +121,13 @@ a binding), so it takes `i32` and must fit it: `let big = 5000000000`
 followed by `take_int(big)` is **E0415** at the literal, because the
 call decides `big`'s type but never the literal's. The same holds when
 the initializer is a term made only of literals (`3000000000 + 1`,
-`-3000000000 * 2`, `0 - 9223372036854775807 - 1`). A term with any other
+`-3000000000 * 2`, `0 - 9223372036854775807 - 1`), and the term's value
+takes `i32` with its literals, so it must fit as well: `let hour = 3600 *
+1000000000` followed by `take_int(hour)` is E0415 at the term, though
+both literals fit. That value is the term's own arithmetic on exact
+integers, in the term's order, dividing toward zero, so a step past
+`i32` on the way to a value that fits is not refused (`2000000000 * 2 /
+4` is `1000000000`). A term with any other
 operand has that operand's type as its own context, so `packed /
 10000000000` with `packed: int` is an `int` division; and a literal in
 a call argument, a comparison operand or a block inside the
@@ -126,7 +140,7 @@ usual-arithmetic-conversions and Swift's exponential-search overloading
 are both declined. A value's conversion is the spelled `as` cast.
 **The cost, stated:** zero — binding and defaulting are static, and a
 refusal adds no instruction to any accepted program. (Corrected
-2026-09-15 by s163 for wolf-lang#403, filed by s165: this section said
+2026-09-15 by wolf-lang#399 for wolf-lang#403, filed by wolf-lang#401: this section said
 `let n = 0` fixes `n` as `int` "by `[type.numlit.default]`", and that
 rule says `i32`; the two could not both be right, and the
 implementation follows `i32`. Measured at trunk `4b56441`: an unused
@@ -136,7 +150,7 @@ not fit `i32`", and `trap(overflow)` on lupin 0.1.36; add
 before the rule fires. The section's own point — a value never
 implicitly changes its type — was never at issue. Witnesses:
 `typecheck/numlit_fit.lu`, `typecheck/numlit_value_refused.lu`.
-Corrected 2026-10-02 by s202 for wolf-lang#458: that last measurement
+Corrected 2026-10-02 by wolf-lang#539 for wolf-lang#458: that last measurement
 was the defect, not the rule. A later `int` use typed the literal as
 well as the binding, so `let c = 922337203685477580` compared with an
 `int` ran as 64-bit on every wolfgang lane while lupin 0.1.43 trapped
@@ -147,9 +161,19 @@ use still types the binding, so `let n = 0; take_int(n)` and `var i =
 boreutils or lobo build moved. Witnesses:
 `typecheck/numlit_binding_literal.lu`, `numlit_binding_literal_call.lu`,
 `numlit_binding_literal_term.lu`, and the control
-`numlit_binding_value_later_use.lu`.)
+`numlit_binding_value_later_use.lu`.
+Corrected 2026-12-14 for wolf-lang#1135: the compiler checked each
+literal of such a term and not the term's value, so `3600 * 1000000000`
+used as an `int` ran as `int` and printed `3600000000000` on checked,
+native and release, where lupin 0.1.62 traps `overflow`. The value is
+now E0415 at the term on all three, which is lupin's answer; a term
+whose value fits runs as before. Witnesses:
+`typecheck/numlit_binding_literal_product.lu`,
+`numlit_binding_literal_product_compare.lu`,
+`numlit_binding_literal_term_min.lu`, and the control
+`numlit_binding_literal_term_fits.lu`.)
 
-**The countdown this makes** (by design; s252, wolf-lang#822, yew's
+**The countdown this makes** (by design; wolf-lang#824, wolf-lang#822, yew's
 `wrapping-infer` witness): `var i = 15` whose first deciding use is
 a shift count of a `wrapping[u64]` (`h >> (i * 4)`, the count having
 the operand's type, `[type.int.shift]`) is `wrapping[u64]`, so `while
@@ -158,7 +182,7 @@ counter (`var i: int = 15`) and cast at the use (`h >> (i * 4) as
 wrapping[u64]`). lupin 0.1.54 and 0.1.55 accept an `int` count on a wrapping
 shift and so end that loop after sixteen turns where the three
 compiling machines do not. From 0.1.56, lupin infers the same wrapping
-counter and rejects an annotated `int` shift count with E0401 (is79,
+counter and rejects an annotated `int` shift count with E0401 (wolf-interp#276,
 wolf-interp#273); the older releases keep their measured answers.
 
 ## §3 The numeric cast `[type.numlit.cast]`
@@ -185,17 +209,18 @@ conversion, and its numeric arms are closed and total:
   signedness (`fptosi` vs `fptoui`) follows the target type.
 
 - `[type.numlit.cast.wrap]` **`wrapping[T] as int` is value-preserving
-  and traps out of range** (D56). Leaving the wrapping domain is a
+  and traps out of range**. Leaving the wrapping domain is a
   conversion of the held VALUE, not a reinterpretation of its bits: a
   `wrapping[u64]` holding `2^63` or more does not fit `i64`, so the cast
   **traps** (`trap(overflow)`, `[conf.trap.set]`), joining the same
   checked-arithmetic trap family as the float row — never the silent
   bit-cast to a negative number that the earlier lowering emitted (the
-  "cast that lies" D54 forbids). An in-range value converts unchanged;
+  "cast that lies" the numeric ruling forbids). An in-range value converts unchanged;
   the widening unsigned direction (`wrapping[u32] as int`) zero-extends
-  and never traps. A bit-reinterpretation, if ever wanted, is a distinct
-  explicit unsafe-tier operation, never this `as` cast's silent default —
-  the same posture as saturation on the float row.
+  and never traps. `as` never reinterprets bits, silently or otherwise —
+  the same posture as saturation on the float row. A float's bits are
+  read and built by two functions, `f64_bits` and `f64_from_bits`
+  (`[type.float.bits]`), and they are safe.
 
 - `[type.numlit.cast.narrow]` **An integer cast keeps the value, and
   traps if the target cannot hold it.** `as` between two integer types
@@ -242,7 +267,7 @@ conversion, and its numeric arms are closed and total:
   `-1.5`; `fmod` is what every neighbour language's `%` means at a
   float, what LLVM's `frem` is defined as, and what this compiler's own
   comptime folder has answered since it could fold a float at all.
-  Ruled at s156 (wolf-lang#327), where `%` was the one arithmetic
+  Ruled at wolf-lang#350 (wolf-lang#327), where `%` was the one arithmetic
   operator the checker admitted, the constant folder folded and the
   checked machine evaluated while the native rung refused the program —
   so `[type.trait.op]`'s `impl Rem for f64 { fn rem(self, other: Self)
@@ -268,7 +293,7 @@ type `-x` is `0 - x` in that type, X3's checked subtraction: `0` for
 stated:** an unsigned wrapping `/` or `%` is the unsigned divide; a
 signed one adds a compare and a branch around the divide when the
 divisor is not a constant (a constant divisor other than `-1` is the
-plain divide, and `-1` is the negation). (Written 2026-10-09 by s220
+plain divide, and `-1` is the negation). (Written 2026-10-09 by wolf-lang#638
 for wolf-lang#538, where native and release refused every wrapping
 `/` and `%` ("no idiv.wrap op"), the checked machine divided a
 `wrapping[u64]` as signed (`u64::MAX / 10` was `0`) and a negative
@@ -282,16 +307,108 @@ the checked machine where lupin trapped.) Witnesses:
 `typecheck/int_truth_wrap_neg.lu`, `faults/int_truth_wrap_div_zero.lu`,
 `faults/int_truth_neg_u8_trap.lu`, `faults/int_truth_neg_u64_trap.lu`.
 
+## §3d The bits of a float `[type.float.bits]`
+
+(wolf-std#103. A program could read the sign of `-0.0` by dividing, and
+of a NaN not at all: every comparison with a NaN is false, arithmetic
+promises nothing about its bits, and a raw pointer needed `unsafe` and
+was refused by the checked machine and the reference interpreter.)
+
+- `[type.float.bits]` **`f64_bits(x: f64) -> u64` answers the IEEE 754
+  binary64 encoding of `x`, and `f64_from_bits(b: u64) -> f64` the `f64`
+  whose encoding is `b`.** The sign is bit 63, the exponent bits 62 to
+  52, the fraction bits 51 to 0; a NaN has every exponent bit set and a
+  fraction other than zero, and is quiet when bit 51 is set. Both are
+  defined for every argument, keep every bit (a NaN's sign, quiet bit and
+  payload included), never trap and need no `unsafe`: every pattern of 64
+  bits is a value of both types. `f64_bits(f64_from_bits(b)) == b` for
+  every `b`. `f64_bits(-0.0)` is `0x8000000000000000`, and
+  `f64_bits(x) >> 63 == 1` asks for the sign of any `x`, where `x < 0.0`
+  cannot see the sign of a zero or a NaN. Both evaluate at compile time
+  as they do at run time. The argument has the parameter's type: a
+  literal or a literal term adopts it (`[type.numlit.adopt]`,
+  `[type.numlit.propagate]`), so `f64_bits(1)` reads `1.0`; a value of
+  another type (an `int`, an `f32`, a `wrapping[u64]`) is **E0401**, and
+  another number of arguments **E0402**. They are ordinary prelude names:
+  a module's own `fn f64_bits` wins (`[conf.resolve.ambient]`) and draws
+  W0304, and either used as a value is the builtin-as-value refusal. A
+  target that has no floats refuses them as it refuses any `f64`
+  (`[abi.target.none.codegen]`). **The cost, stated:** one move between
+  registers, no call and no memory. Files:
+  `typecheck/float_bits_values.lu`, `typecheck/float_from_bits_values.lu`,
+  `typecheck/float_bits_round_trip.lu`, `typecheck/float_bits_literals.lu`,
+  `comptime/float_bits_const.lu`, `typecheck/float_bits_int_value.lu`,
+  `typecheck/float_bits_f32.lu`, `typecheck/float_from_bits_wrapping.lu`,
+  `typecheck/float_bits_no_argument.lu`,
+  `typecheck/float_from_bits_two_arguments.lu`,
+  `lints/shadow_float_bits.lu`.
+
+- `[type.float.move]` **A move keeps all 64 bits of an `f64`.** Binding,
+  assigning, passing, returning and capturing one, storing it in and
+  reading it from a struct, a tuple, an enum, a `List`, a `Map`'s value,
+  a `Pool`, a region or a module item, and sending it on a channel change
+  no bit, a signalling NaN's included. Files:
+  `typecheck/float_bits_moves.lu`, `typecheck/float_bits_pool.lu`,
+  `conc/float_bits_tasks.lu`.
+
+- `[type.float.neg]` **`-x` on an `f64` flips bit 63 and changes no other
+  bit**, for every `x`, the zeros and the NaNs included, at run time and
+  at compile time. It is not `0.0 - x`, which is `0.0` for `x == 0.0` and
+  promises nothing about a NaN's bits. File:
+  `typecheck/float_bits_minus.lu`.
+
+- `[type.float.nan]` **Arithmetic promises that a NaN is a NaN and no
+  more.** When `+`, `-`, `*`, `/` or `%` answers a NaN, its sign, quiet
+  bit and payload are the implementation's and may differ between
+  machines, between tiers and between compile time and run time:
+  `0.0 / 0.0` has bit 63 set on some processors and clear on others. A
+  program that needs a particular NaN builds it with `f64_from_bits`.
+  File: `typecheck/float_nan_arithmetic.lu`.
+
+## §3e Both halves of a product `[type.wrap.wide]`
+
+(wolf-lang#1666. `wrapping[u64]` keeps the low 64 bits of a product and no
+type holds 128, so a program that needed the high half split both numbers
+into 32-bit halves: four multiplications, and a carry that is easy to get
+wrong.)
+
+- `[type.wrap.wide]` **`u64_mul_wide(a: wrapping[u64], b: wrapping[u64])
+  -> (wrapping[u64], wrapping[u64])` answers both halves of the product,
+  the low half first.** With `(low, high)` its answer, `low + high *
+  2^64` is the exact product of the two values, each read as a number
+  from `0` to `2^64 - 1`. `low` is `a * b`; `high` is at most `2^64 - 2`.
+  It is defined for every pair, never traps and needs no `unsafe`. The
+  operands are evaluated once each, left to right, and it evaluates at
+  compile time as it does at run time. An argument has the parameter's
+  type: a literal or a literal term adopts it (`[type.numlit.adopt]`,
+  `[type.numlit.propagate]`); a value of another type (a `u64`, an
+  `int`, a `wrapping[i64]`) is **E0401**, and another number of
+  arguments **E0402**. It is an ordinary prelude name: a module's own
+  `fn u64_mul_wide` wins (`[conf.resolve.ambient]`) and draws W0304, and
+  it used as a value is the builtin-as-value refusal. A freestanding
+  target has it. `(2^64 - 1, 2^64 - 1)` answers `(1, 2^64 - 2)`,
+  `(2^63, 2)` and `(2^32, 2^32)` answer `(0, 1)`, `(2^32 - 1, 2^32 - 1)`
+  answers `(2^64 - 2^33 + 1, 0)`, and `0` with anything `(0, 0)`. **The
+  cost, stated:** one widening multiplication (`mul` on x86-64, `mul` and
+  `umulh` on arm64), no call and no allocation. Files:
+  `typecheck/mul_wide_values.lu`, `typecheck/mul_wide_halves.lu`,
+  `typecheck/mul_wide_literals.lu`, `comptime/mul_wide_const.lu`,
+  `typecheck/mul_wide_u64_value.lu`,
+  `typecheck/mul_wide_signed_value.lu`,
+  `typecheck/mul_wide_one_argument.lu`,
+  `typecheck/mul_wide_three_arguments.lu`, `lints/shadow_mul_wide.lu`,
+  `memory/region_mul_wide_free.lu`.
+
 ## §4 The `char` type `[type.char]`
 
-- `[type.char]` **`char` is a Unicode scalar value** (D58, s121): its
+- `[type.char]` **`char` is a Unicode scalar value** (`a900b8c`): its
   domain is `0..=0x10FFFF` **excluding** the surrogate gap
   `0xD800..=0xDFFF` — exactly the set of values UTF-8 can encode. Not a
   byte (`'é'` is one `char`, two bytes — the byte tier stays
   `bytes()`), not a grapheme (an accented letter typed as base +
   combining accent is two `char`s even when it renders as one glyph),
   not a UTF-16 code unit (no wolf value holds a surrogate, ever — the
-  same D24 invariant that makes every `str` valid UTF-8). **Layout: 4
+  same string invariant that makes every `str` valid UTF-8). **Layout: 4
   bytes, alignment 4** — an `i32`-shaped scalar at every tier
   (`List[char]` strides by 4; the value crosses the runtime's C seam
   widened to `i64` like every sub-word scalar). The representation
@@ -320,12 +437,12 @@ the checked machine where lupin trapped.) Witnesses:
 
 - `[type.char.cast]` **`char as int` is total; `int as char` traps on
   a non-scalar.** Every scalar fits an `int`, so the outbound cast has
-  no failure case (`'a' as int` is `97`). The inbound cast is D56's
+  no failure case (`'a' as int` is `97`). The inbound cast is the wrapping ruling's
   trapping family (`trap(overflow)`, `[conf.trap.set]`): a value that
   is **negative**, **above `0x10FFFF`**, or **inside the surrogate gap
   `0xD800..=0xDFFF`** names no character, and admitting it would mint
   a `char` that cannot be UTF-8-encoded — un-writable into any `str`
-  without breaking D24. The gap edges are legal: `0xD7FF as char` and
+  without breaking the string invariant. The gap edges are legal: `0xD7FF as char` and
   `0xE000 as char` both convert. Other widths cast through `int`; a
   checkable conversion (a `from_int -> char ! {domain}` shape) is
   std's to name over this primitive, never a second cast semantics.
@@ -333,13 +450,13 @@ the checked machine where lupin trapped.) Witnesses:
 - `[type.char.interp]` **`{c}` prints the character**, never the
   code-point number: the hole renders as the scalar's UTF-8 encoding,
   and a format spec on a char hole takes the `str` spec surface
-  (fill/align/width — width in bytes, D25); numeric specs (`{c:x}`)
+  (fill/align/width — width in bytes); numeric specs (`{c:x}`)
   are the E0413 mismatch they look like. The number is spelled, not
   ambient: `{c as int}`.
 
 ## §4b The `byte` type `[type.byte]`
 
-- `[type.byte]` **`byte` is an 8-bit unsigned scalar** (D72, s135): its
+- `[type.byte]` **`byte` is an 8-bit unsigned scalar** (wolf-lang#229): its
   domain is `0..=255`, exactly the values one octet holds — what comes
   off a socket, a file, or a `str`'s UTF-8 encoding, one value per
   byte. **Layout: 1 byte, alignment 1** — an `i8`-shaped storage cell
@@ -377,7 +494,7 @@ the checked machine where lupin trapped.) Witnesses:
   shift, a checksum step), and a trap there would make every such site
   an `as wrapping[u8] as …` dance. The boundary values `0`, `255`,
   `256`, `-1` are the witness. This is a ruled answer for ONE target,
-  not the general narrowing cast's range-check question (s27's, still
+  not the general narrowing cast's range-check question (still
   open for `i32`/`u16`/…). Other widths cast through `int`
   (`x as int as byte`); `byte` and `char` bridge through `int` too
   (`b as int as char`); there is no `byte as f64`. W0401 (a literal
@@ -401,8 +518,8 @@ the checked machine where lupin trapped.) Witnesses:
   the ordinary type mismatch — widen the byte.
 
 - `[type.int.not]` **`!` on an integer is its bitwise complement.**
-  *(s213 for wolf-lang#575; ruled A by the maintainer 2026-10-07,
-  ruling #51: `!` on integers, over B a `~` operator and C a named
+  *(`bc173bf` for wolf-lang#575; ruled A 2026-10-07:
+  `!` on integers, over B a `~` operator and C a named
   function.)* `!x` on every integer type (`int`, `uint`,
   `i8`…`i64`, `u8`…`u64`, `wrapping[T]`) flips every bit of `x` at its
   own width and has `x`'s type: `-x - 1` for a signed width, `max - x`
@@ -415,10 +532,10 @@ the checked machine where lupin trapped.) Witnesses:
   `(!b) as byte` is the octet's complement. `!` on `bool` is logical
   not, unchanged; on a float, a `char` or any other type it is E0409.
   Every machine answers it at every width; the checked machine refused
-  a `u64`/`uint` complement by name until s220 (wolf-lang#551), when it
+  a `u64`/`uint` complement by name until wolf-lang#638 (wolf-lang#551), when it
   learned to hold the type's upper half. **There is no `~`** (the
   ruling's option B, declined): `~x` is the stray character E0107, and
-  since s252 (wolf-lang#800, yew G11, which had not found `!`) the
+  since wolf-lang#824 (wolf-lang#800, yew G11, which had not found `!`) the
   report names `!` and offers the machine-applicable edit `~x` → `!x`;
   the parser then reads the operand on as `!`'s, so nothing cascades.
   Witnesses: `typecheck/int_not_mask.lu`,
@@ -427,8 +544,8 @@ the checked machine where lupin trapped.) Witnesses:
   (`fail(E0107)`).
 
 - `[type.int.shift]` **A shift on a plain integer is arithmetic on its
-  value.** *(s237 for wolf-lang#736. Ruled by the maintainer,
-  2026-10-14 (ruling #77): option A of those weighed at the end; in
+  value.** *(wolf-lang#748 for wolf-lang#736. Ruled
+  2026-10-14: option A of those weighed at the end; in
   wolf 0.2.31.)* For `x` and `n` of one plain integer
   type `T` (`int`, `uint`, `i8`…`i64`, `u8`…`u64`) of width `W`,
   **`x << n` is `x * 2^n` and `x >> n` is the floor of `x / 2^n`**,
@@ -521,8 +638,8 @@ the checked machine where lupin trapped.) Witnesses:
 
 ## §4c Interpolation of every value `[type.interp]`
 
-(Appended 2026-09-09, s143 — wolf-lang#268. `{x}` was ruled per
-primitive — `[type.char.interp]`, `[type.byte.interp]`, the s38 float
+(Appended 2026-09-09, wolf-lang#272 — wolf-lang#268. `{x}` was ruled per
+primitive — `[type.char.interp]`, `[type.byte.interp]`, the `5be3dd2` float
 rendering — and for nothing else: the reference interpreter rendered
 every value it holds, the compiler refused every hole that was not a
 primitive, and the book's largest one-machine family (10 samples at
@@ -544,7 +661,7 @@ values that have none.)
   its bit pattern `200`). The radix kinds of `[type.interp.spec]` render
   the same value (`{x:x}` of that `u64` is `ffffffffffffffff`). This is
   the `Display` of the value, not a new rendering: the reference
-  interpreter has always printed it, and until s220 (wolf-lang#551,
+  interpreter has always printed it, and until wolf-lang#638 (wolf-lang#551,
   #538, #553) native and release printed a 64-bit unsigned value above
   `i64::MAX` as its signed bits in a spec-less hole, and the checked
   machine printed a negative signed narrow `wrapping` value as its
@@ -566,7 +683,7 @@ values that have none.)
   computed spec — so a spec the grammar cannot read is **E0412** at the
   spec and a field applied to a type it cannot describe is **E0413**,
   never a silently ignored field and never a run-time failure.
-  **Meaning.** `width` is a minimum in bytes (D25) and never truncates;
+  **Meaning.** `width` is a minimum in bytes and never truncates;
   `fill` defaults to a space; alignment defaults to LEFT for `str`,
   `char` and `bool` and RIGHT for numbers; `^` puts the odd fill byte on
   the right. `0` zero-pads a number AFTER its sign — `{n:08}` of 42 is
@@ -582,8 +699,9 @@ values that have none.)
   are E0413 on a float, a `str` or a `bool`; `e` `E` render a float in
   `%e` style with a signed exponent of at least two digits, `f`
   fixed-point, each with precision 6 when none is given. With no
-  `type` and no precision an `f64` renders as the shortest decimal that
-  reads back as the same bits. A `char` takes the `str` surface and a
+  `type` and no precision a finite `f64` renders as the shortest decimal
+  that reads back as the same bits; a NaN and an infinity render as
+  `[type.interp.nonfinite]` says under every spec. A `char` takes the `str` surface and a
   `byte` the integer surface (`[type.char.interp]`,
   `[type.byte.interp]`). A spec on a composite hole is refused
   (`[type.interp.value]`) and on a `!T` hole is E0413
@@ -602,11 +720,21 @@ values that have none.)
   `strings/format_spec_width.lu`, `strings/float_format.lu`,
   `strings/format_spec_malformed.lu` (`fail(E0412)`),
   `strings/format_spec_mismatch.lu` (`fail(E0413)`). (Written
-  2026-09-15, s163 — wolf-lang#28. The semantics are s38's, executable
-  since in `wolf_sema::fmtspec` and member-by-member wolf-std sc05's
+  2026-09-15, wolf-lang#399 — wolf-lang#28. The semantics are `5be3dd2`'s, executable
+  since in `wolf_sema::fmtspec` and member-by-member wolf-std's
   reference functions; the clause writes down what both machines have
   converged on, and #28's item 3 — `{n:08}` absorbed into the width —
   is fixed on both.)
+- `[type.interp.nonfinite]` **A NaN renders `nan`, whatever its sign and
+  payload; the infinities render `inf` and `-inf`.** `+` makes `inf`
+  `+inf` and adds nothing to a NaN. The precision and the kinds `e`, `E`
+  and `f` change none of these words (`E` capitalises nothing). Width,
+  fill and alignment apply as to any number, and `0` pads them with
+  spaces, not zeros: `{x:06.2}` of a NaN is `   nan`. The sign of a NaN is
+  left out because arithmetic does not promise it (`[type.float.nan]`),
+  so printing it would make one program's output depend on the machine. A
+  program that wants C's `-nan` asks `f64_bits(x) >> 63` and writes the
+  sign itself. File: `strings/float_nonfinite_text.lu`.
 - `[type.interp.agg]` **`()` renders `()`**; a tuple `(a, b)` — the
   elements in order, `, `-separated, in parentheses; a struct
   `Name { f: v, g: w }` — the type's name, a space, `{`, then each
@@ -617,21 +745,27 @@ values that have none.)
   the variant carries one — the spelling the program constructs it
   by. Weighed and rejected: the bare variant name — `Rgb(1, 2, 3)`
   reads as a row tag, and rows and variants are different things
-  (D30 rows are structural; a variant belongs to its enum).
+  (error rows are structural; a variant belongs to its enum).
 - `[type.interp.row]` A caught row value (`else |err|`, a `match`
   binding) renders as **the tag's name**, then `(p1, p2)` when the
   tag carries a payload, each payload rendered by its own rule:
   `too_short`, `BadDigit(q, 1)`, `closed`. The name is the tag as the
   program spells it, module-qualified by nothing — tags are
-  structural (D30), so there is nothing to qualify by.
+  structural, so there is nothing to qualify by.
 - `[type.interp.union]` A `!T` value renders as **its ok payload when
   it holds one, and as its row (`[type.interp.row]`) when it does
   not** — the value's two halves are two values, and the hole prints
   whichever is there. `{popped}` after `let popped = xs.pop()` reads
   `3` or `none`. This is a reading rule, not a handling rule: `?` and
-  `else` still decide what the program does with the row. **A format
+  `else` still decide what the program does with the row. **W0605**
+  warns at a bare hole whose type has a possibly nonempty error row,
+  whether the hole contains the call itself or a bound result. A failed
+  lookup can otherwise turn `"{home}/x"` into the path `missing/x`.
+  The warning points to the producing call where known. It changes no
+  output, but `--deny-warnings` rejects the hole. A caught tag, a handled
+  result and a statically empty row do not warn. **A format
   spec does not apply to a `!T` hole**: `{m[k]:>5}` is **E0413** at the
-  spec (s156, wolf-lang#323), because the value is two values and a
+  spec (wolf-lang#350, wolf-lang#323), because the value is two values and a
   spec describes one — fill and width would be padding a number on one
   path and a tag's name on the other, and the type-directed fields
   (`x`, `.3`, `+`) have no payload to be checked against until the row
@@ -652,6 +786,11 @@ values that have none.)
   `[type.interp.row]`, **`killed`**, **`cancelled`**, and
   **`fault(kind)`** with the trap kind from `[conf.trap.set]`'s
   vocabulary (`fault(bounds)`).
+- **A `Map` in an interpolation hole is refused by name at any depth**
+  (wolf-lang#1110). Check the type before evaluating the string: a map
+  inside a list, tuple, struct, enum or error union counts even if the
+  list is empty or the variant or row carrying the map is not taken.
+  To show entries, iterate `pairs()` and format the keys and values.
 - `[type.interp.none]` Some values have **no rendering the language
   promises**: a channel, a proc, a task scope, a region value, a raw
   pointer, a fn value, a `dyn` object, a shared-tier handle. An
@@ -665,19 +804,19 @@ values that have none.)
 ## §5 `str` concatenation `[type.str]`
 
 - `[type.str.concat]` **`+` and `+=` on two `str`s are
-  interpolation-append** (D62, ruled from live dogfooding — the
+  interpolation-append** (ruled from live dogfooding — the
   interpreter's behavior is the language): `s + u` is legal exactly
   when BOTH operands are `str`, and means precisely `"{s}{u}"` — a
   new `str` whose bytes are the operands' bytes in order (UTF-8
   concatenation is closed; no boundary can be violated). `+` on a
   `str` and a `char`, either order, is the same operation: `s + c`
   is `"{s}{c}"` and `c + s` is `"{c}{s}"` — the `char` contributes
-  its scalar's UTF-8 bytes (a `char` is text, D58, with exactly one
+  its scalar's UTF-8 bytes (a `char` is text, with exactly one
   rendering; wolf-lang#278). `+` chains left-associatively; `s += u`
   and `s += c` are `s = s + u` and `s = s + c`, in every place shape
   an assignment admits. This is a builtin operator on the builtin
   type, like `==` on `str` — NOT a trait bridge (no `Add` trait
-  opens; D49's bridge shape is untouched).
+  opens; the operator bridge's shape is untouched).
 
 - `[type.str.concat.mix]` **Mixed operands stay E0409** — `str + int`,
   `int + str`, and their `+=` forms. The `int` rows stay because `+`
@@ -695,11 +834,11 @@ values that have none.)
   a loop is quadratic, never an amortized push. `std.strbuf` is the
   builder. The diagnostics say so beside the refusal note. The fresh
   `str` is an allocation site in the ambient region for the escape
-  rule — `[mem.region.escape]` (s153, wolf-lang#310).
+  rule — `[mem.region.escape]` (wolf-lang#322, wolf-lang#310).
 
 ## §6 Closures `[type.closure]`
 
-(Appended 2026-09-09, s145 — wolf-lang#268's `return` inside a closure
+(Appended 2026-09-09, wolf-lang#279 — wolf-lang#268's `return` inside a closure
 family: seven of the book's samples, chapter 16's receivers among
 them, spell `let r = ch.recv() else |_| { return }` inside a spawned
 closure. Every machine that ran them agreed on what the `return`
@@ -714,17 +853,17 @@ means; only the compiler's typing withheld it.)
   out of reach: no `return` in a closure body leaves the function the
   closure was written in, on any tier, and the closure's own `defer`s
   run on the way out exactly as a function's do. `?` follows the same
-  frame (its row is the closure's, s73). This is the meaning every
+  frame (its row is the closure's, `8f49989`). This is the meaning every
   reader assumed and every machine already ran; it is written down so
   the typing can admit it.
 
 ## §7 The unit context `[type.unit]`
 
-(Appended 2026-09-10, s146 — wolf-lang#275: `chan.send` was typed `()`
+(Appended 2026-09-10, wolf-lang#288 — wolf-lang#275: `chan.send` was typed `()`
 on the compiler while `[conc.chan.close]` says a send after close
 returns an error value. Typing it `() ! {closed, cancelled}` turned
 every `for i in … { ch.send(i) }` and every else-less
-`if ready { ch.send(1) }` into a type mismatch — s144 counted 13
+`if ready { ch.send(1) }` into a type mismatch — wolf-lang#277 counted 13
 corpus witnesses, 26 sites, and chapter 12 on every page — because no
 clause said what a fallible unit-typed value *means* where `()` is
 expected. This section is that clause; `send`'s row follows it in
@@ -745,9 +884,9 @@ expected. This section is that clause; `send`'s row follows it in
   warned (W0601), never a mismatch.** The value's row is lost — and,
   when `T` is not `()`, the value with it — and the compiler says so at
   the tail with the diagnostic a non-trailing `!T` statement has drawn
-  since s67. s146 admitted `!()` only, on the reading that a `!int`
+  since `5fb500e`. wolf-lang#288 admitted `!()` only, on the reading that a `!int`
   tail where `()` is expected is a mismatch on the `int` exactly as a
-  plain `int` tail is; s154 retired that half (wolf-lang#326). It was
+  plain `int` tail is; wolf-lang#338 retired that half (wolf-lang#326). It was
   the same rule about position the clause had just refused, one level
   in: `(mut xs).pop()` as a STATEMENT in a unit body is W0601, and the
   identical line at the body's tail was E0401 "must return `()`" —
@@ -776,7 +915,7 @@ expected. This section is that clause; `send`'s row follows it in
   warning already names — propagate with `?`, handle with `else`, or
   bind it away — and the corpus witnesses spell the first.
 
-  (Measured 2026-10-03 by s207 for wolf-lang#541. **Lost means lost on
+  (Measured 2026-10-03 by wolf-lang#547 for wolf-lang#541. **Lost means lost on
   every machine.** W0601 fired on all three lanes, and native and
   release then discarded (lupin too, but for an else-less `if`'s
   raising value, which it binds — wolf-interp#179), while the checked
@@ -792,14 +931,14 @@ expected. This section is that clause; `send`'s row follows it in
   `return boom()` there stopped native and release with an internal
   error and propagated on checked; it is the same discard now.
   Witnesses `corpus/rows/unit_discard_*.lu`.)
-  (Ruled 2026-10-03, ruling #34 = A, by s208 for wolf-lang#541 part 2.
+  (Ruled 2026-10-03, by wolf-lang#559 for wolf-lang#541 part 2.
   **The list has no exception.** An else-less `if` — or a chain that
   ends without an `else` — that is itself the tail of a fallible
   function (`fn g(c: bool) -> () ! {bad} { if c { boom() } }`) is the
   same unit context it is one line higher: its then-block's raise is
   discarded, warned (W0601), and the `if`'s value `()` is what `g`'s
   `!()` takes as its ok value. So is the same `if` ending a closure
-  checked against `fn(…) -> () ! {…}`. Until s208 all four machines
+  checked against `fn(…) -> () ! {…}`. Until wolf-lang#559 all four machines
   handed that raise to the caller with no W0601 — except an else-if
   chain, which native and release already discarded while the checked
   machine and lupin raised — and it was the one place a raise left a
@@ -829,7 +968,7 @@ expected. This section is that clause; `send`'s row follows it in
 
 ## §8 Functions `[type.fn]`
 
-(Appended 2026-09-10, s148 — wolf-lang#284. Both machines check a
+(Appended 2026-09-10, wolf-lang#296 — wolf-lang#284. Both machines check a
 body's tail against the declared return type and refuse a `()` tail
 under `-> str` or `-> !int`, and no clause said so directly: the rule
 was read out of `[gram.expr.block]` — a block's value is its trailing
@@ -837,7 +976,7 @@ expression — together with `[gram.expr.tagident]`, a clause about tag
 resolution that names "a fallible function's tail" only inside its
 list of checked positions. wolf-interp#73 found the interpreter
 reading neither: it ran the body and exited with a status the program
-never wrote, and wollf wl10 measured the gap at 56 of 2,153 generated
+never wrote, and a corpus of generated programs measured the gap at 56 of 2,153 generated
 programs. The rule is written here so a witness can cite a clause that
 is about it.)
 
@@ -880,16 +1019,31 @@ is about it.)
   struct literal it is refused by name until that borrow story is
   written. Cost: one record allocation per capturing closure value, in
   the ambient region (`[abi.native.closure]`), its captures copied in.
+  **The copy is whole** (wolf-lang#1194): a capture rooted at the
+  caller's value — a `read` or `mut` parameter, or a binding that holds
+  a `read` parameter's value — whose type reaches heap storage is
+  copied as `copy` copies it, so the closure shares nothing with the
+  caller once it leaves the frame that built it. A capture of a value
+  the building frame owns keeps the copy of its words: the frame's end
+  leaves the closure its only holder. **A piece of a capture that the
+  closure answers is a copy too** (wolf-lang#1203): the answer, at the
+  tail or through a `return`, is copied whole as it is answered, so a
+  caller writing through it changes neither the closure's state nor the
+  value the closure was built from. Cost: one deep copy per such
+  capture each time the closure is created, and one per such answer
+  each time it is called.
   Witnesses: `typecheck/fn_value_capturing.lu` (chapter 4's program,
   verbatim), `typecheck/fn_value_captured_int.lu`,
-  `typecheck/fn_value_captured_var_write.lu` (`fail(E1002)`). (Ruled
-  2026-09-10, s150 — wolf-lang#300: c25 had ruled the pair stays in
+  `typecheck/fn_value_captured_var_write.lu` (`fail(E1002)`), and for
+  the whole copies `memory/closure_capture_own_value.lu` and
+  `memory/closure_capture_return.lu`. (Ruled
+  2026-09-10, wolf-lang#315 — wolf-lang#300: c25 had ruled the pair stays in
   its frame and c05/#117 deferred closures as values; the chapter that
-  teaches functions as values was the one the maintainer met it in.)
+  teaches functions as values was the one a reader met it in.)
 
 - `[type.fn.never]` **A function declared `-> never` never returns.**
-  *(s213 for wolf-lang#572; ruled A by the maintainer 2026-10-07,
-  ruling #50: `-> never`, over B `-> !` and C `#[noreturn]`.)*
+  *(`bc173bf` for wolf-lang#572; ruled A 2026-10-07:
+  `-> never`, over B `-> !` and C `#[noreturn]`.)*
   `never` is a built-in type name (`[type.byte]`'s kind of name, not a
   keyword: `[gram.inv.kw]`'s closed set is unchanged), written only as
   a function's return type — a body, a bodyless `extern "c" fn`
@@ -916,8 +1070,8 @@ is about it.)
 
 ## §8b Generic parameters `[type.generic]`
 
-(Appended 2026-09-15, s163 — wolf-lang#319, wolf-interp#84, wollf's
-sealed heldout wh-001. `[gram.item.fn]` gives `generic_param` its
+(Appended 2026-09-15, wolf-lang#399 — wolf-lang#319, wolf-interp#84, a
+sealed held-out program. `[gram.item.fn]` gives `generic_param` its
 production and stops there: nothing said how many types one `T` may
 stand for in one call, and both machines answered E0401 for a `Rect`
 and a `Square` passed as two `T`s on a rule written nowhere.)
@@ -949,7 +1103,7 @@ and a `Square` passed as two `T`s on a rule written nowhere.)
 
 ## §9 The error row as a value `[type.row]`
 
-(Appended 2026-09-10, s148 — wolf-lang#284, wolf-interp#81. A bare
+(Appended 2026-09-10, wolf-lang#296 — wolf-lang#284, wolf-interp#81. A bare
 `!T` in operator position was refused by both machines, and the rule
 was stated nowhere: it was inferred by inverting `[type.interp.union]`'s
 carve-out — an interpolation hole may *read* a `!T` without handling
@@ -976,10 +1130,10 @@ carrying a rule about operators. The rule is written here, beside
   a rule about position, of which the language has no other instance
   (`[type.unit.discard]` retired one at #276). **The cost, stated:**
   zero — a static refusal, with no instruction added to any accepted
-  program. Status at 0.2.14 (re-measured by s163): both machines
+  program. Status at 0.2.14 (re-measured by wolf-lang#399): both machines
   answer E0409 on either side and for both operator families, at the
   same span on all three witnesses (wolf `--checked` and lupin 0.1.36);
-  the s148 split — the compiler's E0401 with the row on the right,
+  the wolf-lang#296 split — the compiler's E0401 with the row on the right,
   lupin 0.1.31's E0401 for a comparison — is closed on both sides.
   **A member read is a read (o1, #879):** `r.len`, `r.field` and a
   method call `r.f(…)` on a `!T` are the same refusal, E0409 at the
@@ -994,6 +1148,31 @@ carrying a rule about operators. The rule is written here, beside
   `rows/negative/row_operand_rhs.lu`,
   `rows/negative/row_operand_member.lu`,
   `rows/negative/row_operand_method.lu`.
+- `[type.row.propagate]` **A `?` needs a fallible operand and a
+  result that can carry the error.** In `e?`, success gives the value
+  of the success half of `e`. Failure leaves the innermost function
+  or closure with that error. An `else` around a larger expression
+  does not catch this propagation (`[type.row.else]`).
+
+  If `e` has a plain type, `e?` is **E0603**. If `e` has an error row
+  but the function has a plain result (`-> T`, or `()` when the result
+  is omitted, `[type.fn.ret]`), `e?` is **E0604**. Report the whole
+  `e?` expression and name the function that cannot fail. Check this
+  before execution, even when the particular call would succeed.
+  Handle the error here with `e else fallback`, or give the function
+  a fallible result.
+
+  A private function with `-> !T` infers its row. A declared result
+  `-> T ! row` must admit the propagated tags with their payloads
+  (`[gram.item.fn]`, `[type.err.alias.transparent]`). A missing tag is
+  **E0602**; a disagreement about a tag's payload is **E0606**. A
+  declared empty row is still a row, not an omitted result.
+
+  A nested `fn` uses its own result, never an outer function's row.
+  A closure collects its own propagated errors (`[type.closure.return]`).
+  A `?` that would leave a function from its `defer` or `errdefer`
+  expression is **E0611**, before checking whether the function's row
+  could receive the error (`[type.row.defer]`).
 - `[type.row.else]` **An `else` handles its scrutinee's own row, and
   nothing else.** In `e else f` and `e else |p| f`, the handler runs
   when `e` itself yields an error of `e`'s row — a fallible call's
@@ -1011,13 +1190,11 @@ carrying a rule about operators. The rule is written here, beside
   tag its own pattern was never typed against. E0809's note ("an
   `else` handler runs for every error its operand can carry") says
   the same thing from the coverage side. (Ruled 2026-09-30, the
-  maintainer's #18 = A, s191 — wolf-lang#492. The checked machine's
+  maintainer's #18 = A, wolf-lang#500 — wolf-lang#492. The checked machine's
   `else` caught a propagating `?` from inside its scrutinee and bound
   the fallback; native, release and lupin 0.1.42 propagated. **The
   cost, stated:** zero on native and release, which already lower it
-  this way; one flag test on the checked machine. The rest of the
-  error vocabulary — `?`'s target in general, `errdefer` — stays in
-  the reserved `err` namespace's unwritten document.) Witnesses:
+  this way; one flag test on the checked machine.) Witnesses:
   `rows/else_try_call_arg.lu`, `rows/else_try_index.lu`,
   `rows/else_try_nested_else.lu`, `rows/else_try_handler.lu`,
   `rows/else_try_block.lu`, `rows/else_return_tag.lu`, and the
@@ -1038,7 +1215,7 @@ carrying a rule about operators. The rule is written here, beside
   a function to leave. A `?` inside a closure defined under the
   `defer` is that closure's own propagation (`[type.row.else]`'s
   reading of frames) and is not refused by this clause. (Ruled
-  2026-10-02, the maintainer's #19 = refused, s196 — wolf-lang#498.
+  2026-10-02: refused, wolf-lang#509 — wolf-lang#498.
   Before the ruling the machines parted three ways: native and release
   overflowed the compiler's stack lowering the shape, the checked
   machine ran the deferred `?` and dropped its error, lupin 0.1.42 made
@@ -1077,7 +1254,7 @@ carrying a rule about operators. The rule is written here, beside
   the top of an arm — are refused by name. The grammar is unchanged:
   `[gram.pat]` already spells a bare tag as `IDENT` and a tag with a
   payload as `path '(' pattern… ')'`. (Ruled 2026-10-02, the
-  maintainer's #21 "yes, as proposed", s197 — wolf-lang#497. Before
+  maintainer's #21 "yes, as proposed", wolf-lang#510 — wolf-lang#497. Before
   it, every wolfgang lane refused the form as unsupported and lupin
   0.1.42 ran it with no clause to say which was right. **The cost,
   stated:** zero on an accepted program beyond what `else |e| match
@@ -1094,33 +1271,33 @@ carrying a rule about operators. The rule is written here, beside
 This chapter deliberately does **not** write the full numeric tower
 (mixed integer-width arithmetic, a complete `Add`/`Mul` trait hierarchy
 beyond what literal adoption needs) nor the general narrowing integer
-cast's range-check question (s27's, still open — the wrapping row above
+cast's range-check question (still open — the wrapping row above
 is the value-preservation answer only for leaving the wrapping domain,
 and `[type.byte.cast]`'s truncation is the answer for ONE target, the
 octet) —
-D54 is the literal story, D56 the wrapping escape, and the cast's numeric
+the numeric ruling is the literal story, the wrapping ruling the wrapping escape, and the cast's numeric
 directions, no more. `char`'s method surface (classification,
 case-mapping, the checkable conversion) is std's tier over the
-primitive (D58), not this chapter's; so is `byte`'s (the `bytes`
-library over `List[byte]` — D72, wolf-std sc35; the language's own
+primitive, not this chapter's; so is `byte`'s (the `bytes`
+library over `List[byte]`, in wolf-std; the language's own
 byte producers and consumers — `str.bytes()`, `str_from_utf8`, the
-`fs_*`/`net_*` byte calls — speak `List[byte]` since s136, #231).
+`fs_*`/`net_*` byte calls — speak `List[byte]` since wolf-lang#236, #231).
 
 ## §10 The `Map` `[type.map]`
 
-(Appended 2026-09-11, s152 — wolf-lang#11, #154, ruled by the
+(Appended 2026-09-11, wolf-lang#324 — wolf-lang#11, #154, ruled by the
 maintainer. The count exercise in the book's chapter 5 carried a
 parallel `List` for one reason: no program could ask a `Map` whether
 a key was bound. std's `has`/`get`/`get_or`/`remove`/`tally` existed
 and executed on neither machine — their `[K: Eq]` bound dispatched
 nowhere — and an absent-key read answered `()`, the one unchecked,
-untyped read in the language. The maintainer's question, verbatim:
+untyped read in the language. A reader's question, verbatim:
 "is the sole purpose of the list to check and see if we've seen it
 already, because we have no apparent way of checking the existence of
 a key since `map[key] = blah` will create it? My gut instinct is I
 can pull the count exercise off with a map alone." They were right;
 this section and `[mem.map.absent]` are the answer. `Map` stays
-prelude-ambient and builtin-typed like `List` (D50: std-DEFINED once
+prelude-ambient and builtin-typed like `List` (std-DEFINED once
 generic data can carry it; this clause rules the KEY PROTOCOL that
 filing left open, not the home).)
 
@@ -1142,7 +1319,7 @@ filing left open, not the home).)
   elaborates unchecked — the golden rule — and each instantiation is
   checked where it spells its key. **`[K: Eq]` is satisfied by the
   four**: std.cmp's `impl Eq for int`, `bool` and `str` are ordinary
-  impls of an ordinary trait (`char`'s is wolf-std sc44's, filed with
+  impls of an ordinary trait (`char`'s is wolf-std#28's, filed with
   this clause), the bound dispatches through them, and so std.map's
   five key functions — `has`, `get`, `get_or`, `remove`, `tally` —
   execute on a `Map` keyed by any of the four, on both tiers
@@ -1154,11 +1331,20 @@ filing left open, not the home).)
   through a `mut` receiver and answers `V ! {none}` — the erased value,
   or the `none` row with the map unchanged, the read's shape
   (`[mem.map.absent]`) — and the remaining entries keep their order
-  (ruled by D50 on #11, landed 2026-09-15 as wolf-lang#344; **cost**:
+  (ruled on #11, landed 2026-09-15 as wolf-lang#344; **cost**:
   one scan to the key and a shift of the entries after it, nothing
   freed, on both tiers — `corpus/memory/map_remove.lu`); `m.pairs()` answers a fresh
   `List[(K, V)]` of every entry, which `for (k, v) in m.pairs()`
-  destructures. **Iteration order is unspecified and consistent**:
+  destructures. Each pair is a whole value (`[mem.model.value]`,
+  wolf-lang#1204): a value that reaches heap storage is copied into the
+  answer whole, as `copy` of the map copies it, so no write through the
+  answer reaches the map. **The cost, stated:** such a `pairs()` charges a
+  copy of every value in the ambient region, what `copy` of that value
+  charges; a flat value is the entry's bytes, copied as before. A `for`
+  over `m.pairs()` whose body never names `m` walks the map's own entries
+  and copies nothing (wolf-lang#972); a binding it lets out is copied by
+  the `for` binding's own rule (wolf-lang#1169). Witness:
+  `corpus/memory/map_pairs_answer_own_value.lu`. **Iteration order is unspecified and consistent**:
   `pairs()` reports one order for an unmodified map and promises
   nothing else — both machines answer insertion order at this pin,
   and a program that depends on it depends on an implementation.
@@ -1168,23 +1354,47 @@ filing left open, not the home).)
   `map_char_bool_keys.lu` (both tiers); `corpus/typecheck/map_struct_key.lu`
   (E0418). Cost stated: the interpreter's key set and its `Map` read
   (wolf-interp, filed with the clause); std.map's header and F-0011's
-  filed question (wolf-std sc44); the book's §5.2 and its tally
-  samples (wolf-book bs40).
+  filed question (wolf-std#28); the book's §5.2 and its tally
+  samples (wolf-book#34).
 
 ## §11 Operators through traits `[type.trait.op]`
 
-(Appended 2026-09-11, s155 — wolf-lang#5, the bridge, ruled by the
+(Appended 2026-09-11, wolf-lang#328 — wolf-lang#5, the bridge, ruled by the
 maintainer on reading chapter 5's `total[T]`. The compiler answered
 `xs[0] + 1` under a bare `T` with "no trait covers this operator yet
-(operator traits are a later sprint)", and the maintainer, hitting it
+(operator traits are a later sprint)", and a reader, hitting it
 as a learner, asked whether the sprint should be bumped up "now that
 we've encountered it in the wild — we want to attract people to the
 language with friendliness". This section is that sprint. Positions
 surveyed: Rust (operator traits with an output type — the checking,
 minus the wordiness), Go (type sets — the ergonomics, without a second
-kind of bound), Java (no path at all — the cautionary case). D49's
+kind of bound), Java (no path at all — the cautionary case). The operator bridge's
 riders stand: nothing is synthesized, and the primitive impls are the
 substrate.)
+
+- `[type.bool.logic]` **Logical operators are bool-only and short-circuit.**
+  `&&` and `||` take two `bool` operands and produce `bool`. Both operands
+  are statically checked, including a right operand that will not execute.
+  A unit value, an error union, or any other non-bool operand is E0409;
+  there is no truthiness, implicit row handling, or operator-trait dispatch.
+  The left operand executes exactly once, before any right operand:
+
+  | expression | right operand | result |
+  |---|---|---|
+  | `false && rhs` | not evaluated | `false` |
+  | `true && rhs` | evaluated once | the value of `rhs` |
+  | `true || rhs` | not evaluated | `true` |
+  | `false || rhs` | evaluated once | the value of `rhs` |
+
+  A skipped operand has no effects. Side effects in a bool-producing
+  operand are otherwise ordinary effects. Precedence remains
+  `[gram.expr.prec]`: `&&` binds tighter than `||`; `a && b() || c()` is
+  not a general if/else, because `c()` also runs when `b()` returns false.
+  For a unit-returning action, write `if cond then action()`; for its
+  negated-condition counterpart, write `if !cond then action()`. Fallible
+  actions still require ordinary row handling. Discard and tail checking
+  remain `[type.unit.discard]`; a trailing semicolon does not discard a
+  bool-valued tail expression.
 
 - `[type.trait.op]` **An operator dispatches through a trait when its
   left operand is a type parameter or a user type.** The table:
@@ -1214,7 +1424,7 @@ substrate.)
   type's own module (coherence already implies it: `Ordering`'s
   operators are `std.cmp`'s), else the `Add` declared by a module this
   file imports, which is what "bring `Add` into scope" means to a
-  reader who wrote `use std.ops` (s156, wolf-lang#336 — the lookup was
+  reader who wrote `use std.ops` (wolf-lang#350, wolf-lang#336 — the lookup was
   bare-name only, and since `use std.cmp` binds `cmp` and nothing else,
   importing a library's type was the very thing that made its operators
   undispatchable: every user type any library publishes had operators
@@ -1239,7 +1449,7 @@ substrate.)
   wait on a stated need. The right operand is checked against the
   left's type; a literal adopts it (`m + 1` on a `Money` is the
   ordinary mismatch, since `1` is not a `Money`). **Nothing is
-  synthesized** (D49): a struct or enum without `impl Eq` does not
+  synthesized**: a struct or enum without `impl Eq` does not
   compare, structurally or otherwise. Compound assignment (`a += b`)
   on a user type is not ruled here and refuses as it did (E0409).
   **On primitives the traits' impls are the same operations**: std's
@@ -1255,11 +1465,11 @@ substrate.)
   `<=>`), all four on both tiers; `golden_arith.lu` and
   `golden_eq.lu` (the bare `T`), `op_missing_impl.lu` (E0502),
   `op_hetero_add.lu` (E0514), `op_eq_no_trait.lu` (E0301),
-  `op_eq_imported.lu`'s pair (the reachable trait, s156). Cost
+  `op_eq_imported.lu`'s pair (the reachable trait, wolf-lang#350). Cost
   stated: the interpreter's operator dispatch on a struct and its
   alias-form parse (wolf-interp, filed with the clause); std.ops's
-  five traits, `Neg`, and the primitive impls (wolf-std sc44); the
-  book's §5.3 transcript and §5.5 boundary sentence (wolf-book bs41).
+  five traits, `Neg`, and the primitive impls (wolf-std#28); the
+  book's §5.3 transcript and §5.5 boundary sentence (wolf-book#36).
 
 - `[type.trait.op.alias]` **`trait Num = Add + Sub + Mul + Div + Rem +
   Eq + Ord` is an alias bound.** The `=` form of `trait_item`
@@ -1280,14 +1490,14 @@ substrate.)
 
 ## §12 The list literal `[type.list.lit]`
 
-(s158, wolf-lang#154 / BACKLOG B23. The grammar half is
+(wolf-lang#357, wolf-lang#154 / BACKLOG B23. The grammar half is
 `[gram.expr.list]`; this is the typing half.)
 
 - `[type.list.lit.elem]` **The element type unifies across the
   elements, left to right.** `[1, 2, 3]` is `List[i32]` — its
   elements are bare `{integer}` literals and default exactly as
   `[type.numlit.default]` says, `i32` when nothing in the body decides
-  otherwise (corrected 2026-09-21 by s175 for wolf-lang#347's third
+  otherwise (corrected 2026-09-21 by wolf-lang#440 for wolf-lang#347's third
   clause: this sentence said `List[int]` while the defaulting rule
   and both compiler tiers say `i32`; measured at trunk `2f8deb7f` and
   at 0.2.15, `let xs = [1, 2, 3]` then `let n: i32 = xs[0]` runs on
@@ -1337,7 +1547,7 @@ substrate.)
 
 ### The list's storage `[type.list.storage]`
 
-(s255, wolf-lang#844 and #821 — aspen's walk paying per-element growth
+(wolf-lang#859, wolf-lang#844 and #821 — aspen's walk paying per-element growth
 for a count it already knew, and yew's grapheme index holding 670 KB an
 edit because a `List` field replaced by assignment keeps its old buffer
 until the value's region ends, `[mem.region.intra.2]`: there is no
@@ -1349,7 +1559,7 @@ are that pattern, named.)
 - `[type.list.reserve]` **`xs.reserve(n)`** (`mut` receiver, `n: int`,
   unit-valued) grows the list's capacity to at least `n` elements, in
   the list's OWN region — the one its header remembers and its growth
-  uses (`[mem.region.create.3]`, s76) — leaving the length and every
+  uses (`[mem.region.create.3]`, `fa1ede7`) — leaving the length and every
   element as they were; a capacity already at or past `n` (a zero or
   negative `n` included, and an `n` under the length) is a no-op. After
   `reserve(n)`, `n` pushes grow nothing on the native tiers: one
@@ -1378,7 +1588,7 @@ are that pattern, named.)
 
 ## §13 The range type `[type.range]`
 
-(s158, wolf-lang#24 / BACKLOG B19 — ruled 2026-09-11. `range` was the
+(wolf-lang#357, wolf-lang#24 / BACKLOG B19 — ruled 2026-09-11. `range` was the
 one type the compiler could build a value of and not name.)
 
 - `[type.range.name]` **`range[int]` and `range[char]` are types**,
@@ -1411,7 +1621,7 @@ one type the compiler could build a value of and not name.)
   tests and not in the corpus (which records verdicts, and there is no
   verdict for "the language does not spell this"). (The refusal is not
   new: the reference implementation has refused range values outside
-  `for` headers since D25; the clause writes the boundary down and
+  `for` headers since early on; the clause writes the boundary down and
   moves the supported side of it into the language.)
 - `[type.range.accessor]` **`start` and `end` read the endpoints**,
   as properties, spelled without parentheses the way `xs.len` is —
@@ -1428,13 +1638,13 @@ one type the compiler could build a value of and not name.)
   built, and nothing anywhere else — `start`, `end` and every loop
   over a value read two words, and a `for` over a range header never
   builds a value at all (`[type.range.value]`), so its bound is the
-  loop's own arithmetic, unchanged. (Corrected 2026-09-15 by s163,
+  loop's own arithmetic, unchanged. (Corrected 2026-09-15 by wolf-lang#399,
   wolf-lang#383: this clause said the reference interpreter had
   normalized at construction since its first range arm. It had not —
-  measured at lupin 0.1.36 (`6e94436`) by wolf-interp is49, `..=` was
+  measured at lupin 0.1.36 (`6e94436`) by wolf-interp#113, `..=` was
   carried as a flag to the `for` loop and the bound computed there on
   unchecked `i128`, so `0..=int.MAX` as a value neither trapped nor
-  normalized. The machines agree because is49 mirrored this clause,
+  normalized. The machines agree because wolf-interp#113 mirrored this clause,
   not by construction.)
 - `[type.range.value]` A range passes as a parameter, returns, binds,
   and iterates; `for` is **unchanged** in every way
@@ -1452,7 +1662,7 @@ one type the compiler could build a value of and not name.)
 
 ## §14 Error-set aliases `[type.err.alias]`
 
-(s158, wolf-lang#36 / BACKLOG B20 — ruled 2026-09-11 on s155's alias
+(wolf-lang#357, wolf-lang#36 / BACKLOG B20 — ruled 2026-09-11 on wolf-lang#328's alias
 precedent, `[type.trait.op.alias]`. The item grammar is
 `[gram.item.error]`.)
 
@@ -1460,7 +1670,7 @@ precedent, `[type.trait.op.alias]`. The item grammar is
   type.** `error IoErrors = {none, parse, io}` makes `T ! IoErrors`
   and `T ! {none, parse, io}` **the same type**, interchangeable in
   both directions, with no conversion between them and no coarsening
-  function anywhere. This is argued from D30 and not a preference:
+  function anywhere. This is argued from the error design and not a preference:
   rows are structural and `?` propagates by width subtyping, so a
   nominal error set would create a second way for two rows to be the
   same and a cast between them. The alias has no identity a program
@@ -1478,7 +1688,18 @@ precedent, `[type.trait.op.alias]`. The item grammar is
   rule, which this clause reuses rather than restates: an alias is one
   more layer, and layers flatten. An alias entry carries no payload
   (`{IoErrors(int)}` is E0601): the alias already names what its tags
-  carry.
+  carry. (Amended 2026-11-08, wolf-lang#1065.) The union does not
+  depend on order: `{A, x}`, `{x, A}`, and `{A, B}` where both bring `x`
+  are one row with one `x`. A payload that disagrees is E0609 at the
+  row's own spelling of the tag when one of the two sources is the
+  row's own (`{A, Bad(str)}` with `error A = {Bad(int)}`, in either
+  order), and at the later alias entry when two aliases disagree. Only
+  the entries a row spells itself are held to naming a tag once
+  (`[gram.type.row.dup]`). The compiler used to check a later spelling
+  against the tags an earlier alias had brought, so `{A, x}` was E0601
+  where `{x, A}` merged. Files: `rows/error_alias_union_own_after.lu`,
+  `rows/negative/error_alias_union_own_after_payload.lu`,
+  `rows/negative/error_alias_union_two_aliases_payload.lu`.
 - `[type.err.alias.qualified]` **The qualified spelling of an alias is
   the alias.** A row entry's path resolves exactly as a type path
   does: a bare name is this module's alias or one this file bound with
@@ -1489,7 +1710,7 @@ precedent, `[type.trait.op.alias]`. The item grammar is
   both directions" holds across a module boundary exactly as it holds
   inside one. A private alias named from another module is E0304, the
   resolver's own refusal for a private member, never a silent row.
-  Ruled 2026-09-21 (s175, wolf-lang#434, wolf-std F-0138): at 0.2.15
+  Ruled 2026-09-21 (wolf-lang#440, wolf-lang#434, wolf-std F-0138): at 0.2.15
   the qualified spelling was accepted and contributed no tags, so `?`
   under it was E0602 listing exactly the alias's three tags — the
   worst of the three readings the filing named, and the reason
@@ -1504,6 +1725,20 @@ precedent, `[type.trait.op.alias]`. The item grammar is
   associated-type bindings. `error A = {B}` with `error B = {A}` is
   one diagnostic naming the loop, not a hang and not a report per
   member. An alias may name an alias to any depth that terminates.
+  (Amended 2026-11-08, wolf-lang#1064.) The report does not wait for a
+  use: an alias is checked where it is declared, as every item is, so
+  `error E = {E}` is E0610 at the inner `E` whether or not any row
+  names `E`, and an unused `error A = {B}` with `error B = {A}` is one
+  E0610 too. The aliases are checked in declaration order, and a loop
+  is reported at the entry that closes it: `A` inside `B`'s row, when
+  `A` is declared first. The same check reads the rest of the alias's
+  own row there (a tag it spells twice is E0601, and two of its layers
+  that disagree on a tag's payload are E0609), so a library cannot
+  ship an alias that fails only in its users' builds, and a row that
+  names the alias reports none of it again. Files:
+  `rows/negative/error_alias_cycle_unused.lu`,
+  `rows/negative/error_alias_cycle_pair_unused.lu`,
+  `rows/negative/error_alias_own_dup_unused.lu`.
 - `[type.err.alias.diag]` **Diagnostics expand the alias and keep
   naming tags.** The missing-tag report that names exactly which tags
   a handler does not cover is the best thing rows have, and an alias
@@ -1520,7 +1755,7 @@ precedent, `[type.trait.op.alias]`. The item grammar is
 
 ## §15 Methods on std data `[type.method]`
 
-(s166, wolf-lang#390 — ruled by the maintainer 2026-09-15, option 1:
+(wolf-lang#409, wolf-lang#390 — ruled 2026-09-15, option 1:
 `par` stays, and the combinators come first because `par` is one.
 Until this section both machines refused every method on `List`,
 `Map` or `str` that was not a builtin: the compiler with "cannot
@@ -1558,18 +1793,19 @@ reaches them. wolf-lang#154 is the book's filing of the same gap.)
   module, in order, stopping at the first step that finds `name`:
   (1) the language's builtin methods on the type (`push`, `pop`,
   `get`, `first`, `last`, `is_empty`, `count`, `clear`, `reserve`,
-  `reset` on `List` — the last two `[type.list.storage]`, s255;
+  `reset` on `List` — the last two `[type.list.storage]`, wolf-lang#859;
+  `copy_within` on `List`, `[mem.list.copy-within]`;
   `pairs`, `is_empty`, `clear` on `Map`; the `[mem.str]` family on
   `str`; `par`, `[conc.task.par]`); (2) the home module's method
   candidates named `name`; (3) trait methods from traits in scope,
-  D27's second step, unchanged. At step (2) the call is **the free
+  the inference ruling's second step, unchanged. At step (2) the call is **the free
   call**: the receiver is the first argument, checked against the first
   parameter with the candidate's generics fresh, then `args` against the
   rest — the same instantiation, the same dispatch record, the same
   instance and the same code as `list.any(xs, p)` written out, so the
   two spellings are one call and no program can tell them apart
   (every machine: the checked machine refused the method spelling by
-  name until s237, wolf-lang#745, and ran the free one; it now runs
+  name until wolf-lang#748, wolf-lang#745, and ran the free one; it now runs
   both through one path, `home_method_lanes`). The
   receiver's mode is spelled, as on every method (X1): a candidate whose
   first parameter is `mut` is called `(mut xs).sort_by(less)`, and a
@@ -1586,8 +1822,13 @@ reaches them. wolf-lang#154 is the book's filing of the same gap.)
   the std function answers the qualified one, and the two agree —
   std's obligation, not the resolver's. Wrong arity at step (2) is
   E0402 counted against the written arguments, the receiver excluded.
-  A method on a receiver with no home module that no step finds is the
-  refusal it was.
+  If the receiver names a function and ordinary method lookup finds no
+  method, the call is **E0403** at the method name. An imported function
+  is not a module: after `use std.time.local`, `local.local(0)` attempts
+  to call a method on the function. Point to the declaration as well as
+  the call, and show how to call the function directly or through its
+  module (`[gram.item.use]`). This does not change the refusal for other
+  receivers with no home module and no matching method.
 
   Why receiver-typed resolution and not an inherent-method table. (a)
   **One body.** A table in the compiler and another in the interpreter
@@ -1596,15 +1837,15 @@ reaches them. wolf-lang#154 is the book's filing of the same gap.)
   what two agreeing copies of an unwritten rule do on the next input.
   Resolution to the function makes `xs.any(p)` and `list.any(xs, p)`
   the same call by construction, not by review. (b) **It is where the
-  types are going.** D50 makes `List` and `Map` std-DEFINED once
+  types are going.** The collections ruling makes `List` and `Map` std-DEFINED once
   generic data can carry them, and a std-defined type's methods live in
   its own module — so the home module is already the place the method
-  set will be, and this clause moves no function when D50 lands. (c)
+  set will be, and this clause moves no function when that ruling lands. (c)
   **Coherence.** Only the home module is searched. Weighed and
   rejected: uniform call syntax over every module in scope (D-style
   UFCS), under which `xs.frob()` would mean different functions in two
   files that import differently — the method set of `List[int]` would
-  be a property of the importer, which is what D27's fixed order and
+  be a property of the importer, which is what the inference ruling's fixed order and
   its "no fallback chains" exist to prevent. Here the set is a function
   of the std revision alone, which is also what lets lupin mirror it
   and the book print it. A program that wants its own method on a
@@ -1615,7 +1856,7 @@ reaches them. wolf-lang#154 is the book's filing of the same gap.)
   configured std (`--std-root`, then `WOLF_STD`, then a `std` path
   dependency in `wolf.pkg`), or, with none configured, the default — a
   `std` directory beside the `wolf` binary, where the release archive
-  ships wolf-std at a pinned commit (ruling #29) — for a hosted target
+  ships wolf-std at a pinned commit — for a hosted target
   only: a freestanding build (`[abi.target.none]`) reads no default,
   since the shipped std is the hosted library. With no std root at
   all (a build from source with nothing configured), a call that
@@ -1634,7 +1875,7 @@ reaches them. wolf-lang#154 is the book's filing of the same gap.)
 - `[type.method.take]` **`take` is the ownership verb, and is never a
   method name** (wolf-lang#154's naming window, closed here). `take` is
   a reserved word (E0008 at every name position: no std function can
-  be called `take`, which wolf-std measured on both machines at sc44),
+  be called `take`, which wolf-std measured on both machines at wolf-std#28),
   and the combinator it would have named is already the language's:
   the first `n` elements are the slice `xs[..n]` (`[mem.list.slice]`),
   which faults `bounds` when `n > xs.len`, and the clamped prefix is
@@ -1652,8 +1893,8 @@ reaches them. wolf-lang#154 is the book's filing of the same gap.)
 
 ## §16 The combinators `[type.comb]`
 
-(s166, wolf-lang#390 and #154's combinator row. The book's chapter 5
-has promised `totals.pairs().sorted_by(…)` since bs00, and
+(wolf-lang#409, wolf-lang#390 and #154's combinator row. The book's chapter 5
+has promised `totals.pairs().sorted_by(…)` since early on, and
 `corpus/wordcount.lu` — the canonical program — has spelled
 `sorted_by`, `take`, `merge` and `par` since reports/05, refused at
 `resolve` for as long as it has existed.)
@@ -1673,7 +1914,7 @@ has promised `totals.pairs().sorted_by(…)` since bs00, and
 
 - `[type.comb.set]` **The set.** Every row is a `std.list` function
   (a `std.range` one for `collect`) called by `[type.method.resolve]`
-  step (2) — sc50 (wolf-std) writes them — except `par`, which is the
+  step (2) — wolf-std#43 (wolf-std) writes them — except `par`, which is the
   language's. `f`, `keep`, `step`, `less` are fn values
   (`[type.fn.value]`): a named function, or a closure, capturing or not.
 
@@ -1691,7 +1932,7 @@ has promised `totals.pairs().sorted_by(…)` since bs00, and
   | `collect` | `collect[T](r: range[T]) -> List[T]` (`T` is `int` or `char`, `[type.range.name]`) | none; traps as the range's `for` does | one fresh `List` of the range's length |
   | `par` | `xs.par(f)`, `f: fn(T) -> U` or `fn(T) -> U ! E` | `E`, when `f` has one | `[conc.task.par]` |
 
-  **What a combinator copies** (stated 2026-09-15 with s165's
+  **What a combinator copies** (stated 2026-09-15 with wolf-lang#401's
   `[mem.tier0.move.3]` and `[mem.tier0.mode.read]`, and wolf-lang#384,
   #366 and #385's ruling). The receiver is `read`, so a combinator never
   hands the caller's own value on: `fold`'s accumulator starts as the
@@ -1699,7 +1940,7 @@ has promised `totals.pairs().sorted_by(…)` since bs00, and
   init`). The elements `filter`, `sorted_by`, `sorted`, `enumerate` and
   `zip` keep are `push`ed into a fresh `List`, and **`push` copies a
   non-`Copy` element** (wolf-lang#385, ruled 2026-09-15; `push(take x)`
-  is the move, and s167 implements both) — so each of those combinators
+  is the move, and wolf-lang#410 implements both) — so each of those combinators
   pays one copy per element it keeps, and `map`, whose pushed value is
   `f`'s own temporary, spells `take` and pays nothing, as does
   `enumerate` for the pair it builds. **Every such copy is deep**: one
@@ -1714,7 +1955,7 @@ has promised `totals.pairs().sorted_by(…)` since bs00, and
   **The relation is `bool`-shaped.** `sort_by` takes `less(a, b)`, read
   "`a` goes before `b`", and a stable sort keeps equal elements in
   input order: `std.list`'s callable tier has been bool-shaped since
-  sc13, `[type.trait.op]` reads `<` as exactly that question, and
+  early on, `[type.trait.op]` reads `<` as exactly that question, and
   measured at this revision on both native tiers neither `a <=> b` on
   `int` ("this operator in WIR lowering") nor a merge that tests an
   `Ordering` (`std.sort.sorted_by`: "an enum or row test inside a
@@ -1733,7 +1974,7 @@ has promised `totals.pairs().sorted_by(…)` since bs00, and
 
 - `[type.comb.builtin]` **`par` is the only builtin, and why.** Every
   other row is writable in wolf over `for`, `push` and a fn value, and
-  so it is std's (sc50), with lupin free to run std's body or its own
+  so it is std's (wolf-std#43), with lupin free to run std's body or its own
   equivalent. `par` is not writable in wolf, for three reasons that are
   each sufficient: its chunk count is the runtime's scheduling decision,
   which `[conc.det.flow]` forbids std to make; its tasks read one
@@ -1743,3 +1984,89 @@ has promised `totals.pairs().sorted_by(…)` since bs00, and
   does not pay; and its capture check is spawn's applied to a closure
   that runs in several tasks. So `par` is a builtin method on `List[T]`,
   found at `[type.method.resolve]` step (1), and needs no std root.
+
+## §17 Recursive types `[type.rec]`
+
+(2026-11-08, wolf-lang#1062, the second case.)
+
+- `[type.rec]` **A type may contain itself only through storage that is
+  not inline.** A struct's fields, an enum's payloads and a tuple's
+  elements are laid out inline (`[abi.native.enum]`: an enum value is
+  its variant tag, then its payload slots), and so are the ok type and
+  the tag payloads of an error union, `wrapping[T]`, a `distinct`
+  type's base and a range type. A type that reaches itself through
+  those alone would be a value with no finite size, so a cycle among
+  them is **E0404** ("this would be an infinite type"), once per cycle,
+  the cycle named in full. Types are checked where they are declared,
+  used or not, in declaration order, and a cycle is reported at the
+  member through which its first-declared type reaches itself: `enum L
+  { Nil, Cons(int, L) }` is E0404 at `Cons`, and `struct N { v: int,
+  next: L }` with `enum L { Nil, More(N) }` is one E0404, at `next`. A generic struct or enum is walked at its arguments: with
+  `struct Box[T] { v: T }`, `Box[L]` holds an `L` inline, while `struct
+  Bag[T] { items: List[T] }` holds its `T` elsewhere. `List[T]`,
+  `Map[K, V]`, `Pool[T]`, `handle T`, `weak T`, raw pointers, channels,
+  mutexes and function types are not inline, so `enum Value { …,
+  Arr(List[Value]) }` is legal, and that is how recursion is written.
+  `shared T` is not a way out either: a strong cycle through it is
+  E1006 (`[mem.shared.rc.2]`). A recursion that only grows its
+  arguments (`L[T]` holding `L[(T, T)]`) never repeats one type, and the
+  check does not report it. The check ends for every program: it follows
+  a fixed depth of inline members, and it does not expand an instance
+  whose arguments have grown from an earlier instance of the same type
+  (`L[(T, T)]` after `L[T]`), so a growing recursion costs it no more than
+  the spelling of the types. Before this clause the checked machine and the reference
+  interpreter ran a by-value recursive enum while native and release
+  refused it at `mem` as "cannot compile this yet", and every
+  implementation accepted an unused one. Files:
+  `typecheck/rec_by_value_enum.lu`, `typecheck/rec_by_value_tuple.lu`,
+  `typecheck/rec_by_value_mutual.lu`, `typecheck/rec_by_value_unused.lu`,
+  `typecheck/rec_by_value_generic.lu`,
+  `typecheck/rec_by_value_errunion.lu`,
+  `typecheck/rec_through_containers.lu`,
+  `typecheck/rec_grows_its_argument.lu`,
+  `typecheck/rec_grows_many_ways.lu`,
+  `typecheck/rec_growing_controls.lu`, with
+  `typecheck/enum_union_tree.lu` as the legal counterpart. (Corrected
+  2026-12-14 for wolf-lang#1081: the check followed a growing recursion
+  without end on every machine, used or not, where lupin 0.1.63 stops its
+  walk and runs the program; it now ends, and still reports nothing.)
+
+## §18 The prelude's `min` `[type.min]`
+
+(wolf-lang#1086, wolf-lang#708. The prelude has named `min` and `zip` since the
+early corpus, and no clause typed either: every compiled tier declined a
+program that called `min`, a W0304 taxed a module's own `zip`, and the
+reference interpreter ran `min` over any number of integers of any
+widths.)
+
+- `[type.min]` **`min(a, b)` answers the smaller of two values of one
+  integer type.** Both operands have one of the ten integer types
+  (`int`, `uint`, `i8` to `i64`, `u8` to `u64`), the same one, and the
+  answer has that type. A literal operand takes the other operand's
+  type as it does beside `<`, so `min(x, 300)` with `x: u8` is the
+  literal that does not fit (**E0415**). Another number of operands is
+  **E0402**; an operand outside the integers, or a second integer type,
+  is **E0401** at that operand. `byte`, `char`, the floats, `str` and
+  `wrapping[T]` have no `min` in the prelude: `<` orders each that
+  orders, and `if` picks one. The operands are evaluated once each,
+  left to right, and then compared as `<=` compares that type (signed
+  for a signed type, unsigned for an unsigned one), so `min(a, b)` is
+  `a` when the two are equal. It never traps. **The cost, stated:** one
+  compare and one select. `min` is an ordinary prelude name: a module's
+  own `fn min` wins it (`[conf.resolve.ambient]`) and draws W0304, and
+  `min` used as a value is the builtin-as-value refusal every builtin
+  function answers. The smallest of three is `min(min(a, b), c)`; a
+  variadic `min` and a generic `min[T: Ord]` are not this edition's.
+  Files: `typecheck/min_signed.lu`, `typecheck/min_unsigned.lu`,
+  `typecheck/min_evaluates_once.lu`, `typecheck/min_one_argument.lu`,
+  `typecheck/min_three_arguments.lu`, `typecheck/min_mixed_types.lu`,
+  `typecheck/min_str.lu`, `typecheck/min_literal_fit.lu`.
+
+- `[type.min.zip]` **The free `zip` has no meaning.** No clause gives
+  the prelude's `zip` one, and `std.list`'s method is the spelling:
+  `xs.zip(ys)` (`[type.comb.set]`) pairs two lists and stops at the
+  shorter. A program that calls the free `zip`, or uses it as a value,
+  is declined with that reason on every tier, as the reference
+  interpreter declines it. Because the name reaches nothing a program
+  can use, a module's own `fn zip` shadows nothing, and W0304 exempts
+  it (`wolf prelude` lists it so). File: `lints/zip_own.lu`.

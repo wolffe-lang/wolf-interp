@@ -1,0 +1,31 @@
+//! check: run(exit=0, stdout="1\n")
+//! phase: run
+//! conforms: type.fn.value, mem.model.value
+//! wolf-lang#1344 — `closure_capture_return.lu`'s answer from a fallible
+//! closure. A closure that answers a piece of its capture answers a copy
+//! of the closure's own state (`[type.fn.value]`), also when its answer
+//! is fallible: the ok value is copied where it is answered, so a write
+//! through it does not reach what the closure answers next. Through
+//! 0.2.46 every compiling machine printed `9` here; lupin prints `1`.
+
+fn check(n: int) -> int ! {neg} {
+    if n < 0 { return neg }
+    n
+}
+
+fn make(take rows: List[List[int]]) -> fn(int) -> List[int] ! {neg} {
+    fn(n: int) {
+        let _ = check(n)?
+        rows[0]
+    }
+}
+
+fn main() -> !int {
+    var source = [[1, 2]]
+    let step = make(take source)
+    var r = step(0) else |_| [0]
+    r[0] = 9
+    let again = step(0) else |_| [0]
+    print("{again[0]}")
+    0
+}

@@ -1,0 +1,11 @@
+//! check: fail(E0401)
+//! phase: resolve
+//! conforms: type.wrap.wide
+//!
+//! `u64_mul_wide` takes `wrapping[u64]` values (`[type.wrap.wide]`). A
+//! plain `u64` is another type and enters the family by a cast.
+
+fn main() {
+    let x: u64 = 3
+    print("{u64_mul_wide(x, 5).0}") // ERROR E0401: expected `wrapping[u64]`
+}

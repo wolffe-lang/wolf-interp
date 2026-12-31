@@ -1,0 +1,25 @@
+//! check: run(exit=0, stdout="1\n")
+//! phase: run
+//! conforms: type.fn.value, mem.model.value, mem.tier0.excl.1
+//! wolf-lang#1194 — the `return` spelling of `closure_capture_own_value.lu`'s
+//! `first`. A closure that answers a piece of its capture answers a copy
+//! of the closure's own state (`[type.fn.value]`), so a write through the
+//! answer reaches neither the closure nor the caller's list it was built
+//! from. Through 0.2.45 this spelling was E1002 on every compiling machine
+//! while its tail spelling ran and printed `9`; both answer lupin's `1`
+//! now: a refusal that becomes a defined result.
+
+fn first(xs: List[List[int]]) -> fn() -> List[int] {
+    fn() {
+        return xs[0]
+    }
+}
+
+fn main() -> !int {
+    var yss = [[1, 2]]
+    let f = first(yss)
+    var t = f()
+    t[0] = 9
+    print("{yss[0][0]}")
+    0
+}

@@ -1,0 +1,15 @@
+//! check: run(exit=trap(alloc-contract))
+//! phase: run
+//! conforms: mem.region.host, mem.region.cap.1
+//!
+//! A nonempty env_get result exceeds an active zero-byte region cap.
+
+fn main() -> !int {
+    env_set("PROBE_PAYLOAD", "env")?
+    var length = 0
+    region scratch(cap: 0) {
+        let value = env_get("PROBE_PAYLOAD")?
+        length = value.len
+    }
+    length
+}

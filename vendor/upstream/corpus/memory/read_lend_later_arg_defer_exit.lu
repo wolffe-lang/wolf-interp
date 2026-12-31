@@ -1,0 +1,47 @@
+//! check: run(exit=0, stdout="released 1\nloaded 6\nreleased 1\nloaded -1\n")
+//! phase: run
+//! conforms: mem.tier0.excl.4, mem.tier0.mode.read, mem.model.order
+//!
+//! A `defer` that claims a place runs at its scope's exit
+//! (`[mem.model.order]`). Here an earlier argument lends `reader` `read`
+//! and a later argument's `?` can leave the function before the call is
+//! entered: on that path the lend reaches no callee, and the deferred
+//! claim runs after control has left the call, so the program is clean
+//! and both paths run. The first cut of the wolf-lang#1275 rule refused
+//! it with E1002 at the deferred claim; 0.2.47 and lupin 0.1.64 ran both
+//! paths and printed this.
+
+struct Reader {
+    data: List[int],
+}
+
+fn release(mut reader: Reader) {
+    print("released {reader.data.len}")
+    reader.data = List[int]()
+}
+
+fn parse_oid(kind: str, id: str) -> int ! {parse} {
+    if kind.len == 0 then return parse
+    id.to_int()?
+}
+
+fn read_loaded(reader: Reader, n: int, limit: int) -> int ! {too_big} {
+    if n > limit then return too_big
+    reader.data.len + n
+}
+
+fn fetch(id: str) -> int ! {parse, too_big} {
+    var reader = Reader { data: List[int]() }
+    (mut reader.data).push(7)
+    defer release(mut reader)
+    let v = read_loaded(reader, parse_oid("sha1", id)?, 16777216)?
+    v
+}
+
+fn main() -> !int {
+    let a = fetch("5") else -1
+    print("loaded {a}")
+    let b = fetch("x") else -1
+    print("loaded {b}")
+    0
+}

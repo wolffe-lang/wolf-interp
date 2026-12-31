@@ -1,0 +1,29 @@
+//! check: run(exit=0, stdout="7 1 2\n")
+//! phase: run
+//! conforms: type.fn.value, mem.model.value
+//! wolf-lang#1344 — the control beside
+//! `closure_capture_fallible_answer.lu`: the error a fallible closure
+//! raises is answered as it is, and an ok value it reads without a
+//! write through it is the capture's. Both held before the ok value
+//! was copied, and still hold.
+
+fn check(n: int) -> int ! {neg} {
+    if n < 0 { return neg }
+    n
+}
+
+fn make(take rows: List[List[int]]) -> fn(int) -> List[int] ! {neg} {
+    fn(n: int) {
+        let _ = check(n)?
+        rows[0]
+    }
+}
+
+fn main() -> !int {
+    var source = [[1, 2]]
+    let step = make(take source)
+    let miss = step(-1) else |_| [7]
+    let hit = step(0) else |_| [0]
+    print("{miss[0]} {hit[0]} {hit[1]}")
+    0
+}

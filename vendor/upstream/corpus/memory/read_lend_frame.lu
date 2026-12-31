@@ -438,6 +438,19 @@ fn step_inline(mut b: Big) {
     b.f1 += n
 }
 
+#[consttime(public(b, f))]
+fn peek_across(b: Big, f: bool) -> int {
+    if f { b.f0 + b.f399 + b.items.len } else { b.f0 }
+}
+
+// The by-value argument is built before the `||` of the next argument,
+// so the call is two blocks after the loads.
+#[consttime(public(b))]
+fn step_across(mut b: Big) {
+    let n = peek_across(b, b.f3 >= 0 || b.f4 >= 0)
+    b.f1 += n
+}
+
 fn main() {
     var items = List[int]()
     (mut items).push(1)
@@ -847,7 +860,8 @@ fn main() {
     step_read(mut b)
     step_mut(mut b)
     step_inline(mut b)
-    assert(b.f1 == 1201)
+    step_across(mut b)
+    assert(b.f1 == 1601)
     assert(b.f2 == 3)
     print("read-lend-frame: ok")
 }

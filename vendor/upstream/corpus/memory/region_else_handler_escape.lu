@@ -1,0 +1,30 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! conforms: mem.region.escape, gram.pat.let
+//! wolf-lang#1334 — an `else |e|` handler's binding is the error's
+//! payload, so it carries the sites the payload may share or was built at
+//! (`[mem.region.escape]`): the payload of a row value allocated in a
+//! region block may not be stored into a binding declared outside it.
+//! Before this row every compiling machine let it out and read freed
+//! memory, where lupin traps `region-fault`.
+
+fn leak() -> List[int] {
+    var out = [0]
+    region r {
+        let t = [1, 2]
+        let o: int ! {Bad(List[int])} = Bad(t)
+        let n = o else |e| match e {
+            Bad(xs) => {
+                out = xs                        // ERROR E1010: `xs` is `t`, allocated in `r`
+                0
+            },
+        }
+    }
+    out
+}
+
+fn main() -> !int {
+    let v = leak()
+    print("{v[0]}")
+    0
+}

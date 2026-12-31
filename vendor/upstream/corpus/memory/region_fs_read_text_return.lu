@@ -1,0 +1,16 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! conforms: mem.region.escape, mem.region.create.3
+//!
+//! The language builtin's result is an allocation site even behind an
+//! error row; the published host ABI is not the call under test.
+
+fn read_value() -> str {
+    region scratch {
+        fs_read_text("probe-region.txt") else "?"
+    }
+}
+
+fn main() {
+    print_raw(read_value())
+}

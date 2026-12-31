@@ -1,0 +1,24 @@
+//! check: run(exit=trap(ub))
+//! phase: wir
+//! conforms: abi.c.import.own, mem.prov.region, mem.ub
+//!
+//! The other side of `c_block_outlives_region.lu`: `c.free` does end a
+//! block C's allocator returned, inside a region or not. The read below is
+//! `[mem.ub]` row P1, through the pointer the block was freed by; the
+//! compiled programs' behaviour is undefined, so `wir` is the deepest
+//! phase this header can promise.
+
+import c "stdlib.h"
+
+fn main() -> !int {
+    var out = 0
+    // # Safety: none: this row exists to read a freed block.
+    unsafe {
+        var p = c.calloc(16, 1) as *u8
+        region turn {
+            c.free(p)
+        }
+        out = p[0] as int
+    }
+    out
+}

@@ -1,0 +1,16 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! conforms: mem.region.escape, mem.region.create.3
+//!
+//! The result hidden behind env_get's error row is a materialized string
+//! and must not outlive the region where it is obtained.
+
+fn read_value() -> str {
+    region scratch {
+        env_get("PROBE_PAYLOAD") else "?"
+    }
+}
+
+fn main() {
+    print_raw(read_value())
+}

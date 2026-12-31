@@ -21,6 +21,34 @@ fn reader(b: Outer) -> int {
     if b.inner.flag { b.tag + b.inner.n + b.tail + b.inner.items.len } else { 0 }
 }
 
+// Every field eight bytes, so the stored and by-value layouts agree and
+// the release tier may lend the binding's own address.
+struct Flat { a: int, b: int, c: int, items: List[int] }
+
+#[consttime(public(x, f))]
+fn flat_if(x: Flat, f: bool) -> int {
+    if f { x.a + x.b + x.c + x.items.len } else { 0 }
+}
+
+// The by-value argument is built before the `||` of the next argument,
+// so each call is in a later block than its loads. A write between two
+// calls is seen by the second, and a write after a call in a loop by the
+// next turn's call, never by the call before it.
+#[consttime(public(x))]
+fn across(mut x: Flat) {
+    assert(flat_if(x, x.a > 5 || x.c > 0) == 7)
+    x.c = 10
+    assert(flat_if(x, x.a > 5 || x.c > 0) == 14)
+    var i = 0
+    var sum = 0
+    while i < 3 {
+        sum += flat_if(x, i > 5 || x.c > 0)
+        x.a += 100
+        i += 1
+    }
+    assert(sum == 14 + 114 + 214)
+}
+
 #[consttime(public(b))]
 fn run(mut b: Outer) {
     assert(rebound(b) == 161)
@@ -36,6 +64,11 @@ fn main() {
     (mut xs).push(5)
     var b = Outer { tag: 1, inner: Inner { flag: true, n: 2, items: xs }, tail: 3 }
     run(mut b)
+    var ys = List[int]()
+    (mut ys).push(1)
+    var x = Flat { a: 1, b: 2, c: 3, items: ys }
+    across(mut x)
+    assert(x.a == 301)
     assert(b.inner.n == 4)
     assert(b.inner.items.len == 1)
     print("read-lend-values: ok")

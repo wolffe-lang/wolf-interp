@@ -1,0 +1,11 @@
+//! check: fail(E0401)
+//! phase: resolve
+//! conforms: type.wrap.wide
+//!
+//! `u64_mul_wide` is unsigned (`[type.wrap.wide]`): a `wrapping[i64]` is
+//! another type, never read as its bits.
+
+fn main() {
+    let x: wrapping[i64] = -3
+    print("{u64_mul_wide(5, x).0}") // ERROR E0401: expected `wrapping[u64]`
+}

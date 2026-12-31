@@ -1,0 +1,37 @@
+//! check: run(exit=0, stdout="0 2\n")
+//! phase: run
+//! conforms: gram.pat.nullary.scope, gram.pat.nullary, mem.tier0.move.2
+//! A nullary pattern binds nothing (`[gram.pat.nullary.scope]`), so it
+//! moves nothing out of the scrutinee, and the arm may still read it: a
+//! payload-less variant (`Empty => size(p)`), and a wildcard payload
+//! beside it (`Full(_) => size(q)`). Before this row the memory checker
+//! bound the arm's bare `Empty` as a local that took the scrutinee, so
+//! the first read was E1001 on every compiling machine, where lupin
+//! answers the header.
+
+enum Pick {
+    Empty,
+    Full(List[int]),
+}
+
+fn size(p: Pick) -> int {
+    match p {
+        Empty => 0,
+        Full(xs) => xs.len,
+    }
+}
+
+fn main() -> int {
+    let p = Pick.Empty
+    let n = match p {
+        Empty => size(p),
+        Full(xs) => xs.len,
+    }
+    let q = Pick.Full([1, 2])
+    let m = match q {
+        Empty => 0,
+        Full(_) => size(q),
+    }
+    print("{n} {m}")
+    0
+}

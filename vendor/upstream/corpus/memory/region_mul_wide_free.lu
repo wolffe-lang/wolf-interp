@@ -1,0 +1,32 @@
+//! check: run(exit=0, stdout="true true true\n")
+//! phase: run
+//! conforms: type.wrap.wide, mem.region.account.1, mem.region.account.2
+//!
+//! `u64_mul_wide` allocates nothing (`[type.wrap.wide]`): ten thousand
+//! products, taken apart, kept whole and handed through a function, leave
+//! the region they are asked in at the bytes it had before them, and the
+//! program at the bytes it had. A `str` built in the same region shows that
+//! the ledger is read.
+
+fn pair_of(a: wrapping[u64], b: wrapping[u64]) -> (wrapping[u64], wrapping[u64]) {
+    u64_mul_wide(a, b)
+}
+
+fn main() {
+    let live = live_region_bytes()
+    var still = false
+    var counted = false
+    region work {
+        let before = region_bytes(work)
+        var s: wrapping[u64] = 11400714819323198485
+        for _ in 0..10000 {
+            let (low, high) = u64_mul_wide(s, 14029467366897019727)
+            let whole = pair_of(low, high)
+            s = low ^ high ^ whole.0 ^ whole.1 | 1
+        }
+        still = region_bytes(work) == before && s != 0
+        let text = "{s}"
+        counted = region_bytes(work) > before && text.len > 0
+    }
+    print("{still} {counted} {live_region_bytes() == live}")
+}

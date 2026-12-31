@@ -1,0 +1,33 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.excl.4, mem.model.order
+//!
+//! A `defer` written inside a later argument's own block runs when that
+//! block closes: inside the argument, after an earlier argument's `read`
+//! lend began. So its claim of the lent place is the argument's own, and
+//! it is refused as a direct claim is. Compare
+//! `read_lend_later_arg_defer_exit.lu`, where the `defer` belongs to the
+//! scope around the call and runs only after control has left the call.
+//! lupin traps this program `exclusivity`.
+
+struct Reader {
+    data: List[int],
+}
+
+fn release(mut reader: Reader) {
+    reader.data = List[int]()
+}
+
+fn read_loaded(reader: Reader, n: int) -> int {
+    reader.data.len + n
+}
+
+fn main() -> !int {
+    var reader = Reader { data: [7] }
+    let v = read_loaded(reader, {
+        defer release(mut reader)  // ERROR E1002: reader claimed while lent to read_loaded
+        5
+    })
+    print("{v}")
+    0
+}

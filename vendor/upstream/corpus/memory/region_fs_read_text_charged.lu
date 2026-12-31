@@ -1,0 +1,24 @@
+//! check: run(exit=0, stdout="charged true | reclaimed true | got true")
+//! phase: run
+//! conforms: mem.region.account.1, mem.region.account.2, mem.region.create.3
+//!
+//! A successful language-level fs_read_text belongs to the active
+//! region. The scratch file is separate from the region being measured.
+
+fn main() -> !int {
+    let path = "target/host-text-region-charged.tmp"
+    fs_write_text(path, "region probe")?
+    let before = live_region_bytes()
+    var charged = false
+    var got = false
+    region scratch {
+        let empty = region_bytes(scratch)
+        let value = fs_read_text(path)?
+        charged = region_bytes(scratch) > empty
+        got = value == "region probe"
+    }
+    let reclaimed = live_region_bytes() == before
+    fs_remove(path)?
+    print_raw("charged {charged} | reclaimed {reclaimed} | got {got}")
+    0
+}

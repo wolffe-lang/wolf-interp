@@ -1,0 +1,23 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: conc.chan.move, conc.proc.join, mem.region.freeze.2, mem.region.root, mem.region.account.1
+//! Send a closed region on its own. The reader gets the region and
+//! its allocation charge, not a way to look up the list by name.
+
+fn give(out: channel[region]) -> !int {
+    let r = region()
+    in r {
+        var xs = List[byte]()
+        (mut xs).push(255 as byte)
+    }
+    out.send(move r)?
+    0
+}
+
+fn main() -> !int {
+    let out = channel[region](1)
+    let p = spawn proc give(out)
+    let rc = p.join() else |_| { return 1 }
+    let got = out.recv() else |_| { return 2 }
+    if region_bytes(got) > 0 { rc } else { 3 }
+}

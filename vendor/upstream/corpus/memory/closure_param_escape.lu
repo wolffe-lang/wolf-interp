@@ -1,0 +1,40 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1, gram.expr.closure
+//! wolf-lang#1197 — a closure parameter written without a mode is `read`
+//! (`[gram.expr.closure]`: `param_mode? IDENT`), as a function's is, so it
+//! and its pieces are lent (`[mem.tier0.mode.read]`): answering one hands
+//! the caller a second live path to its own value. A declared function
+//! and a nested `fn` were already refused (`read_param_return.lu`,
+//! `nested_fn_read_param_return.lu`). Before this row a closure was not,
+//! and every machine ran these clean: a caller that wrote through the
+//! answer changed its own list (`9`, where lupin, which copies at the
+//! crossing, answers `1`: the conservatism `read_param_return.lu`
+//! records). Here the answer leaves through the closure's tail: called
+//! through a parameter of fn type or directly, from a binding that holds
+//! the piece, and through a generic's identity. The `return` spelling is
+//! `closure_param_escape_return.lu`. The fix is `copy` at the piece:
+//! `fn(v) copy v[0]`.
+
+fn via(xs: List[List[int]], f: fn(List[List[int]]) -> List[int]) -> List[int] {
+    f(xs)
+}
+
+fn apply[T](x: T, f: fn(T) -> T) -> T {
+    f(x)
+}
+
+fn main() -> !int {
+    var yss = [[1, 2]]
+    var t = via(yss, fn(v) v[0])                // ERROR E1002: `v[0]` is a piece of `v`
+    let first = fn(v: List[List[int]]) v[0]     // ERROR E1002: called directly, the same
+    let held = fn(v: List[List[int]]) {
+        let a = v[0]
+        a                                       // ERROR E1002: `a` holds `v`'s piece
+    }
+    var xs = [1, 2]
+    var w = apply(xs, fn(v) v)                  // ERROR E1002: the identity answers the argument itself
+    t[0] = 9
+    print("t={t[0]} yss={yss[0][0]} {first(yss).len} {held(yss).len} {w.len}")
+    0
+}

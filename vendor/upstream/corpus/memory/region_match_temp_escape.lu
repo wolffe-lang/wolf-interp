@@ -1,0 +1,50 @@
+//! check: fail(E1010)
+//! phase: typecheck
+//! conforms: mem.region.escape, mem.model.alloc
+//! wolf-lang#1334 — a value allocated in a region block may not outlive
+//! the block (`[mem.region.escape]`), and a `match` arm's binding over a
+//! value that is not a place carries that value's allocation sites, as a
+//! `let` pattern over the same value does (`let (a, _) = (t, 0)` was
+//! already E1010). Before this row the `match` spellings left the region
+//! unrefused: every compiling machine returned freed memory (`1`, from an
+//! arena not yet reused), where lupin traps `region-fault`. A tuple
+//! temporary as the block's value, the same stored into a binding
+//! declared outside the block, and a call result, each refused.
+
+fn pair() -> (List[int], int) {
+    ([1, 2], 0)
+}
+
+fn block_value() -> List[int] {
+    region r {
+        let t = [1, 2]
+        match (t, 0) {
+            (a, _) => a,                        // ERROR E1010: `a` is `t`, allocated in `r`
+        }
+    }
+}
+
+fn stored() -> List[int] {
+    var out = [0]
+    region r {
+        let t = [1, 2]
+        out = match (t, 0) {                    // ERROR E1010: `out` outlives `r`
+            (a, _) => a,
+        }
+    }
+    out
+}
+
+fn call_result() -> List[int] {
+    region r {
+        match pair() {
+            (a, _) => a,                        // ERROR E1010: the call's result is allocated in `r`
+        }
+    }
+}
+
+fn main() -> !int {
+    let v = block_value()
+    print("{v[0]} {stored()[0]} {call_result()[0]}")
+    0
+}

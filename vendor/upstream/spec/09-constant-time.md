@@ -1,9 +1,9 @@
 # Wolf Language Specification — 09: Constant-Time
 
-Status: normative, v1 (campaign c28, sprint s112). Anchors `[ct.*]`.
+Status: normative, v1 (campaign c28, sprint `da8582d`). Anchors `[ct.*]`.
 Implemented by the WIR taint verifier (`wolf_wir::ct`); consumed by
-`std.x.crypto`'s obligation ledger (D53's retrofit clause). Evidence:
-`.docs/planning/02-decisions.md` D53; the `ct:` obligation lines in
+`std.x.crypto`'s obligation ledger (the native-crypto ruling's retrofit clause). Evidence:
+the `ct:` obligation lines in
 wolf-std's sha2/chacha20 modules are the consumer-side requirements
 this section makes checkable.
 
@@ -11,7 +11,7 @@ The claim this section buys: inside a marked function, data derived
 from a secret cannot decide a branch, index memory, pick a call
 target, or feed a variable-time instruction — refused at compile
 time, fail-closed. No mainstream systems language verifies this in
-core; wolf's crypto is native (D53), so the compiler owns the whole
+core; wolf's crypto is native, so the compiler owns the whole
 pipeline and can.
 
 ---

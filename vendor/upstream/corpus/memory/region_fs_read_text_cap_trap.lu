@@ -1,0 +1,16 @@
+//! check: run(exit=trap(alloc-contract))
+//! phase: run
+//! conforms: mem.region.host, mem.region.cap.1
+//!
+//! A nonempty language-level file read exceeds an active zero-byte cap.
+
+fn main() -> !int {
+    let path = "target/host-text-region-cap.tmp"
+    fs_write_text(path, "file")?
+    var length = 0
+    region scratch(cap: 0) {
+        let value = fs_read_text(path)?
+        length = value.len
+    }
+    length
+}

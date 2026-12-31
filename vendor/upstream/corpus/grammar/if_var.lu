@@ -1,0 +1,19 @@
+//! check: run(exit=0, stdout="8\n3\n")
+//! phase: run
+//! conforms: gram.expr.if.head
+
+fn adjust(value: int) -> int {
+    if var n: int = value; n > 0 {
+        n += 3
+        n
+    } else {
+        n = 3
+        n
+    }
+}
+
+fn main() -> !int {
+    print("{adjust(5)}")
+    print("{adjust(0)}")
+    0
+}

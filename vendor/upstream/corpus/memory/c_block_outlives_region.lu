@@ -1,0 +1,28 @@
+//! check: run(exit=0, stdout="0 7\n")
+//! phase: run
+//! conforms: abi.c.import.own, mem.region.intra.2, mem.prov.region
+//!
+//! A block that C's allocator returns is C's until `c.free`, whichever
+//! region was current at the call: the end of `turn` leaves it as it was,
+//! so the read, the write and the free below are defined. Its address
+//! crosses the region's end as a number, as in a library that keeps a
+//! block in a struct. Until this row the checked machine called the read
+//! `[mem.ub]` row L2 and lupin 0.1.64 calls it P4; the native and release
+//! programs always ran.
+
+import c "stdlib.h"
+
+fn main() {
+    var kept: u64 = 0
+    region turn {
+        // # Safety: calloc gives null or a zeroed block of this size.
+        kept = unsafe { c.calloc(16, 1) as u64 }
+    }
+    // # Safety: the block is still allocated; nothing has freed it.
+    unsafe {
+        let p = kept as *u8
+        p[1] = 7
+        print("{p[0] as int} {p[1] as int}")
+        c.free(p)
+    }
+}

@@ -1,0 +1,23 @@
+//! check: run(exit=0, stdout="charged true | reclaimed true | got true")
+//! phase: run
+//! conforms: mem.region.account.1, mem.region.account.2, mem.region.create.3
+//!
+//! Set a process-local value before opening the measured region. A
+//! successful env_get must charge that region and release its bytes with it.
+
+fn main() -> !int {
+    env_set("PROBE_PAYLOAD", "region probe")?
+    let before = live_region_bytes()
+    var charged = false
+    var got = false
+    region scratch {
+        let empty = region_bytes(scratch)
+        let value = env_get("PROBE_PAYLOAD")?
+        charged = region_bytes(scratch) > empty
+        got = value == "region probe"
+    }
+    let reclaimed = live_region_bytes() == before
+    env_unset("PROBE_PAYLOAD")?
+    print_raw("charged {charged} | reclaimed {reclaimed} | got {got}")
+    0
+}

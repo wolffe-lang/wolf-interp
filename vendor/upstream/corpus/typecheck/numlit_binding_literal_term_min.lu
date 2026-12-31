@@ -1,0 +1,18 @@
+//! check: fail(E0415)
+//! phase: resolve
+//! conforms: type.numlit.default, type.numlit.propagate, type.numlit.value
+//!
+//! wolf-lang#1135, one past `i32`'s minimum: `-2147483647 - 2` is
+//! `-2147483649`, one less than `i32` holds, though both of its
+//! literals fit. The term's value takes `i32` at the binding as its
+//! literals do ([type.numlit.value]); the comparison with an `int`
+//! decides only the binding's type. Every compiled machine printed
+//! `ran`; lupin 0.1.63 traps `overflow`.
+
+fn main() {
+    let below = -2147483647 - 2
+    let s: int = 0
+    if below < s {
+        print("ran")
+    }
+}

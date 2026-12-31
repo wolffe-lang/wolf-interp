@@ -1,0 +1,25 @@
+//! check: run(exit=0, stdout="[1, 2, 3, 4, 9] [1, 2] 4")
+//! phase: run
+//! conforms: mem.list.slice, mem.model.order
+//!
+//! An endpoint may change the list it slices (wolf-lang#1528). The span is
+//! checked against the list the endpoints leave: the first slice reaches the
+//! element its own endpoint pushed. The second pops one element and still fits.
+
+fn main() -> !int {
+    var xs = [1, 2, 3, 4]
+    let a = xs[
+        0..{
+            (mut xs).push(9)
+            5
+        },
+    ]
+    let b = xs[
+        {
+            let _ = (mut xs).pop() else 0
+            0
+        }..2,
+    ]
+    print("{a} {b} {xs.len}")
+    0
+}

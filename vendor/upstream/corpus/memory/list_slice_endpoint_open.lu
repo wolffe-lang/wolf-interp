@@ -1,0 +1,40 @@
+//! check: run(exit=0, stdout="[2, 3, 4, 9] [2, 3] [1, 2, 3, 4] [2]")
+//! phase: run
+//! conforms: mem.list.slice, mem.model.order
+//!
+//! An open side is the end of the list as the endpoints leave it, and `^n`
+//! counts back from there (wolf-lang#1528). A push in an endpoint is inside the
+//! open slice; a pop is not a fault.
+
+fn main() -> !int {
+    var a = [1, 2, 3, 4]
+    let pushed = a[
+        {
+            (mut a).push(9)
+            1
+        }..,
+    ]
+    var b = [1, 2, 3, 4]
+    let popped = b[
+        {
+            let _ = (mut b).pop() else 0
+            1
+        }..,
+    ]
+    var c = [1, 2, 3, 4]
+    let before_last = c[
+        {
+            (mut c).push(9)
+            0
+        }..^1,
+    ]
+    var d = [1, 2, 3, 4]
+    let from_end = d[
+        ^{
+            let _ = (mut d).pop() else 0
+            2
+        }..^1,
+    ]
+    print("{pushed} {popped} {before_last} {from_end}")
+    0
+}

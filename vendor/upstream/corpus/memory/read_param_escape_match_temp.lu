@@ -1,0 +1,59 @@
+//! check: fail(E1002)
+//! phase: typecheck
+//! conforms: mem.tier0.mode.read, mem.tier0.excl.1
+//! wolf-lang#1198 — a `match` on a temporary built around a piece of a
+//! `read` parameter binds that piece, and the binding is lent exactly as
+//! a `let` pattern over the same temporary is
+//! (`read_param_escape_pattern.lu`): returning it is a second live path
+//! to the caller's value. Before this row every machine ran these clean,
+//! and a caller that wrote through the answer changed its own value (`9`,
+//! where lupin, which copies at the crossing, answers `1`: the
+//! conservatism `read_param_return.lu` records). A tuple temporary, a
+//! struct temporary, a temporary over a binding that holds the
+//! parameter, and a generic element, each refused. As for `let`, every
+//! binding holds the whole temporary's lend, so a fresh piece bound beside
+//! a lent one is refused too. The fix is `copy` in the temporary:
+//! `match (copy xs[0], 1)`.
+
+struct Wrap {
+    items: List[int],
+}
+
+fn pick(xs: List[List[int]]) -> List[int] {
+    match (xs[0], 1) {
+        (a, n) => a,               // ERROR E1002: `a` is a piece of `xs`
+    }
+}
+
+fn unwrap(xs: List[List[int]]) -> List[int] {
+    match (Wrap { items: xs[0] }) {
+        w => w.items,              // ERROR E1002: `w` holds a piece of `xs`
+    }
+}
+
+fn held(xs: List[List[int]]) -> List[int] {
+    let q = xs
+    match (q[0], 1) {
+        (a, _) => a,               // ERROR E1002: `q` holds `xs`'s value
+    }
+}
+
+fn pick_of[T](xs: List[T]) -> T {
+    match (xs[0], 1) {
+        (a, _) => a,               // ERROR E1002: a type parameter can share
+    }
+}
+
+fn beside(xs: List[List[int]]) -> List[int] {
+    match (xs[0], [5]) {
+        (_, b) => b,               // ERROR E1002: `b` holds the temporary's lend, as `let` does
+    }
+}
+
+fn main() -> !int {
+    var yss = [[1, 2]]
+    var t = pick(yss)
+    t[0] = 9
+    print("t={t[0]} yss={yss[0][0]}")
+    0
+}

@@ -1,0 +1,21 @@
+//! check: run(exit=0)
+//! phase: run
+//! conforms: type.rec
+//!
+//! wolf-lang#1081, the other shapes of growth, none reported and each
+//! checked to its end ([type.rec]): through a type that holds its
+//! parameter inline (`M` in a `Box`), through a second generic type (`A`
+//! and `B`), and along two members at once (`W`), where a walk bounded only
+//! by its depth would make two instances at every level.
+
+struct Box[T] { v: T }
+
+enum M[T] { End, More(Box[M[(T, T)]]) }
+
+enum A[T] { Stop, X(B[(T, T)]) }
+
+struct B[T] { a: A[T] }
+
+enum W[T] { Leaf(T), Two(W[(T, T)], W[(T, int)]) }
+
+fn main() -> int { 0 }

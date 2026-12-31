@@ -1,0 +1,202 @@
+//! check: run(exit=0, stdout="0 0\n0 0\n0 0\n0 0\n0 0\n0 0\n0 0\n1 0\n4294967295 0\n4294967296 0\n9223372036854775808 0\n18446744073709551615 0\n0 0\n4294967295 0\n18446744065119617025 0\n18446744069414584320 0\n9223372036854775808 2147483647\n18446744069414584321 4294967294\n0 0\n4294967296 0\n18446744069414584320 0\n0 1\n0 2147483648\n18446744069414584320 4294967295\n0 0\n9223372036854775808 0\n9223372036854775808 2147483647\n0 2147483648\n0 4611686018427387904\n9223372036854775808 9223372036854775807\n0 0\n18446744073709551615 0\n18446744069414584321 4294967294\n18446744069414584320 4294967295\n9223372036854775808 9223372036854775807\n1 18446744073709551614\n")
+//! phase: run
+//! conforms: type.wrap.wide, mem.static.3
+//!
+//! `u64_mul_wide` evaluates at compile time as at run time
+//! (`[type.wrap.wide]`): both halves of the 36 products of
+//! `typecheck/mul_wide_values.lu`, each a module constant.
+
+const ZERO: wrapping[u64] = 0
+
+const ONE: wrapping[u64] = 1
+
+const MAX32: wrapping[u64] = 4294967295
+
+const TWO32: wrapping[u64] = 4294967296
+
+const TWO63: wrapping[u64] = 9223372036854775808
+
+const MAX64: wrapping[u64] = 18446744073709551615
+
+const LOW_00: wrapping[u64] = u64_mul_wide(ZERO, ZERO).0
+
+const HIGH_00: wrapping[u64] = u64_mul_wide(ZERO, ZERO).1
+
+const LOW_01: wrapping[u64] = u64_mul_wide(ZERO, ONE).0
+
+const HIGH_01: wrapping[u64] = u64_mul_wide(ZERO, ONE).1
+
+const LOW_02: wrapping[u64] = u64_mul_wide(ZERO, MAX32).0
+
+const HIGH_02: wrapping[u64] = u64_mul_wide(ZERO, MAX32).1
+
+const LOW_03: wrapping[u64] = u64_mul_wide(ZERO, TWO32).0
+
+const HIGH_03: wrapping[u64] = u64_mul_wide(ZERO, TWO32).1
+
+const LOW_04: wrapping[u64] = u64_mul_wide(ZERO, TWO63).0
+
+const HIGH_04: wrapping[u64] = u64_mul_wide(ZERO, TWO63).1
+
+const LOW_05: wrapping[u64] = u64_mul_wide(ZERO, MAX64).0
+
+const HIGH_05: wrapping[u64] = u64_mul_wide(ZERO, MAX64).1
+
+const LOW_10: wrapping[u64] = u64_mul_wide(ONE, ZERO).0
+
+const HIGH_10: wrapping[u64] = u64_mul_wide(ONE, ZERO).1
+
+const LOW_11: wrapping[u64] = u64_mul_wide(ONE, ONE).0
+
+const HIGH_11: wrapping[u64] = u64_mul_wide(ONE, ONE).1
+
+const LOW_12: wrapping[u64] = u64_mul_wide(ONE, MAX32).0
+
+const HIGH_12: wrapping[u64] = u64_mul_wide(ONE, MAX32).1
+
+const LOW_13: wrapping[u64] = u64_mul_wide(ONE, TWO32).0
+
+const HIGH_13: wrapping[u64] = u64_mul_wide(ONE, TWO32).1
+
+const LOW_14: wrapping[u64] = u64_mul_wide(ONE, TWO63).0
+
+const HIGH_14: wrapping[u64] = u64_mul_wide(ONE, TWO63).1
+
+const LOW_15: wrapping[u64] = u64_mul_wide(ONE, MAX64).0
+
+const HIGH_15: wrapping[u64] = u64_mul_wide(ONE, MAX64).1
+
+const LOW_20: wrapping[u64] = u64_mul_wide(MAX32, ZERO).0
+
+const HIGH_20: wrapping[u64] = u64_mul_wide(MAX32, ZERO).1
+
+const LOW_21: wrapping[u64] = u64_mul_wide(MAX32, ONE).0
+
+const HIGH_21: wrapping[u64] = u64_mul_wide(MAX32, ONE).1
+
+const LOW_22: wrapping[u64] = u64_mul_wide(MAX32, MAX32).0
+
+const HIGH_22: wrapping[u64] = u64_mul_wide(MAX32, MAX32).1
+
+const LOW_23: wrapping[u64] = u64_mul_wide(MAX32, TWO32).0
+
+const HIGH_23: wrapping[u64] = u64_mul_wide(MAX32, TWO32).1
+
+const LOW_24: wrapping[u64] = u64_mul_wide(MAX32, TWO63).0
+
+const HIGH_24: wrapping[u64] = u64_mul_wide(MAX32, TWO63).1
+
+const LOW_25: wrapping[u64] = u64_mul_wide(MAX32, MAX64).0
+
+const HIGH_25: wrapping[u64] = u64_mul_wide(MAX32, MAX64).1
+
+const LOW_30: wrapping[u64] = u64_mul_wide(TWO32, ZERO).0
+
+const HIGH_30: wrapping[u64] = u64_mul_wide(TWO32, ZERO).1
+
+const LOW_31: wrapping[u64] = u64_mul_wide(TWO32, ONE).0
+
+const HIGH_31: wrapping[u64] = u64_mul_wide(TWO32, ONE).1
+
+const LOW_32: wrapping[u64] = u64_mul_wide(TWO32, MAX32).0
+
+const HIGH_32: wrapping[u64] = u64_mul_wide(TWO32, MAX32).1
+
+const LOW_33: wrapping[u64] = u64_mul_wide(TWO32, TWO32).0
+
+const HIGH_33: wrapping[u64] = u64_mul_wide(TWO32, TWO32).1
+
+const LOW_34: wrapping[u64] = u64_mul_wide(TWO32, TWO63).0
+
+const HIGH_34: wrapping[u64] = u64_mul_wide(TWO32, TWO63).1
+
+const LOW_35: wrapping[u64] = u64_mul_wide(TWO32, MAX64).0
+
+const HIGH_35: wrapping[u64] = u64_mul_wide(TWO32, MAX64).1
+
+const LOW_40: wrapping[u64] = u64_mul_wide(TWO63, ZERO).0
+
+const HIGH_40: wrapping[u64] = u64_mul_wide(TWO63, ZERO).1
+
+const LOW_41: wrapping[u64] = u64_mul_wide(TWO63, ONE).0
+
+const HIGH_41: wrapping[u64] = u64_mul_wide(TWO63, ONE).1
+
+const LOW_42: wrapping[u64] = u64_mul_wide(TWO63, MAX32).0
+
+const HIGH_42: wrapping[u64] = u64_mul_wide(TWO63, MAX32).1
+
+const LOW_43: wrapping[u64] = u64_mul_wide(TWO63, TWO32).0
+
+const HIGH_43: wrapping[u64] = u64_mul_wide(TWO63, TWO32).1
+
+const LOW_44: wrapping[u64] = u64_mul_wide(TWO63, TWO63).0
+
+const HIGH_44: wrapping[u64] = u64_mul_wide(TWO63, TWO63).1
+
+const LOW_45: wrapping[u64] = u64_mul_wide(TWO63, MAX64).0
+
+const HIGH_45: wrapping[u64] = u64_mul_wide(TWO63, MAX64).1
+
+const LOW_50: wrapping[u64] = u64_mul_wide(MAX64, ZERO).0
+
+const HIGH_50: wrapping[u64] = u64_mul_wide(MAX64, ZERO).1
+
+const LOW_51: wrapping[u64] = u64_mul_wide(MAX64, ONE).0
+
+const HIGH_51: wrapping[u64] = u64_mul_wide(MAX64, ONE).1
+
+const LOW_52: wrapping[u64] = u64_mul_wide(MAX64, MAX32).0
+
+const HIGH_52: wrapping[u64] = u64_mul_wide(MAX64, MAX32).1
+
+const LOW_53: wrapping[u64] = u64_mul_wide(MAX64, TWO32).0
+
+const HIGH_53: wrapping[u64] = u64_mul_wide(MAX64, TWO32).1
+
+const LOW_54: wrapping[u64] = u64_mul_wide(MAX64, TWO63).0
+
+const HIGH_54: wrapping[u64] = u64_mul_wide(MAX64, TWO63).1
+
+const LOW_55: wrapping[u64] = u64_mul_wide(MAX64, MAX64).0
+
+const HIGH_55: wrapping[u64] = u64_mul_wide(MAX64, MAX64).1
+
+fn main() {
+    print("{LOW_00} {HIGH_00}")
+    print("{LOW_01} {HIGH_01}")
+    print("{LOW_02} {HIGH_02}")
+    print("{LOW_03} {HIGH_03}")
+    print("{LOW_04} {HIGH_04}")
+    print("{LOW_05} {HIGH_05}")
+    print("{LOW_10} {HIGH_10}")
+    print("{LOW_11} {HIGH_11}")
+    print("{LOW_12} {HIGH_12}")
+    print("{LOW_13} {HIGH_13}")
+    print("{LOW_14} {HIGH_14}")
+    print("{LOW_15} {HIGH_15}")
+    print("{LOW_20} {HIGH_20}")
+    print("{LOW_21} {HIGH_21}")
+    print("{LOW_22} {HIGH_22}")
+    print("{LOW_23} {HIGH_23}")
+    print("{LOW_24} {HIGH_24}")
+    print("{LOW_25} {HIGH_25}")
+    print("{LOW_30} {HIGH_30}")
+    print("{LOW_31} {HIGH_31}")
+    print("{LOW_32} {HIGH_32}")
+    print("{LOW_33} {HIGH_33}")
+    print("{LOW_34} {HIGH_34}")
+    print("{LOW_35} {HIGH_35}")
+    print("{LOW_40} {HIGH_40}")
+    print("{LOW_41} {HIGH_41}")
+    print("{LOW_42} {HIGH_42}")
+    print("{LOW_43} {HIGH_43}")
+    print("{LOW_44} {HIGH_44}")
+    print("{LOW_45} {HIGH_45}")
+    print("{LOW_50} {HIGH_50}")
+    print("{LOW_51} {HIGH_51}")
+    print("{LOW_52} {HIGH_52}")
+    print("{LOW_53} {HIGH_53}")
+    print("{LOW_54} {HIGH_54}")
+    print("{LOW_55} {HIGH_55}")
+}

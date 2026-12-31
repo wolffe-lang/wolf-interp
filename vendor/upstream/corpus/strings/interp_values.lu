@@ -1,6 +1,7 @@
 //! check: run(exit=0, stdout="struct Doc { title: regions, words: 900 }\nnested Pair { a: 1, b: Doc { title: regions, words: 900 } }\ntuple (1, two, 3.5, true, c)\nlist [1, 2, 3]\nempty []\ndocs [Doc { title: moves, words: 640 }]\nunion ok 7\nunion err odd\ncaught BadDigit(q, 1)\ncaught too_short\nabc 0 0 4\nrow odd\nshape Shape.Line(4) Shape.Rect(2, 3)\nbuilt Doc { title: regions, words: 900 } (1, two, 3.5, true, c) [1, 2, 3]\npopped 3")
 //! phase: run
 //! conforms: type.interp.value, type.interp.agg, type.interp.row, type.interp.union, err.union, err.else
+//! warns: W0605
 //!
 //! s143 (wolf-lang#268) — `{x}` where `x` is not a primitive, the
 //! book's largest one-machine family (10 samples at wolf 0.2.8): a

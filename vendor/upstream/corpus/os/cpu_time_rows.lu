@@ -1,0 +1,63 @@
+//! check: run(exit=0, stdout="work moved this thread: true\nin microseconds: true\nmost of it in the program: true\nit is in the process: true\na sleep costs almost none: true\nchildren: no more than before")
+//! phase: run
+//! conforms: os.clock.cpu, os.clock.ns, err.union
+//!
+//! `[os.clock.cpu]`: processor time as a program with one task meets it.
+//! Work is repeated until the thread's own figure has moved by 50 ms, so
+//! no line depends on how fast or how busy the host is. The figure is
+//! held to its unit by the monotonic clock: a thread cannot use more
+//! processor time than has elapsed, and 50 ms counted in a larger unit
+//! would run into the bound. Then a sleep, which elapsed time counts and
+//! processor time does not. Windows answers `unsupported`, by name, and
+//! prints the same lines. The rows that need a child, a second task or a
+//! fork are `crates/wolf_driver/tests/cpu_time_lanes.rs`'s.
+
+fn total(t: (int, int)) -> int {
+    t.0 + t.1
+}
+
+/// Work until this thread has used `us` more, or 20 s have gone.
+fn work(us: int) -> int ! {unsupported} {
+    let start = total(os_cpu_thread()?)
+    let began = os_clock_ns()
+    var used = 0
+    var acc = 0
+    while used < us && os_clock_ns() - began < 20000000000 {
+        for i in 0..20000 {
+            acc = (acc + i) % 1000003
+        }
+        used = total(os_cpu_thread()?) - start
+    }
+    if acc < 0 { 0 } else { used }
+}
+
+fn main() -> !int {
+    let before = os_cpu_self() else |e| match e {
+        unsupported => {
+            print("work moved this thread: true")
+            print("in microseconds: true")
+            print("most of it in the program: true")
+            print("it is in the process: true")
+            print("a sleep costs almost none: true")
+            print("children: no more than before")
+            return 0
+        },
+    }
+    let kids = total(os_cpu_children()?)
+    let mine = os_cpu_thread()?
+    let clock = os_clock_ns()
+    let used = work(50000)?
+    let after = os_cpu_thread()?
+    let elapsed = (os_clock_ns() - clock) / 1000
+    print("work moved this thread: {used >= 50000}")
+    // 20 ms for a host that counts in ticks.
+    print("in microseconds: {used <= elapsed + 20000}")
+    print("most of it in the program: {after.0 - mine.0 > after.1 - mine.1}")
+    print("it is in the process: {total(os_cpu_self()?) - total(before) >= 40000}")
+    let still = total(os_cpu_thread()?)
+    time_sleep_ms(200)
+    print("a sleep costs almost none: {total(os_cpu_thread()?) - still < 100000}")
+    let more = total(os_cpu_children()?) - kids
+    print("children: {if more == 0 { "no more than before" } else { "more" }}")
+    0
+}

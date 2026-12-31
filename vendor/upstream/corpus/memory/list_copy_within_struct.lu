@@ -1,0 +1,144 @@
+//! check: run(exit=0, stdout="up print=178575818 first=112 last=51 same=true\ndown print=64180574 first=32 last=66 same=true\nenum p 123 p 123 p 456\ntuple 1t 3t 4f 4f\nbyte 97 98 99 97 98 99\ndistinct 6 7 7\n")
+//! phase: run
+//! conforms: mem.list.copy-within, mem.region.scalar
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): every element type that
+//! reaches no storage (`[mem.region.scalar]`) is copied, whatever its
+//! layout. `Cell` is a terminal cell of mixed widths (24 bytes on the
+//! native tiers): a screen of 80 x 24 cells scrolls up one row (rows 2 to
+//! 24 copied over rows 1 to 23) and then down one row, each checked
+//! against the same copy made by hand through a temporary list. Then an
+//! enum with scalar payloads, a tuple, `byte` and a `distinct int`, one
+//! overlapping copy each.
+
+struct Cell {
+    base: u32,
+    mark1: u32,
+    mark2: u32,
+    width: u8,
+    flags: u16,
+    foreground: i32,
+    background: i32,
+    written: bool,
+}
+
+enum Shade {
+    Plain,
+    Rgb(u8, u8, u8),
+}
+
+type Col = distinct int
+
+fn screen(cols: int, rows: int) -> List[Cell] {
+    var cells = List[Cell]()
+    var i = 0
+    while i < cols * rows {
+        (mut cells).push(Cell {
+            base: (32 + i % 95) as u32,
+            mark1: (i % 7) as u32,
+            mark2: 0,
+            width: (1 + i % 2) as u8,
+            flags: (i % 5) as u16,
+            foreground: (i % 11 - 1) as i32,
+            background: 0 - 1,
+            written: i % 3 == 0,
+        })
+        i += 1
+    }
+    cells
+}
+
+fn by_hand(mut cells: List[Cell], a: int, b: int, to: int) {
+    var tmp = List[Cell]()
+    var k = a
+    while k < b {
+        (mut tmp).push(cells[k])
+        k += 1
+    }
+    k = 0
+    while k < tmp.len {
+        cells[to + k] = tmp[k]
+        k += 1
+    }
+}
+
+fn print_of(cells: List[Cell]) -> int {
+    var h = 0
+    for c in cells {
+        let w = if c.written { 1 } else { 0 }
+        let v = c.base as int +
+            c.mark1 as int * 3 +
+            c.width as int * 5 +
+            c.flags as int * 7 +
+            (c.foreground as int + 1) * 11 +
+            w
+        h = (h * 131 + v) % 1000000007
+    }
+    h
+}
+
+fn scroll(label: str, a: int, b: int, to: int) -> str {
+    var cells = screen(80, 24)
+    var want = screen(80, 24)
+    (mut cells).copy_within(a..b, to)
+    by_hand(mut want, a, b, to)
+    let got = print_of(cells)
+    "{label} print={got} first={cells[0].base as int} last={cells[cells.len - 1].base as int} same={got == print_of(want)}"
+}
+
+fn shade(s: Shade) -> str {
+    match s {
+        Shade.Plain => "p",
+        Shade.Rgb(r, g, b) => "{r as int}{g as int}{b as int}",
+    }
+}
+
+fn main() {
+    print(scroll("up", 80, 1920, 0))
+    print(scroll("down", 0, 1840, 80))
+    var shades = List[Shade]()
+    (mut shades).push(Shade.Plain)
+    (mut shades).push(Shade.Rgb(1, 2, 3))
+    (mut shades).push(Shade.Plain)
+    (mut shades).push(Shade.Rgb(4, 5, 6))
+    (mut shades).push(Shade.Rgb(7, 8, 9))
+    (mut shades).push(Shade.Plain)
+    (mut shades).copy_within(0..4, 2)
+    var s = "enum"
+    for x in shades {
+        s = s + " {shade(x)}"
+    }
+    print(s)
+    var ts = List[(int, bool)]()
+    (mut ts).push((1, true))
+    (mut ts).push((2, false))
+    (mut ts).push((3, true))
+    (mut ts).push((4, false))
+    (mut ts).copy_within(2..4, 1)
+    var t = "tuple"
+    for p in ts {
+        let f = if p.1 { "t" } else { "f" }
+        t = t + " {p.0}{f}"
+    }
+    print(t)
+    var bs = List[byte]()
+    for b in "abcdef".bytes() {
+        (mut bs).push(b)
+    }
+    (mut bs).copy_within(0..3, 3)
+    var u = "byte"
+    for b in bs {
+        u = u + " {b as int}"
+    }
+    print(u)
+    var cs = List[Col]()
+    (mut cs).push(5 as Col)
+    (mut cs).push(6 as Col)
+    (mut cs).push(7 as Col)
+    (mut cs).copy_within(1..3, 0)
+    var v = "distinct"
+    for c in cs {
+        v = v + " {c as int}"
+    }
+    print(v)
+}

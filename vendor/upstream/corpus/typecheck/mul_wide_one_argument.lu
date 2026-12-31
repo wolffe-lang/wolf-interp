@@ -1,0 +1,10 @@
+//! check: fail(E0402)
+//! phase: resolve
+//! conforms: type.wrap.wide
+//!
+//! `u64_mul_wide` takes two arguments (`[type.wrap.wide]`); one is E0402
+//! at the call.
+
+fn main() {
+    print("{u64_mul_wide(1).0}") // ERROR E0402: takes 2 arguments
+}

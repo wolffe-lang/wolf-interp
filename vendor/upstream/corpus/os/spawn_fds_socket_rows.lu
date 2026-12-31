@@ -1,0 +1,89 @@
+//! check: run(exit=0, stdout="open: fds=not_found job=not_found session=not_found exec=not_found\nclosed: fds=io job=io session=io exec=io\nforged: fds=io job=io session=io exec=io")
+//! phase: run
+//! conforms: os.proc.fds, os.proc.job, os.proc.session, os.proc.exec, os.net.pair
+//!
+//! `[os.proc.fds]`: a socket as a source in the descriptor map, in the
+//! four calls that read one. Bit 61 marks a net handle. Every call names
+//! a program no host has, so nothing is started and the row says how far
+//! the call got: an open socket passes the sources and the program is
+//! `not_found`; a closed or a forged one is `io` before the program is
+//! looked for. Windows refuses each by name before its sources
+//! (`unsupported`), and prints the same lines.
+
+fn word(e: int) -> str {
+    if e == 1 {
+        "io"
+    } else if e == 2 {
+        "not_found"
+    } else if e == 3 {
+        "invalid"
+    } else {
+        "started"
+    }
+}
+
+fn rows(source: int) -> str {
+    let ghost = "wolf-no-such-program"
+    let none = List[str]()
+    let map = [3, source]
+    var f = 0
+    let _a = os_spawn_fds(ghost, none, map) else |e| {
+        f = match e {
+            io => 1,
+            not_found => 2,
+            invalid => 3,
+            _ => 4,
+        }
+        0
+    }
+    var j = 0
+    let _b = os_spawn_job(ghost, none, map, 0 - 1, 0 - 1, 0) else |e| {
+        j = match e {
+            io => 1,
+            not_found => 2,
+            invalid => 3,
+            _ => 4,
+        }
+        0
+    }
+    var s = 0
+    let _c = os_spawn_session(ghost, none, map, 0) else |e| {
+        s = match e {
+            io => 1,
+            not_found => 2,
+            invalid => 3,
+            _ => 4,
+        }
+        0
+    }
+    var x = 0
+    let argv = [ghost]
+    os_exec(ghost, argv, none, map) else |e| {
+        x = match e {
+            io => 1,
+            not_found => 2,
+            invalid => 3,
+            _ => 4,
+        }
+    }
+    "fds={word(f)} job={word(j)} session={word(s)} exec={word(x)}"
+}
+
+fn main() -> !int {
+    let mark = 1 << 61
+    let (a, b) = net_pair() else |e| match e {
+        unsupported => {
+            print("open: fds=not_found job=not_found session=not_found exec=not_found")
+            print("closed: fds=io job=io session=io exec=io")
+            print("forged: fds=io job=io session=io exec=io")
+            return 0
+        },
+        io => return 3,
+    }
+    print("open: {rows(a + mark)}")
+    net_close(b)?
+    print("closed: {rows(b + mark)}")
+    print("forged: {rows(4242 + mark)}")
+    net_close(a)?
+    0
+}

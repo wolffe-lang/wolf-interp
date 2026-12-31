@@ -1,0 +1,45 @@
+//! check: fail(E1001)
+//! phase: typecheck
+//! conforms: gram.pat.nullary.scope, mem.tier0.move.2
+//! The control for `match_nullary_arm_reads_scrutinee.lu`: a bare arm
+//! name that is not a case of the scrutinee's type binds it
+//! (`whole => …`), as does a case's payload binding (`Full(xs) => …`),
+//! and a binding that is not `Copy` takes its piece out of the
+//! scrutinee, so reading the scrutinee after it in that arm is a use
+//! after a move, before and after nullary names stopped binding.
+
+enum Pick {
+    Empty,
+    Full(List[int]),
+}
+
+fn size(p: Pick) -> int {
+    match p {
+        Empty => 0,
+        Full(xs) => xs.len,
+    }
+}
+
+fn whole_then_read() -> int {
+    let q = Pick.Full([1])
+    match q {
+        Empty => 0,
+        whole => {
+            let w = whole
+            size(w) + size(q)                   // ERROR E1001: `whole` took `q`
+        },
+    }
+}
+
+fn piece_then_read() -> int {
+    let q = Pick.Full([1])
+    match q {
+        Empty => 0,
+        Full(xs) => xs.len + size(q),           // ERROR E1001: `xs` took `q`'s payload
+    }
+}
+
+fn main() -> int {
+    print("{whole_then_read()} {piece_then_read()}")
+    0
+}

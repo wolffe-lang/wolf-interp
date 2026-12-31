@@ -1,0 +1,16 @@
+//! check: fail(E1017)
+//! phase: typecheck
+//! conforms: mem.list.copy-within, mem.region.scalar, mem.model.value
+//!
+//! wolf-lang#1377 (`[mem.list.copy-within]`): an element that owns memory
+//! (here a `List[int]`) cannot be copied as its bytes, which would leave
+//! two slots holding one list (`[mem.model.value]`), and this operation
+//! makes no copy per element: E1017 at the call.
+
+fn main() {
+    var xs = List[List[int]]()
+    (mut xs).push([1])
+    (mut xs).push([2])
+    (mut xs).copy_within(1..2, 0)   // ERROR E1017: `List[int]` reaches storage
+    print("{xs[0].len}")
+}
