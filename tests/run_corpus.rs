@@ -311,6 +311,10 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     // per `[conf.trap.map]`'s `ub` kind (see `ledger::ub_is_the_oracle_verdict`).
     ("memory/unsafe_noalias.lu", "exit(0)"),
     ("memory/unsafe_ub_uaf.lu", "ub(mem.ub)"),
+    // Both cast a region to a pointer (wolf-interp#487). The first reads
+    // through it after the region has ended, row P4.
+    ("memory/region_copyout_raw_ub.lu", "ub(mem.ub)"),
+    ("memory/unsafe_door_borrow.lu", "exit(0)"),
     // The six fault-class programs this repo authored at `ad995d98` and upstreamed;
     // they arrived in `corpus/faults/` with pin `ecea37c` and the machine
     // already reproduced every one (`tests/faults/README.md`).
