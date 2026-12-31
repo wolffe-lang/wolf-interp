@@ -87,6 +87,9 @@ that was current, 64 bytes for two fields, so a function that returned a small
 struct used up its caller's cap, and a turn paid for what it pushed into a list
 of another region. The compiler's machines charge nothing for these. A struct
 that holds a list, a `str` or anything else with storage is charged as before.
+A pool now pays for each new slot and a map for each new entry, out of the
+region it was made in; lupin charged neither for growing, so a cap on a pool or
+a map of numbers never held.
 
 Release archives carry third-party notices. lupin contains Rust's standard
 library and the crates in its lockfile, and the static musl archive contains
