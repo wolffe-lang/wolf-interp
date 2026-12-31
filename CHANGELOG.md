@@ -108,6 +108,14 @@ kept one past that region's end was reported as undefined behaviour, and so was
 a write after a freeze. `borrow r from p` with such a block is now row P6: it is
 in no region. The compiler's checked machine answers the same.
 
+**Both halves of a product.** `u64_mul_wide(a, b)` takes two `wrapping[u64]` and
+answers `(low, high)`, the whole product of two 64-bit numbers
+(`[type.wrap.wide]`, wolf-lang#1666). It is defined for every pair, never traps
+and allocates nothing. A literal argument, or a term of literals, is computed as
+`wrapping[u64]` before the call, so `18446744073709551615 + 2` is `1`; a literal
+the type cannot hold traps `overflow`, where the compiler refuses it. A value of
+another type is declined by name, and so is the function used as a value.
+
 The spec and corpus pin advances to wolf-lang `44dc409d` (801 anchor keys, 77
 new). The corpus grows by 303 files. Eight of its new programs differ here and
 are filed in the divergence log: a slice whose endpoint changes the list
