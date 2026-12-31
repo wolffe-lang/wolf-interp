@@ -282,6 +282,10 @@ impl ParamSite {
 enum ArgContext {
     None,
     Int(IntTy),
+    /// [`ArgContext::Int`], and every literal has to fit the type
+    /// ([`Machine::eval_int_operand`]): a builtin's parameter, whose value no
+    /// declaration converts afterwards.
+    Operand(IntTy),
     Float,
 }
 
@@ -4554,6 +4558,11 @@ impl Machine {
                             values.push(value);
                             continue;
                         }
+                        Some(ArgContext::Operand(ty)) if is_literal_shaped(&arg.expr) => {
+                            let value = self.eval_int_operand(&arg.expr, ty)?;
+                            values.push(value);
+                            continue;
+                        }
                         Some(ArgContext::Float) if is_float_term(&arg.expr) => {
                             let value = self.eval_float_expected(&arg.expr)?;
                             values.push(value);
@@ -5536,6 +5545,61 @@ impl Machine {
             // without a copy event in the place trace (`tests/place_trace`'s
             // `many` golden).
             _ => self.eval(expr),
+        }
+    }
+
+    /// [`Machine::eval_int_expected`] for an operand no declared parameter
+    /// converts afterwards (`[type.numlit.adopt]`, `[type.numlit.propagate]`).
+    /// A literal that `ty` cannot hold is the compiler's E0415, on its own, in
+    /// a term, and with the `-` that makes it negative; at run time it is the
+    /// overflow trap, as at an annotated binding. `!` takes the type its
+    /// context expects, as `-` does.
+    fn eval_int_operand(&mut self, expr: &Expr, ty: IntTy) -> EResult<Value> {
+        let literal = match &*expr.kind {
+            ExprKind::Group(inner) => return self.eval_int_operand(inner, ty),
+            ExprKind::Binary { op, lhs, rhs } if is_int_term_op(*op) => {
+                let left = self.eval_int_operand(lhs, ty)?;
+                let right = self.eval_int_operand(rhs, ty)?;
+                return self.binary(*op, left, right, expr.span);
+            }
+            ExprKind::Unary {
+                op: UnOp::Neg,
+                operand,
+            } if is_int_literal(operand) => self.eval(expr)?,
+            ExprKind::Unary {
+                op: op @ (UnOp::Neg | UnOp::Not),
+                operand,
+            } => {
+                return match (op, self.eval_int_operand(operand, ty)?) {
+                    (UnOp::Neg, Value::Int(v, at)) => {
+                        self.checked(at, v.checked_neg(), expr.span, "negation")
+                    }
+                    // Every bit flips: `max - v` unsigned, `-1 - v` signed.
+                    (_, Value::Int(v, at)) => Ok(Value::Int(
+                        if at.signed { !v } else { at.range().1 - v },
+                        at,
+                    )),
+                    (_, other) => {
+                        unsupported(format!("`-` and `!` need a number, got {}", other.kind()))
+                    }
+                };
+            }
+            ExprKind::Int(_) => self.eval(expr)?,
+            _ => return self.eval(expr),
+        };
+        match literal {
+            Value::Int(v, at) if at.literal && !ty.holds(v) => self.trap(
+                TrapKind::Overflow,
+                Rule::ArithChecked,
+                expr.span,
+                format!(
+                    "the literal {v} is outside `{}`, the parameter's type",
+                    ty.name()
+                ),
+                None,
+            ),
+            Value::Int(v, at) if at.literal => Ok(Value::Int(v, ty)),
+            other => Ok(other),
         }
     }
 
@@ -6530,7 +6594,12 @@ impl Machine {
             ExprKind::Wildcard => {
                 unsupported("`_` is never a value you can read (`[gram.lex.ident]`)".to_owned())
             }
-            ExprKind::Path(_) => self.eval_path_expr(expr, ReadAs::Whole),
+            ExprKind::Path(_) => match self.eval_path_expr(expr, ReadAs::Whole)? {
+                Value::Builtin(name) if builtin::never_a_value(name) => unsupported(format!(
+                    "`{name}` is a builtin and no value: it can only be called"
+                )),
+                value => Ok(value),
+            },
             ExprKind::Group(inner) => self.eval(inner),
             ExprKind::Block(block) => self.eval_block(block),
             ExprKind::Tuple(items) => {
@@ -9634,7 +9703,17 @@ impl Machine {
             }
         }
 
-        let target = self.eval(callee)?;
+        let target = match &*callee.kind {
+            // The one place a name that is never a value stands for its
+            // function ([`builtin::never_a_value`]).
+            ExprKind::Path(path)
+                if path.is_single() && builtin::never_a_value(&path.segments[0].name) =>
+            {
+                self.step()?;
+                self.eval_path_expr(callee, ReadAs::Whole)?
+            }
+            _ => self.eval(callee)?,
+        };
         // The X1 mode law's dynamic residue (issue #15): a direct call whose
         // spelling disagrees with the signature was already rejected at
         // resolve (sema's E1007 half), so a disagreement surviving to here
@@ -9687,19 +9766,22 @@ impl Machine {
             }
             params = Some(decl.params.iter().map(ParamSite::of).collect());
         }
-        // `[type.float.bits]` declares its parameters in the clause, not in a
-        // program, so a literal term's context is stated here.
+        // `[type.float.bits]` and `[type.wrap.wide]` declare their parameters
+        // in the clause, not in a program, so a literal term's context is
+        // stated here.
         if let Value::Builtin(name) = &target
-            && let Some(context) = match *name {
-                "f64_bits" => Some(ArgContext::Float),
-                "f64_from_bits" => Some(ArgContext::Int(builtin::F64_BITS_TY)),
+            && let Some((count, context)) = match *name {
+                "f64_bits" => Some((1, ArgContext::Float)),
+                "f64_from_bits" => Some((1, ArgContext::Int(builtin::F64_BITS_TY))),
+                builtin::MUL_WIDE => Some((2, ArgContext::Operand(builtin::MUL_WIDE_TY))),
                 _ => None,
             }
         {
-            params = Some(vec![ParamSite {
+            let site = || ParamSite {
                 row: Vec::new(),
                 context,
-            }]);
+            };
+            params = Some((0..count).map(|_| site()).collect());
         }
         let evaluated = self.eval_args_for(args, Callee::of(&target), params.as_deref())?;
         // Handed to `call_fn` across `apply`, which performs no evaluation of
@@ -12917,6 +12999,20 @@ fn is_int_term(expr: &Expr) -> bool {
         ExprKind::Group(inner) => is_int_term(inner),
         ExprKind::Binary { op, .. } => is_int_term_op(*op),
         _ => false,
+    }
+}
+
+/// A literal, a term ([`is_int_term`]), or the `-` or `!` of an operand,
+/// through `(…)` groups: every shape a literal takes its context through.
+fn is_literal_shaped(expr: &Expr) -> bool {
+    match &*expr.kind {
+        ExprKind::Group(inner) => is_literal_shaped(inner),
+        ExprKind::Int(_)
+        | ExprKind::Unary {
+            op: UnOp::Neg | UnOp::Not,
+            ..
+        } => true,
+        _ => is_int_term(expr),
     }
 }
 

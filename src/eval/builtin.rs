@@ -454,12 +454,32 @@ pub const AMBIENT_NAMES: &[&str] = &[
     // names. Pure and total.
     "f64_bits",
     "f64_from_bits",
+    // `[type.wrap.wide]` (wolf-lang#1666): both halves of a 64 by 64 bit
+    // product. Pure and total, and never a value ([`never_a_value`]).
+    MUL_WIDE,
     // #211 (wolf-lang#407, `[os.fs.error]`): the host's number for the
     // task's most recent fallible fs call, and its words. Beside the row,
     // never on it.
     "os_error",
     "os_error_text",
 ];
+
+/// `[type.wrap.wide]`'s function, and the type of its operands and halves.
+pub const MUL_WIDE: &str = "u64_mul_wide";
+pub const MUL_WIDE_TY: IntTy = IntTy {
+    bits: 64,
+    signed: false,
+    mode: ArithMode::Wrapping,
+    literal: false,
+};
+
+/// Whether a builtin's clause refuses its name anywhere but as the callee of a
+/// call. Others are refused so too (`[type.float.bits]`), and this machine
+/// still runs those as values.
+#[must_use]
+pub fn never_a_value(name: &str) -> bool {
+    name == MUL_WIDE
+}
 
 /// Ambient single-segment names. `None` means "not in the stub", which the
 /// caller reports as an unresolved name.
@@ -808,6 +828,35 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                     other.kind()
                 )),
             }
+        }
+        // `[type.wrap.wide]`: `low + high * 2^64` is the exact product of the
+        // two values, each read as a number from 0 to 2^64 - 1. That product
+        // is below 2^128, so the host's `u128` holds it.
+        MUL_WIDE => {
+            let [a, b] = args.as_slice() else {
+                return unsupported(format!(
+                    "`{name}` takes 2 arguments, but this call passes {} (the compiler's E0402)",
+                    args.len()
+                ));
+            };
+            let mut factors = [0_u128; 2];
+            for (factor, arg) in factors.iter_mut().zip([a, b]) {
+                *factor = match arg {
+                    Value::Int(v, ty) if *ty == MUL_WIDE_TY && ty.holds(*v) => v.unsigned_abs(),
+                    other => {
+                        return unsupported(format!(
+                            "`{name}` takes two `wrapping[u64]`, got {} (the compiler's E0401)",
+                            other.kind()
+                        ));
+                    }
+                };
+            }
+            let product = factors[0] * factors[1];
+            let half = |bits: u128| {
+                let bits = i128::from(bits as u64);
+                Slot::live(Value::Int(bits, MUL_WIDE_TY))
+            };
+            Ok(Value::Tuple(vec![half(product), half(product >> 64)]))
         }
         // -- the wolf-lang `73ea338` os/env/time tier (0.1.7) ------------------------------
         //
