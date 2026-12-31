@@ -21,7 +21,7 @@ fn pinned_anchor_keys_agree_both_ways() {
     );
     assert_eq!(
         wolf_interp::UPSTREAM_PIN.trim(),
-        "5f1f1c949582f53121e4047bc83c86f23ff72240"
+        "44dc409d6c85f3682af9bca6673122e69d1afbcd"
     );
 }
 
