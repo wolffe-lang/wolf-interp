@@ -159,6 +159,10 @@ pub const AMBIENT_NAMES: &[&str] = &[
     "fs_symlink_at",
     "fs_link_at",
     "fs_read_dir_entries_at",
+    // wolf-lang#1678: a rename between two held folders that never
+    // replaces. Shapes and the targets with no such call are answered;
+    // every other call is refused by name.
+    "fs_rename_noreplace_at",
     "fs_set_mode_fd",
     "fs_set_mode",
     "fs_open_perm",
@@ -655,6 +659,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         | "fs_create_dir_at"
         | "fs_symlink_at"
         | "fs_link_at"
+        | "fs_rename_noreplace_at"
         | "fs_read_dir_entries_at"
         | "fs_set_mode_fd"
         | "fs_set_mode"
@@ -716,6 +721,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         | "fs_create_dir_at"
         | "fs_symlink_at"
         | "fs_link_at"
+        | "fs_rename_noreplace_at"
         | "fs_read_dir_entries_at"
         | "fs_set_mode_fd"
         | "fs_set_mode"
@@ -4986,7 +4992,7 @@ pub(crate) fn declared_row(name: &str) -> &'static [&'static str] {
         | "fs_remove_at"
         | "fs_remove_dir_at"
         | "fs_read_dir_entries_at" => &["denied", "invalid", "io", "not_found", "unsupported"],
-        "fs_link_at" => &[
+        "fs_link_at" | "fs_rename_noreplace_at" => &[
             "cross_device",
             "denied",
             "exists",

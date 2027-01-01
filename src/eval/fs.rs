@@ -1949,6 +1949,12 @@ impl Machine {
                 names.push(self.fs_str_arg(args, 1, name)?);
                 names.push(self.fs_str_arg(args, 3, name)?);
             }
+            "fs_rename_noreplace_at" => {
+                int_arg(args, 0, name)?;
+                int_arg(args, 2, name)?;
+                names.push(self.fs_str_arg(args, 1, name)?);
+                names.push(self.fs_str_arg(args, 3, name)?);
+            }
             "fs_read_dir_entries_at" => {
                 int_arg(args, 0, name)?;
             }
@@ -1999,6 +2005,25 @@ impl Machine {
                         Err(FsErr::Row("unsupported"))
                     } else {
                         Err(FsErr::Outside(format!("`{name}` resolves relative to a held directory; std has no descriptor-relative call ([os.fs.at])")))
+                    }
+                });
+                self.fs_answer(name, answer, span)
+            }
+            // wolf-lang#1678: the shapes, then a target with no such call,
+            // then a refusal by name. Nothing here is a rename: std has
+            // none relative to a held folder and none that refuses a taken
+            // name, and a look followed by `rename` could replace.
+            "fs_rename_noreplace_at" => {
+                let answer = self.fs_at_shape(name, args)?.and_then(|()| {
+                    if crate::attrs::windows_or_no_system(crate::attrs::build_target()) {
+                        Err(FsErr::Row("unsupported"))
+                    } else {
+                        Err(FsErr::Outside(format!(
+                            "`{name}` renames between two held directories and never replaces \
+                             a taken name: std has no descriptor-relative rename and no \
+                             no-replace rename, and this machine admits no `unsafe` \
+                             ([os.fs.at], wolf-lang#1678)"
+                        )))
                     }
                 });
                 self.fs_answer(name, answer, span)
