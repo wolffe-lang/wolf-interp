@@ -6,9 +6,9 @@
 `fs_rename_noreplace_at(from_dir, from, to_dir, to)` (wolf-lang#1678) and
 `os_sid_of(pid)` (wolf-lang#1697) resolve. lupin answers what it can without
 asking the host: `invalid` for an empty or absolute name, `not_found` for a
-process id below 1 or past 32 bits, and `unsupported` on windows and the
-freestanding target. Every other call is refused by name, and nothing is
-renamed: the standard library has neither call, and this machine admits no
+process id below 1 or past 32 bits, and `unsupported` on windows. Every
+other call is refused by name, on the freestanding target too, and nothing
+is renamed: the standard library has neither call, and this machine admits no
 `unsafe`.
 
 An import can select a public function. `use math.twice`, `use math.{twice}`
