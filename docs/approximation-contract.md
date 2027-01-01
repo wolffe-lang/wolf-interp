@@ -1746,3 +1746,26 @@ width and payload checks are unchanged. A nested function or
 closure owns its own propagation; an `else` does not intercept a `?`
 inside its operand (`[type.row.else]`). A `?` in deferred code retains
 E0611 (`[type.row.defer]`).
+
+### 6.26 A rename between held folders and another process's session: answered before the host, else refused by name
+
+wolf-lang#1678's `fs_rename_noreplace_at(from_dir, from, to_dir, to)` and
+wolf-lang#1697's `os_sid_of(pid)`. Rust's standard library has neither a
+rename relative to a held directory that refuses a taken name nor `getsid`,
+and this machine admits no `unsafe`. Neither call is imitated: no `rename`,
+no look before a rename, no hard link, no path joined to a handle's name,
+no answer of this process's own session.
+
+- **The rename:** an empty or absolute name on either side is `invalid`,
+  whatever the handles; then a windows or freestanding target answers
+  `unsupported`; each with `os_error()` 0. Every other call is refused by
+  name, a closed or forged handle and a NUL in a name included, where a host
+  that serves the call answers `io`.
+- **The session:** `pid <= 0` or above 2147483647 is `not_found`, on every
+  target; then windows and the freestanding target answer `unsupported`; each
+  with `os_error()` 0. Every other process id is refused by name, the
+  caller's own too.
+
+The wasm build declines both by name, as it does their families.
+`tests/rename_noreplace_at.rs` and `tests/session_of.rs` carry a row for
+each step.
