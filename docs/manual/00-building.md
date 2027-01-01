@@ -96,8 +96,11 @@ The descriptor-relative calls and the new root, priority and signal-action
 rows also take their specified Windows branches. Four new OS headers carry
 the Unix stdout: the raw CLI counts their different Windows output as
 mismatches, while the tests check the exact Windows expectations from the
-spec. These are named observations, not skipped corpus entries. The transcript
-leaves out the counts that differ from Unix:
+spec. These are named observations, not skipped corpus entries.
+`os/ready_rows.lu` and `os/session_rows.lu` finish on Windows too, and
+`memory/region_os_hostname_return.lu` exits there instead of trapping, because
+`os_hostname` answers `unsupported`. The transcript leaves out the other counts
+that differ from Unix:
 
 ```console windows
 $ lupin corpus
@@ -106,7 +109,7 @@ $ lupin corpus
 1556 file(s) under upstream/corpus: 1490 entries, 66 member(s), 0 failure(s)
 550 distinct conforms: anchor(s); every registered-namespace tag resolves against anchors.json
 
-lupin: … entries reach the `run` rung; … match their `check:` expectation, 152 are the dynamic counterpart of the static code the corpus pins, 91 are static-conservatism entries (the compiler rejects statically what this machine never checks), … are out of scope, … mismatch
+lupin: … entries reach the `run` rung; … match their `check:` expectation, 151 are the dynamic counterpart of the static code the corpus pins, 92 are static-conservatism entries (the compiler rejects statically what this machine never checks), … are out of scope, … mismatch
 ```
 
 ## Bumping the pin

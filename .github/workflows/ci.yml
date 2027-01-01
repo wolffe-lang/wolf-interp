@@ -974,6 +974,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # The release packs and checks the Linux archives on these images, with their Python and their C start files.
+      - name: the release's packing step and its notices, on a stand-in build
+        run: python3 ci/notices-test.py
+
       - name: Install the pinned toolchain
         run: rustup show active-toolchain
 

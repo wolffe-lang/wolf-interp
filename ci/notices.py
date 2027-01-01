@@ -23,7 +23,6 @@ from pathlib import Path
 import re
 import sys
 import tarfile
-import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,10 +46,19 @@ class Refused(Exception):
     pass
 
 
+def locked(text):
+    """Cargo.lock's packages. Cargo writes that file in one fixed form; tomllib needs Python 3.11, and the Ubuntu 22.04 images
+    that build the Linux archives have 3.10."""
+    for block in text.split("[[package]]\n")[1:]:
+        block = block.split("\n\n")[0]
+        yield {**dict(re.findall(r'(?m)^(name|version|checksum) = "([^"]*)"$', block)),
+               "dependencies": re.findall(r'(?m)^ "([^"]+)",$', block)}
+
+
 def pins(root):
     """The Rust version, and the crates.io packages lupin reaches in the lockfile (test-only ones too: it does not tell)."""
-    packages, by_name = tomllib.loads((root / "Cargo.lock").read_text())["package"], {}
-    for p in packages:
+    by_name = {}
+    for p in locked((root / "Cargo.lock").read_text()):
         by_name.setdefault(p["name"], []).append(p)
     seen, stack = {}, [PACKAGE]
     while stack:
@@ -59,8 +67,8 @@ def pins(root):
             if p["version"] == version.split(" ")[0] or not version:
                 if (name, p["version"]) not in seen:
                     seen[name, p["version"]] = p.get("checksum")
-                    stack += p.get("dependencies", [])
-    return {"rust": tomllib.loads((root / "rust-toolchain.toml").read_text())["toolchain"]["channel"],
+                    stack += p["dependencies"]
+    return {"rust": re.search(r'(?m)^channel = "([^"]+)"', (root / "rust-toolchain.toml").read_text())[1],
             "crates": sorted(f"{n} {v} {c}" for (n, v), c in seen.items() if c)}
 
 

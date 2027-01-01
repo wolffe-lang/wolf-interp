@@ -4,14 +4,19 @@ import io
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
-import tomllib
 import unittest
 import zipfile
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10, on the Ubuntu 22.04 images that build the Linux archives
+    tomllib = None
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ["Cargo.lock", "rust-toolchain.toml", "ci/notices/THIRD-PARTY-NOTICES", "ci/notices/pins.json"]
@@ -72,6 +77,22 @@ class Stale(Case):
     def test_an_edited_text_refuses(self):
         self.refused(tool("--root", self.copy("ci/notices/" + NOTICES, "Permission is hereby granted", "Permission is hereby GRANTED"), "check"), NOTICES)
 
+    def test_it_needs_no_python_newer_than_the_build_images(self):
+        """The Linux archives are checked on Ubuntu 22.04, whose Python 3.10 has no tomllib."""
+        run = ("import runpy, sys; sys.modules['tomllib'] = None; sys.argv = [sys.argv[1], 'check']; "
+               "runpy.run_path(sys.argv[0], run_name='__main__')")
+        r = subprocess.run([sys.executable, "-I", "-c", run, str(ROOT / "ci/notices.py")], capture_output=True, text=True)
+        self.passed((r.returncode, r.stdout + r.stderr))
+
+    @unittest.skipUnless(tomllib, "Python 3.11 or later has the reader to compare with")
+    def test_it_reads_the_lockfile_as_tomllib_does(self):
+        text = (ROOT / "Cargo.lock").read_text()
+        want = [{"name": p["name"], "version": p["version"], "dependencies": p.get("dependencies", []),
+                 **({"checksum": p["checksum"]} if "checksum" in p else {})} for p in tomllib.loads(text)["package"]]
+        self.assertGreater(len(want), 60)
+        self.assertEqual(list(runpy.run_path(str(ROOT / "ci/notices.py"))["locked"](text)), want)
+
+    @unittest.skipUnless(tomllib, "Python 3.11 or later reads the manifest")
     def test_every_linked_part_is_named(self):
         text = (ROOT / "ci/notices" / NOTICES).read_text(errors="replace")
         direct = tomllib.loads((ROOT / "Cargo.toml").read_text())
