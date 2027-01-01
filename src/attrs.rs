@@ -158,14 +158,6 @@ pub fn with_build_target<T>(target: &'static str, f: impl FnOnce() -> T) -> T {
     out
 }
 
-/// wolf-lang#1678 and #1697: whether `target` is windows, or the freestanding
-/// target, which is no system — where neither a rename between held folders
-/// nor a session to read exists.
-#[must_use]
-pub fn windows_or_no_system(target: &str) -> bool {
-    target.contains("-windows-") || target == crate::FREESTANDING_TRIPLE
-}
-
 /// Whether `target` (a known triple or architecture) names the build's
 /// target: the whole triple, or its architecture, the first component.
 fn holds(target: &str) -> bool {

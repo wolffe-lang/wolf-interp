@@ -2461,8 +2461,10 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         // wolf-lang#1697: the session of process `pid`. First the numbers
         // that name no process, before any target: `getsid(0)` is the
         // caller's own, `net_peer_cred` answers -1 for a peer it cannot
-        // name, and a host cuts a longer number to its 32 bits. Then a
-        // target with no sessions. The host's answer this machine cannot ask.
+        // name, and a host cuts a longer number to its 32 bits. Then
+        // windows' `unsupported` row. The host's answer this machine cannot
+        // ask, and the freestanding target refuses the call by name
+        // (`[os.term.session.of]`), so both are the same refusal.
         #[cfg(not(target_family = "wasm"))]
         "os_sid_of" => {
             let [Value::Int(pid, _)] = &args[..] else {
@@ -2471,7 +2473,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             machine.set_last_os_error(0);
             let row = if !(1..=i128::from(i32::MAX)).contains(pid) {
                 "not_found"
-            } else if crate::attrs::windows_or_no_system(crate::attrs::build_target()) {
+            } else if crate::attrs::build_target().contains("-windows-") {
                 "unsupported"
             } else {
                 return unsupported(
