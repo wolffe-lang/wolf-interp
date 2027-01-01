@@ -2022,7 +2022,7 @@ impl Machine {
                             "`{name}` renames between two held directories and never replaces \
                              a taken name: std has no descriptor-relative rename and no \
                              no-replace rename, and this machine admits no `unsafe` \
-                             ([os.fs.at], wolf-lang#1678)"
+                             ([os.fs.at.rename.noreplace], wolf-lang#1678)"
                         )))
                     }
                 });
