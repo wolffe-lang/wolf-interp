@@ -1746,3 +1746,34 @@ width and payload checks are unchanged. A nested function or
 closure owns its own propagation; an `else` does not intercept a `?`
 inside its operand (`[type.row.else]`). A `?` in deferred code retains
 E0611 (`[type.row.defer]`).
+
+### 6.26 A rename between held folders and another process's session: answered before the host, else refused by name
+
+wolf-lang#1678's `fs_rename_noreplace_at(from_dir, from, to_dir, to)` and
+wolf-lang#1697's `os_sid_of(pid)`. The rename has no clause of its own yet, so
+`[os.fs.at]` is the one cited for it; the session read is
+`[os.term.session.of]`, not yet in the pinned spec. Rust's standard library
+has neither a rename relative to a held directory that refuses a taken name
+nor `getsid`, and this machine admits no `unsafe`. Neither call is imitated:
+no `rename`, no look before a rename, no hard link, no path joined to a
+handle's name, no answer of this process's own session.
+
+- **The rename:** an empty or absolute name on either side is `invalid`,
+  whatever the handles and the target; then a windows target answers
+  `unsupported`; each with `os_error()` 0. Every other call is refused by
+  name, the freestanding target's included, as `[os.fs.at]` says.
+- **A closed or forged handle and a NUL in a name:** the spec's answer is
+  `io` (`[os.fs.at]`). This machine differs: it refuses each by name, as it
+  does for the other calls in held folders. It serves none of them, and gives
+  a row only for what the names' shape or the target decides.
+- **The session:** `pid <= 0` or above 2147483647 is `not_found`, on every
+  target; then windows answers `unsupported`; each with `os_error()` 0. Every
+  other process id is refused by name, the caller's own too, and on the
+  freestanding target as `[os.term.session.of]` says. A host answers 0 for a
+  process whose session leader is outside the caller's process id namespace,
+  which the clause makes `unsupported`; this machine never asks the host, so
+  that case is a refusal by name like any other id, and no 0 is passed on.
+
+The wasm build declines both by name, as it does their families.
+`tests/rename_noreplace_at.rs` and `tests/session_of.rs` carry a row for
+each step.
