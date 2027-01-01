@@ -372,6 +372,10 @@ pub const AMBIENT_NAMES: &[&str] = &[
     "os_spawn_session",
     "os_setsid",
     "os_sid",
+    // wolf-lang#1697: the session of another process. The numbers that
+    // name none and the targets with no sessions are answered; every
+    // other call is refused by name — std has no `getsid`.
+    "os_sid_of",
     // wolf-lang#1091 (wolf-lang#1091; `[os.term.pty]`, `[os.term.size.set]`,
     // `[os.term.attr]`): a pseudo-terminal, its slave's name, the window's
     // size set, and one setting of a terminal by RFC 4254's opcode. The
@@ -1212,6 +1216,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
         | "os_spawn_session"
         | "os_setsid"
         | "os_sid"
+        | "os_sid_of"
         | "os_term_open_pty"
         | "os_term_pty_name"
         | "os_term_set_size"
@@ -2452,6 +2457,35 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
                  ([os.proc.session], [os.proc.session.note])"
                     .to_owned(),
             )
+        }
+        // wolf-lang#1697: the session of process `pid`. First the numbers
+        // that name no process, before any target: `getsid(0)` is the
+        // caller's own, `net_peer_cred` answers -1 for a peer it cannot
+        // name, and a host cuts a longer number to its 32 bits. Then a
+        // target with no sessions. The host's answer this machine cannot ask.
+        #[cfg(not(target_family = "wasm"))]
+        "os_sid_of" => {
+            let [Value::Int(pid, _)] = &args[..] else {
+                return unsupported("`os_sid_of` takes one integer process id".to_owned());
+            };
+            machine.set_last_os_error(0);
+            let row = if !(1..=i128::from(i32::MAX)).contains(pid) {
+                "not_found"
+            } else if crate::attrs::windows_or_no_system(crate::attrs::build_target()) {
+                "unsupported"
+            } else {
+                return unsupported(
+                    "`os_sid_of` reads another process's session id: std has no `getsid`, and \
+                     this machine admits no `unsafe` ([os.term.session], wolf-lang#1697)"
+                        .to_owned(),
+                );
+            };
+            machine.note(
+                Rule::ErrUnion,
+                span,
+                format_args!("`os_sid_of` yields the `{row}` row"),
+            );
+            Ok(error_value(name, row))
         }
         // wolf-lang#1089 (wolf-lang#1089; `[os.term.session]`): this process into a
         // session of its own, and its session id. Neither has a shape: the
@@ -5121,6 +5155,7 @@ pub(crate) fn declared_row(name: &str) -> &'static [&'static str] {
         "os_spawn_session" => &["unsupported", "invalid", "not_found", "denied", "io"],
         "os_setsid" => &["denied", "io", "unsupported"],
         "os_sid" => &["unsupported"],
+        "os_sid_of" => &["denied", "not_found", "unsupported"],
         // wolf-lang#1089 and wolf-lang#1102's second lane (`[os.host.sigs]`'s seven lines).
         "os_wait_ready" | "os_ready_set" | "os_ready_wait" => &["invalid", "io", "unsupported"],
         "os_ready_open" | "net_peer_cred" => &["io", "unsupported"],
