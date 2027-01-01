@@ -1,6 +1,54 @@
 # Changelog
 
-## Unreleased
+## 0.1.65 — 2027-01-01
+
+This release selects functions by name in an import, runs programs that are
+meant to stay up, and gives a program the bits of a float and both halves of a
+64-bit product. Dead borrows and regions no longer slow a long run. It reads the
+spec and corpus of wolf-lang `44dc409d`; 0.1.64 read `5f1f1c94`, so a tool that
+compares the whole `--version` line has to change the pin as well as the number.
+Only a build at the release tag prints the bare version; a branch build prints
+`0.1.65+dev.<commit>`.
+
+### Programs that end differently
+
+Some programs that 0.1.64 ran are now refused before they run, or stopped:
+
+- `?` in a function that declares no error row is E0604, even where the call
+  would succeed (#409). Add the row, or handle the error there.
+- A `pub fn` whose inferred error row is not empty must write it (E0605), a tag
+  passed on with another payload than the row declares is E0606, and one tag
+  with two payloads in a nested row is E0609 (#410).
+- An integer literal needs a cast to become a `distinct` integer: `7 as Col`,
+  not `7`, which is E0401. A literal the base type cannot hold is E0415 (#350).
+- A module's own name needs an import (E0301, #485).
+- `let (a, b): (Kind, int) = …` at module level is `unsupported` by name. It
+  could print the names instead of the values (#346).
+- A `str` built in a region, then kept in a list or sent on a channel, traps
+  `region-fault` where it is read after the region is gone. It printed freed
+  bytes (#232).
+- A `borrow … from` pointer used wrongly after a call or a block is `ub(mem.ub)`
+  (#462), and so is `borrow r from p` with a block of C's (#487).
+- A pool and a map pay for the slots they grow, so a region with a cap can now
+  trap on one; a struct of scalars costs nothing, so others stop trapping (#431).
+
+### Wrong answers that are right now
+
+- A `defer` that traps ends a pending `break`, `continue` or `return`. The
+  program went on after a failed assertion (#426). `os_exit`, undefined
+  behaviour and a refusal inside a `defer` end it too (#428).
+- A method that reads `self` and matches on a field leaves the field where it
+  was. The second call trapped `use-after-move` (#438).
+- `var t = 0` is an `int` where a later use in the same body makes it one,
+  instead of trapping `overflow` at 32 bits (#173). Some later uses are still
+  missed (#489).
+- A literal in a struct field takes the field's type (#337).
+- `shape.Kind.A`, and `s.Kind.A` under `use shape as s`, match in a pattern. The
+  bare `A` of an imported enum still does not (#441).
+- An unbuffered send returns after its receive, so a program ordered by that is
+  no longer a false `trap(race)` (#227).
+
+### New, and faster
 
 An import can select a public function. `use math.twice`, `use math.{twice}`
 and `use math.twice as double` bind the function in that file. Call it as
@@ -132,6 +180,27 @@ musl too; no archive said so. Each now ships `THIRD-PARTY-NOTICES`, the
 glibc archives add `START-FILE-NOTICES` for the C start files they hold, and
 the notices also sit beside the bare `lupin.exe`. A change of a dependency or
 of the Rust version fails until the file is regenerated.
+
+### Still different from the specification
+
+These are open, and a program can meet them without any message:
+
+- A slice reads and checks the list from before its endpoints ran (#468, #519).
+- Of two `impl` blocks for different arguments of one generic type, a method can
+  run from the wrong one (#516).
+- A `shared` value is not released when its owner is assigned over, when a
+  `take` parameter's function returns, or as a temporary (#518).
+- The literals in a `List[u64]` literal are `int`s, so arithmetic on them traps
+  or passes wrongly (#473), and a literal argument such as `!0` does not take
+  its parameter's integer type (#515).
+- A `select` timeout fires at once under `lupin run` (#460).
+
+These stop a correct program, or slow it down:
+
+- A later argument that writes a variable an earlier argument was copied from
+  traps `exclusivity` (#514).
+- Passing a list as `mut` copies it on every call (#512). Leaving a region takes
+  longer the more C allocations a program has made (#506).
 
 ## 0.1.64 — 2026-12-14
 
