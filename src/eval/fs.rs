@@ -599,13 +599,12 @@ impl FsTable {
     }
 
     /// `fs_close(fd)`: the slot is spent, never reused. A second close is
-    /// `io`, the family's rule for a handle nobody holds.
+    /// `io`, the family's rule for a handle nobody holds. The answer is the
+    /// host's close ([`close_file`]), and a refusal is `io` with its number;
+    /// the handle is spent either way.
     pub(crate) fn close(&mut self, handle: i128) -> FsResult<()> {
-        let slot = self.slot(handle)?;
-        if slot.take().is_none() {
-            return Err(FsErr::Row("io"));
-        }
-        Ok(())
+        let file = self.slot(handle)?.take().ok_or("io")?;
+        close_file(file).map_err(io_row)
     }
 
     /// #213 (`[os.proc.pipe]`): a new pipe's read and write ends, as two
@@ -1350,14 +1349,45 @@ pub(crate) fn read_bytes(path: &Path) -> FsResult<Vec<u8>> {
     std::fs::read(path).map_err(|e| path_row(&e))
 }
 
+/// `[os.fs.error]`, "A close answers the host's close": some write errors
+/// arrive only at `close(2)`. The host's close, made once and never retried
+/// (`EINTR` included): the descriptor is released whatever it answers, so a
+/// second call could close another file's.
+#[cfg(all(unix, not(target_family = "wasm")))]
+fn close_file(file: File) -> std::io::Result<()> {
+    nix::unistd::close(file).map_err(std::io::Error::from)
+}
+
+/// Elsewhere the drop, which discards the host's answer: std has no close
+/// that reports it, and this crate admits no `unsafe` to call one.
+#[cfg(not(all(unix, not(target_family = "wasm"))))]
+fn close_file(file: File) -> std::io::Result<()> {
+    let _closed_on_drop = file;
+    Ok(())
+}
+
+/// Create or truncate, write, close. An open or a write the host refused
+/// keeps its own answer; the file is closed all the same. A write that
+/// succeeded answers the close: a refusal is `io`, whatever the number.
+fn write_whole(path: &Path, bytes: &[u8]) -> FsResult<()> {
+    let mut file = File::create(path).map_err(|e| path_row(&e))?;
+    let written = file.write_all(bytes);
+    let closed = close_file(file);
+    match (written, closed) {
+        (Err(e), _) => Err(path_row(&e)),
+        (Ok(()), Err(e)) => Err(io_row(e)),
+        (Ok(()), Ok(())) => Ok(()),
+    }
+}
+
 /// `fs_write_text(path, text)`: create or truncate, then write.
 pub(crate) fn write_text(path: &Path, text: &str) -> FsResult<()> {
-    std::fs::write(path, text.as_bytes()).map_err(|e| path_row(&e))
+    write_whole(path, text.as_bytes())
 }
 
 /// `fs_write_bytes(path, bytes)`: the byte twin of [`write_text`].
 pub(crate) fn write_bytes(path: &Path, bytes: &[u8]) -> FsResult<()> {
-    std::fs::write(path, bytes).map_err(|e| path_row(&e))
+    write_whole(path, bytes)
 }
 
 /// `fs_remove(path)`: one entry, which must not be a directory.
