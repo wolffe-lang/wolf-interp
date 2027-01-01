@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**A refused close is an answer.** Some write errors arrive only when the file
+is closed (`EIO`, `ENOSPC`, `EDQUOT`, as a network file system reports them),
+and lupin discarded the close's result, so a write that used to read as
+success can now answer `io`. `fs_write_text`, `fs_write_bytes` and `fs_close`
+make the host's close once, never retried, and `os_error()` holds its number.
+A refused open or write keeps its own answer (`[os.fs.error]`).
+
+On Windows a refused close still reads as success.
+
 An import can select a public function. `use math.twice`, `use math.{twice}`
 and `use math.twice as double` bind the function in that file. Call it as
 `twice()` or `double()`. The function still sees its own module’s private
