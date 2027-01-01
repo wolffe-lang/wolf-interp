@@ -1751,8 +1751,7 @@ E0611 (`[type.row.defer]`).
 
 wolf-lang#1678's `fs_rename_noreplace_at(from_dir, from, to_dir, to)`
 (`[os.fs.at.rename.noreplace]`) and wolf-lang#1697's `os_sid_of(pid)`
-(`[os.proc.session.of]`), both clause names proposed and not yet in the
-pinned spec. Rust's standard library has neither a
+(`[os.term.session.of]`), neither clause yet in the pinned spec. Rust's standard library has neither a
 rename relative to a held directory that refuses a taken name nor `getsid`,
 and this machine admits no `unsafe`. Neither call is imitated: no `rename`,
 no look before a rename, no hard link, no path joined to a handle's name,
@@ -1766,7 +1765,10 @@ no answer of this process's own session.
 - **The session:** `pid <= 0` or above 2147483647 is `not_found`, on every
   target; then windows and the freestanding target answer `unsupported`; each
   with `os_error()` 0. Every other process id is refused by name, the
-  caller's own too.
+  caller's own too. A host answers 0 for a process whose session leader is
+  outside the caller's process id namespace, which the clause makes
+  `unsupported`; this machine never asks the host, so that case is a refusal
+  by name like any other id, and no 0 is passed on.
 
 A build for no system is the freestanding target, which answers the
 `unsupported` row; the wasm build declines both by name, as it does their

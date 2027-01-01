@@ -181,3 +181,25 @@ fn an_argument_that_is_no_number_is_refused_by_name() {
         assert_by_name(r["x-unsupported"].as_str().unwrap_or_default(), row);
     }
 }
+
+/// `[os.term.session.of]`: a host's 0 (a session leader outside the caller's
+/// process id namespace) is `unsupported`, never passed on. This machine asks
+/// no host, so it cannot know that case: it answers no number and no row.
+#[test]
+fn no_process_id_is_ever_answered_with_a_0() {
+    for (row, pid) in ASKABLE {
+        let source = format!(
+            "fn main() -> int {{\n    let s = {CALL}({pid}) else |_| {{ -1 }}\n    print(\"{{s}}\")\n    0\n}}\n"
+        );
+        for target in UNIX_TARGETS
+            .iter()
+            .copied()
+            .chain([wolf_interp::export::BUNDLE_TARGET])
+        {
+            let (verdict, stdout, why) = observe_as(target, &source);
+            assert_eq!(verdict, Verdict::Unsupported, "{row} as {target}: {stdout}");
+            assert_eq!(stdout, "", "{row} as {target}");
+            assert_by_name(why.as_deref().unwrap_or_default(), row);
+        }
+    }
+}

@@ -2476,7 +2476,7 @@ pub fn call(machine: &mut Machine, name: &str, args: Vec<Value>, span: Span) -> 
             } else {
                 return unsupported(
                     "`os_sid_of` reads another process's session id: std has no `getsid`, and \
-                     this machine admits no `unsafe` ([os.proc.session.of], wolf-lang#1697)"
+                     this machine admits no `unsafe` ([os.term.session.of], wolf-lang#1697)"
                         .to_owned(),
                 );
             };
