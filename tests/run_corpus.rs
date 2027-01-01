@@ -2760,7 +2760,12 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("memory/region_match_temp_escape.lu", "trap(region-fault)"),
     ("memory/region_match_temp_legal.lu", "exit(0)"),
     ("memory/region_os_hostname_charged.lu", "exit(0)"),
+    // Windows answers `os_hostname` with its `unsupported` row, so what leaves
+    // the region there is the literal "?" (tests/hostname_mirror.rs).
+    #[cfg(not(windows))]
     ("memory/region_os_hostname_return.lu", "trap(region-fault)"),
+    #[cfg(windows)]
+    ("memory/region_os_hostname_return.lu", "exit(0)"),
     ("memory/region_os_term_pty_name_return.lu", "exit(0)"),
     ("memory/region_try_payload_bound.lu", "trap(region-fault)"),
     ("memory/region_try_payload_escape.lu", "trap(region-fault)"),
@@ -2777,6 +2782,12 @@ const RUN_LEDGER: &[(&str, &str)] = &[
     ("methods/ord_bound_list_elems.lu", "exit(0)"),
     ("os/hostname_rows.lu", "exit(0)"),
     ("os/pty_rows.lu", "exit(0)"),
+    // Each holds Windows to its `unsupported` rows; on Unix this machine
+    // refuses the first wait and the forged-source spawn by name.
+    #[cfg(windows)]
+    ("os/ready_rows.lu", "exit(0)"),
+    #[cfg(windows)]
+    ("os/session_rows.lu", "exit(0)"),
     ("os/spawn_fds_socket_rows.lu", "trap(overflow)"),
     ("resolve/enum_variant_case_distinct.lu", "exit(2)"),
     ("rows/error_alias_union_own_after.lu", "exit(1)"),
