@@ -4,11 +4,12 @@
 //!
 //! This machine answers what it can decide without a host call, in order:
 //! the names' SHAPE (`invalid`: an empty or absolute name, on either side,
-//! `[os.fs.at]`), then a target with no such call (`unsupported`: windows and
-//! the freestanding target), each with `os_error()` 0. Every other call is
-//! refused by name and touches nothing: Rust's standard library has no
-//! rename relative to a held folder and none that refuses a taken name, and
-//! this crate admits no `unsafe`.
+//! `[os.fs.at]`), then windows (`unsupported`), each with `os_error()` 0.
+//! Every other call is refused by name and touches nothing, on the
+//! freestanding target as `[os.fs.at]` says and on every other because Rust's
+//! standard library has no rename relative to a held folder and none that
+//! refuses a taken name, and this crate admits no `unsafe`. The call has no
+//! clause of its own yet; `[os.fs.at]` is the one cited.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -158,12 +159,13 @@ fn windows_answers_unsupported_with_no_host_number() {
 }
 
 #[test]
-fn the_freestanding_target_answers_unsupported_with_no_host_number() {
+fn the_freestanding_target_refuses_by_name() {
     for (row, call) in well_formed() {
         let (verdict, stdout, why) =
             observe_as(wolf_interp::FREESTANDING_TRIPLE, &row_and_number(&call));
-        assert_eq!(verdict, Verdict::Exit(0), "{row}: {why:?}");
-        assert_eq!(stdout, "true\nunsupported\n0\n", "{row}");
+        assert_eq!(verdict, Verdict::Unsupported, "{row}: {why:?}");
+        assert_eq!(stdout, "true\n", "{row}");
+        assert_by_name(why.as_deref().unwrap_or_default(), row);
     }
 }
 

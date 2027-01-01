@@ -3,10 +3,10 @@
 //!
 //! This machine answers what it can decide without a host call, in order: a
 //! number that names no process (`not_found`: `pid <= 0`, or past the host's
-//! 32 bits), then a target with no sessions (`unsupported`: windows and the
-//! freestanding target), each with `os_error()` 0. Every other call is
-//! refused by name: Rust's standard library has no `getsid`, and this crate
-//! admits no `unsafe`.
+//! 32 bits), then windows (`unsupported`), each with `os_error()` 0. Every
+//! other call is refused by name: on the freestanding target as
+//! `[os.term.session.of]` says, and on every other because Rust's standard
+//! library has no `getsid` and this crate admits no `unsafe`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -115,13 +115,22 @@ fn a_number_that_32_bits_would_cut_to_the_caller_is_not_found() {
 const ASKABLE: &[(&str, &str)] = &[("own", "os_pid()"), ("first", "1"), ("last", "2147483647")];
 
 #[test]
-fn windows_and_the_freestanding_target_answer_unsupported() {
+fn windows_answers_unsupported() {
     for (row, pid) in ASKABLE {
-        for target in [WINDOWS, wolf_interp::FREESTANDING_TRIPLE] {
-            let (verdict, stdout, why) = observe_as(target, &row_and_number(pid));
-            assert_eq!(verdict, Verdict::Exit(0), "{row} as {target}: {why:?}");
-            assert_eq!(stdout, "true\nunsupported\n0\n", "{row} as {target}");
-        }
+        let (verdict, stdout, why) = observe_as(WINDOWS, &row_and_number(pid));
+        assert_eq!(verdict, Verdict::Exit(0), "{row}: {why:?}");
+        assert_eq!(stdout, "true\nunsupported\n0\n", "{row}");
+    }
+}
+
+#[test]
+fn the_freestanding_target_refuses_by_name() {
+    for (row, pid) in ASKABLE {
+        let (verdict, stdout, why) =
+            observe_as(wolf_interp::FREESTANDING_TRIPLE, &row_and_number(pid));
+        assert_eq!(verdict, Verdict::Unsupported, "{row}: {why:?}");
+        assert_eq!(stdout, "true\n", "{row}");
+        assert_by_name(why.as_deref().unwrap_or_default(), row);
     }
 }
 
