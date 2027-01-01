@@ -4,6 +4,7 @@ import io
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -82,6 +83,14 @@ class Stale(Case):
                "runpy.run_path(sys.argv[0], run_name='__main__')")
         r = subprocess.run([sys.executable, "-I", "-c", run, str(ROOT / "ci/notices.py")], capture_output=True, text=True)
         self.passed((r.returncode, r.stdout + r.stderr))
+
+    @unittest.skipUnless(tomllib, "Python 3.11 or later has the reader to compare with")
+    def test_it_reads_the_lockfile_as_tomllib_does(self):
+        text = (ROOT / "Cargo.lock").read_text()
+        want = [{"name": p["name"], "version": p["version"], "dependencies": p.get("dependencies", []),
+                 **({"checksum": p["checksum"]} if "checksum" in p else {})} for p in tomllib.loads(text)["package"]]
+        self.assertGreater(len(want), 60)
+        self.assertEqual(list(runpy.run_path(str(ROOT / "ci/notices.py"))["locked"](text)), want)
 
     @unittest.skipUnless(tomllib, "Python 3.11 or later reads the manifest")
     def test_every_linked_part_is_named(self):
